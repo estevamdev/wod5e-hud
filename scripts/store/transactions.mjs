@@ -93,12 +93,13 @@ export async function purchase(actor, option, { power = null } = {}) {
   validatePurchase(actor, option)
 
   const cost = Math.max(0, Number(option.cost) || 0)
-  const xpEntry = cost > 0 ? createXPEntry(option.label, cost) : null
+  const label = power ? `${option.label} — ${power.label}` : option.label
+  const xpEntry = cost > 0 ? createXPEntry(label, cost) : null
   const transaction = {
     id: transactionId(),
     type: option.type,
     key: option.key,
-    label: option.label,
+    label,
     cost,
     free: cost === 0,
     from: option.current ?? null,
@@ -408,4 +409,17 @@ export async function refund(actor, transaction, { force = false } = {}) {
   Object.assign(updates, actorFlags(actor, transactions))
 
   await actor.update(updates)
+}
+
+export async function clearTransactions(actor, mode = 'refunded') {
+  if (!globalThis.game?.user?.isGM) {
+    throw new Error(
+      localize('WOD5E_HUD.Store.OnlyGM', 'Only the GM can clear the transaction history.')
+    )
+  }
+
+  const current = getTransactions(actor)
+  const transactions = mode === 'all' ? [] : current.filter((entry) => !entry.refunded)
+  await actor.update({ 'flags.wod5e-hud.transactions': transactions })
+  return transactions.length
 }

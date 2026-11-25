@@ -7,7 +7,13 @@ import {
   getTransactions,
   remainingXP
 } from '../store/rules.mjs'
-import { purchase, purchasePower, purchaseSpecialty, refund } from '../store/transactions.mjs'
+import {
+  clearTransactions,
+  purchase,
+  purchasePower,
+  purchaseSpecialty,
+  refund
+} from '../store/transactions.mjs'
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
 
@@ -319,13 +325,22 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         option.rowMeta = meta.filter(Boolean).join(' · ')
       }
 
-      option.buyTooltip = option.maxed
-        ? localize('WOD5E_HUD.Store.MaxLevel', 'Maximum level reached.')
-        : option.available
-          ? `${option.free ? localize('WOD5E_HUD.Store.Add', 'Add') : localize('WOD5E_HUD.Store.Buy', 'Buy')}${
-              option.free ? '' : ` · ${option.cost} XP`
-            }`
-          : option.reason || localize('WOD5E_HUD.Store.Unavailable', 'Unavailable.')
+      if (option.type === 'disciplinePower' && option.available) {
+        option.buyTooltip = option.raisesDiscipline
+          ? `${localize(
+              'WOD5E_HUD.Store.RaiseDisciplineTo',
+              'Raise discipline to'
+            )} ${option.disciplineNext} · ${option.cost} XP`
+          : `${localize('WOD5E_HUD.Store.Buy', 'Buy')} · ${option.cost} XP`
+      } else {
+        option.buyTooltip = option.maxed
+          ? localize('WOD5E_HUD.Store.MaxLevel', 'Maximum level reached.')
+          : option.available
+            ? `${option.free ? localize('WOD5E_HUD.Store.Add', 'Add') : localize('WOD5E_HUD.Store.Buy', 'Buy')}${
+                option.free ? '' : ` · ${option.cost} XP`
+              }`
+            : option.reason || localize('WOD5E_HUD.Store.Unavailable', 'Unavailable.')
+      }
       this._options.set(option.id, option)
     }
 
@@ -363,6 +378,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       return {
         ...transaction,
         date: formatDate(transaction.timestamp),
+        refundDate: transaction.refundedAt ? formatDate(transaction.refundedAt) : '',
         typeLabel: localize(
           TYPE_KEYS[transaction.type] ?? TYPE_KEYS.attribute,
           transaction.type
@@ -377,22 +393,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         canUndo: canUndoTransaction(actor, transaction)
       }
     })
-
-    const actorOptions = isGM
-      ? [...(game.actors ?? [])]
-          .filter((entry) => entry.type === 'vampire')
-          .map((entry) => ({
-            id: entry.id,
-            name: entry.name,
-            selected: entry.id === actor.id
-          }))
-          .sort((a, b) => a.name.localeCompare(b.name))
-      : []
-
-    const showSheet = panel.kind === 'sheet'
-    const showDisciplines = panel.kind === 'disciplines'
-    const showGroups = panel.kind === 'rows'
-    const showTransactions = panel.kind === 'transactions'
 
     let levelOptions = [
       {
@@ -427,6 +427,10 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       actor.system?.headers?.generation ?? actor.system?.blood?.generation ?? ''
     const potency = Number(actor.system?.blood?.potency) || 0
     const humanity = Number(actor.system?.humanity?.value) || 0
+    const showSheet = panel.kind === 'sheet'
+    const showDisciplines = panel.kind === 'disciplines'
+    const showGroups = panel.kind === 'rows'
+    const showTransactions = panel.kind === 'transactions'
 
     return {
       ...data,
@@ -466,7 +470,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       bloodPotency: catalog.bloodPotency,
       currentGroups: panel.kind === 'rows' ? panel.groups : [],
       transactions,
-      actorOptions,
       undoWindow: formatUndoWindow(),
       canBuySpecialty: Boolean(catalog.owner && storeEnabled && catalog.xp >= COSTS.specialty),
       specialtyCost: COSTS.specialty,
@@ -516,6 +519,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         if (action === 'specialty') await this.#buySpecialty()
         if (action === 'preview') await this.#preview(button.dataset.optionId)
         if (action === 'refund') await this.#refund(button.dataset.transactionId)
+        if (action === 'clear-transactions') await this.#clearTransactions()
         if (action === 'refresh') {
           invalidateCatalogCache()
           await this.render(true)
@@ -525,18 +529,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     element.querySelectorAll('[data-store-level-select]').forEach((select) => {
       select.addEventListener('change', () => this.#updateOptionLevel(select))
-    })
-
-    element.querySelectorAll('[data-store-actor]').forEach((select) => {
-      select.addEventListener('change', async () => {
-        if (!game.user?.isGM) return
-        const selected = game.actors?.get?.(select.value)
-        if (!selected) return
-        this.actor = selected
-        this.activeNav = 'transactions'
-        this.activeSub = null
-        await this.render(true)
-      })
     })
 
     const search = element.querySelector('[data-store-search]')
@@ -666,7 +658,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
       const headSearch = head.dataset.search ?? ''
       const headFilter = head.dataset.filterType ?? ''
-      const headBuyable = head.dataset.buyable === 'true'
       const headMatchesText = !text || headSearch.includes(text)
       const headMatchesFilter =
         filter === 'all' || filter === 'buyable' || headFilter === filter
@@ -677,8 +668,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
             power.dataset.buyable === 'true' &&
             (!text || (power.dataset.search ?? '').includes(text))
         )
-        const showHead = headMatchesText && headBuyable
-        if (!showHead && buyablePowers.length === 0) {
+        if (buyablePowers.length === 0) {
           card.classList.add('is-hidden')
           continue
         }
@@ -822,51 +812,36 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     )
   }
 
-  async #pickPower(option) {
-    const powers = (option.powers ?? []).filter(
-      (power) => power.level <= option.next && !power.owned
-    )
-    if (powers.length === 0) return null
-
+  async #confirmPowerRaise(power, discipline) {
     const DialogV2 = foundry.applications?.api?.DialogV2
-    if (!DialogV2?.input) return null
+    if (!DialogV2?.confirm) return true
 
-    const options = powers
-      .map(
-        (power) =>
-          `<option value="${escapeHtml(power.id)}">${localize(
-            'WOD5E_HUD.Store.Level',
-            'Level'
-          )} ${power.level} — ${escapeHtml(power.label)}</option>`
-      )
-      .join('')
     const content = `
-      <div class="form-group">
-        <label>${localize('WOD5E_HUD.Store.Power', 'Power')}</label>
-        <select name="power" id="power">${options}</select>
+      <div class="wod-store-confirm">
+        <p><strong>${escapeHtml(power.label)}</strong></p>
+        <p>${escapeHtml(discipline.label)}: ${discipline.current} → ${discipline.next}</p>
+        <p>${localize('WOD5E_HUD.Store.Cost', 'Cost')}: <strong>${power.cost} XP</strong></p>
       </div>`
 
-    const result = await DialogV2.input({
-      window: { title: localize('WOD5E_HUD.Store.PickPower', 'Choose a power') },
-      content,
-      ok: { label: localize('WOD5E_HUD.Store.Confirm', 'Confirm') },
-      buttons: [
-        {
-          action: 'cancel',
-          label: localize('WOD5E_HUD.Cancel', 'Cancel'),
-          type: 'button'
-        }
-      ]
-    })
-
-    if (result === 'cancel' || !result?.power) return null
-    return powers.find((power) => power.id === result.power) ?? null
+    return Boolean(
+      await DialogV2.confirm({
+        window: {
+          title: localize('WOD5E_HUD.Store.RaiseDiscipline', 'Raise discipline')
+        },
+        modal: true,
+        rejectClose: false,
+        content,
+        yes: { label: localize('WOD5E_HUD.Store.Buy', 'Buy'), default: true },
+        no: { label: localize('WOD5E_HUD.Cancel', 'Cancel') }
+      })
+    )
   }
 
   async #buy(optionId) {
     if (this._busy) return
     const option = this.#option(optionId)
     if (!option) return
+    if (option.type === 'discipline') return
     if (!getSetting('storeEnabled', true)) {
       ui.notifications?.warn?.(
         localize('WOD5E_HUD.Store.Disabled', 'The store is disabled by the GM.')
@@ -876,32 +851,24 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     this._busy = true
     try {
-      const confirmed = await this.#confirmPurchase(option)
-      if (!confirmed) return
-
-      let power = null
-      if (option.type === 'discipline') {
-        const eligible = (option.powers ?? []).filter(
-          (entry) => entry.level <= option.next && !entry.owned
-        )
-        if (eligible.length > 0) {
-          power = await this.#pickPower(option)
-          if (!power) return
-        } else {
-          ui.notifications?.info?.(
-            localize(
-              'WOD5E_HUD.Store.NoNewPowers',
-              'No new powers are available; the discipline level will be raised without a power.'
-            )
-          )
-        }
-      }
-
       if (option.type === 'disciplinePower') {
-        await purchasePower(this.actor, option)
+        if (option.raisesDiscipline) {
+          const discipline = this._options.get(option.disciplineOptionId)
+          if (!discipline) return
+          const confirmed = await this.#confirmPowerRaise(option, discipline)
+          if (!confirmed) return
+          await purchase(this.actor, discipline, { power: option })
+        } else {
+          const confirmed = await this.#confirmPurchase(option)
+          if (!confirmed) return
+          await purchasePower(this.actor, option)
+        }
       } else {
-        await purchase(this.actor, option, { power })
+        const confirmed = await this.#confirmPurchase(option)
+        if (!confirmed) return
+        await purchase(this.actor, option)
       }
+
       ui.notifications?.info?.(
         localize('WOD5E_HUD.Store.PurchaseSuccess', 'Purchase completed.')
       )
@@ -909,6 +876,62 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       await this.render(true)
     } catch (error) {
       console.error('WOD5E HUD | store purchase failed', error)
+      ui.notifications?.error?.(error.message)
+    } finally {
+      this._busy = false
+    }
+  }
+
+  async #clearTransactions() {
+    if (!game.user?.isGM || this._busy) return
+    const DialogV2 = foundry.applications?.api?.DialogV2
+    if (!DialogV2?.wait) return
+
+    const action = await DialogV2.wait({
+      window: {
+        title: localize('WOD5E_HUD.Store.ClearHistoryTitle', 'Clear transaction history')
+      },
+      classes: ['wod5e', 'wod-store-clear-dialog'],
+      content: `
+        <div class="wod-store-clear">
+          <p>${localize(
+            'WOD5E_HUD.Store.ClearHistoryPrompt',
+            'What do you want to remove from the history?'
+          )}</p>
+          <p class="wod-store-clear-warning">${localize(
+            'WOD5E_HUD.Store.ClearWarning',
+            'Only the history is removed; purchases, items and XP are kept. Removing everything cannot be undone.'
+          )}</p>
+        </div>`,
+      buttons: [
+        {
+          action: 'refunded',
+          label: localize('WOD5E_HUD.Store.ClearRefunded', 'Refunded')
+        },
+        {
+          action: 'all',
+          label: localize('WOD5E_HUD.Store.ClearAll', 'All')
+        },
+        {
+          action: 'cancel',
+          label: localize('WOD5E_HUD.Cancel', 'Cancel'),
+          default: true
+        }
+      ]
+    })
+
+    if (!action || action === 'cancel') return
+
+    this._busy = true
+    try {
+      await clearTransactions(this.actor, action)
+      ui.notifications?.info?.(
+        localize('WOD5E_HUD.Store.ClearHistorySuccess', 'Transaction history cleared.')
+      )
+      await this.onChange()
+      await this.render(true)
+    } catch (error) {
+      console.error('WOD5E HUD | clear transactions failed', error)
       ui.notifications?.error?.(error.message)
     } finally {
       this._busy = false

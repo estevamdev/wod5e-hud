@@ -396,7 +396,7 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
     if (key === 'alchemy' && !thinBlood && current === 0) continue
     const perLevel = disciplineCost(actor, key)
     const next = Math.min(current + 1, MAX_TRAIT)
-    const cost = next * perLevel
+    const raiseCost = next * perLevel
     const option = traitOption({
       ...context,
       type: 'discipline',
@@ -404,7 +404,7 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
       label: definition.displayName ?? localize(definition.label, key),
       current,
       max: MAX_TRAIT,
-      cost,
+      cost: raiseCost,
       path: `system.disciplines.${key}.value`,
       category: null
     })
@@ -418,28 +418,40 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
     option.preview = false
 
     const maxed = option.maxed
-    const lastCost = maxed ? disciplineLastCost(actor, key, perLevel) : 0
+    const lastCost = maxed ? disciplineLastCost(actor, key, perLevel) : raiseCost
+    option.hint = maxed
+      ? `${localize('WOD5E_HUD.Store.MaxPowersHint', 'Additional powers cost')} ${lastCost} XP.`
+      : `${localize(
+          'WOD5E_HUD.Store.ChoosePowerToRaise',
+          'Choose a power to raise the discipline to level'
+        )} ${next}.`
+
     const powers = disciplinePowers(packData, key).map((power) => {
       const owned = ownedPowers.has(normalizeName(power.name))
-      let reason = ''
-      if (owned) reason = localize('WOD5E_HUD.Store.Owned', 'Already owned.')
-      else if (!maxed) {
-        reason = localize(
-          'WOD5E_HUD.Store.RequiresRaise',
-          'Raise the discipline to learn this power.'
-        )
-      } else if (!context.owner) {
-        reason = localize('WOD5E_HUD.Store.NotOwner', 'Only the actor owner can buy.')
-      } else if (context.xp < lastCost) {
-        reason = localize('WOD5E_HUD.Store.InsufficientXP', 'Not enough XP.')
-      }
+      const canRaisePower = !maxed && power.level <= next
+      const powerCost = maxed ? lastCost : raiseCost
+      const reason = owned
+        ? localize('WOD5E_HUD.Store.Owned', 'Already owned.')
+        : !context.owner
+          ? localize('WOD5E_HUD.Store.NotOwner', 'Only the actor owner can buy.')
+          : !maxed && power.level > next
+            ? `${localize(
+                'WOD5E_HUD.Store.RequiresDisciplineLevel',
+                'Requires discipline level'
+              )} ${power.level}.`
+            : context.xp < powerCost
+              ? localize('WOD5E_HUD.Store.InsufficientXP', 'Not enough XP.')
+              : ''
 
       const levelLabel = `${localize('WOD5E_HUD.Store.Level', 'Level')} ${power.level}`
-      let suffix = `${lastCost} XP`
+      let suffix = `${powerCost} XP`
       if (owned) suffix = localize('WOD5E_HUD.Store.Owned', 'Already owned.')
-      else if (!maxed) {
-        suffix = localize('WOD5E_HUD.Store.RequiresRaiseShort', 'Raise the discipline')
-      } else if (context.xp < lastCost) {
+      else if (!maxed && power.level > next) {
+        suffix = `${localize(
+          'WOD5E_HUD.Store.RequiresDisciplineLevel',
+          'Requires discipline level'
+        )} ${power.level}`
+      } else if (context.xp < powerCost) {
         suffix = localize('WOD5E_HUD.Store.InsufficientXP', 'Not enough XP.')
       }
 
@@ -449,11 +461,16 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
         key,
         disciplineKey: key,
         disciplineLabel: option.label,
+        disciplineOptionId: option.id,
+        disciplineCurrent: current,
+        disciplineNext: next,
+        disciplineMax: MAX_TRAIT,
+        raisesDiscipline: !maxed,
         label: power.name,
         level: power.level,
         img: power.img,
         itemData: power.data,
-        cost: lastCost,
+        cost: powerCost,
         free: false,
         dots: null,
         maxed: false,
@@ -466,20 +483,28 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
         previewKind: 'item',
         previewCost: maxed
           ? `${lastCost} XP`
-          : localize('WOD5E_HUD.Store.RequiresRaiseShort', 'Raise the discipline'),
+          : canRaisePower
+            ? `${raiseCost} XP`
+            : `${localize(
+                'WOD5E_HUD.Store.RequiresDisciplineLevel',
+                'Requires discipline level'
+              )} ${power.level}`,
         previewDescription: power.description,
         previewMeta: [
           levelLabel,
           option.label,
+          !maxed && canRaisePower
+            ? `${localize('WOD5E_HUD.Store.RaisesTo', 'Raises the discipline to')} ${next}`
+            : '',
           owned ? localize('WOD5E_HUD.Store.Owned', 'Already owned.') : ''
         ].filter(Boolean),
-        available: maxed && !owned && Boolean(context.owner) && context.xp >= lastCost,
+        available: !reason && !owned && (maxed || canRaisePower),
         reason
       }
     })
 
     option.powers = powers
-    option.buyable = option.available || powers.some((power) => power.available)
+    option.buyable = powers.some((power) => power.available)
     options.push(option)
   }
 

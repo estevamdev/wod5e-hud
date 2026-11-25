@@ -249,19 +249,8 @@
                       {{#each dots}}<i class="{{#if this}}is-full{{/if}}"></i>{{/each}}
                     </span>
                   {{/if}}
-                  <button
-                    type="button"
-                    class="wod-store-icon-btn"
-                    data-store-action="buy"
-                    data-option-id="{{id}}"
-                    data-tooltip="{{buyTooltip}}"
-                    title="{{buyTooltip}}"
-                    aria-label="{{buyTooltip}}"
-                    {{#unless available}}disabled{{/unless}}
-                  >
-                    <i class="fa-solid fa-cart-shopping"></i>
-                  </button>
                 </header>
+                {{#if hint}}<p class="wod-store-discipline-hint">{{hint}}</p>{{/if}}
                 <div class="wod-store-discipline-powers">
                   {{#if powers.length}}
                     {{#each powers}}{{> storeRow this}}{{/each}}
@@ -287,16 +276,15 @@
 
         {{#if showTransactions}}
           {{#if isGM}}
-            <div class="wod-store-toolbar">
-              <label class="wod-store-filter">
-                <i class="fa-solid fa-user"></i>
-                <span>{{localize "WOD5E_HUD.Store.Actor"}}</span>
-                <select data-store-actor>
-                  {{#each actorOptions}}
-                    <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
-                  {{/each}}
-                </select>
-              </label>
+            <div class="wod-store-toolbar wod-store-toolbar--end">
+              <button
+                type="button"
+                class="wod-store-clear-history"
+                data-store-action="clear-transactions"
+              >
+                <i class="fa-solid fa-broom"></i>
+                {{localize "WOD5E_HUD.Store.ClearHistory"}}
+              </button>
             </div>
           {{/if}}
 
@@ -309,7 +297,10 @@
               <article class="wod-store-transaction {{#if refunded}}is-refunded{{/if}}">
                 <div class="wod-store-transaction-main">
                   <strong>{{label}}</strong>
-                  <small>{{typeLabel}} · {{date}}</small>
+                  <small>{{typeLabel}} · {{localize "WOD5E_HUD.Store.PurchasedAt"}} {{date}}</small>
+                  {{#if refundDate}}
+                    <small class="wod-store-transaction-refund-date">{{localize "WOD5E_HUD.Store.RefundedAt"}} {{refundDate}}</small>
+                  {{/if}}
                 </div>
                 <span class="wod-store-transaction-cost">{{costLabel}}</span>
                 <span class="wod-store-transaction-user">{{userName}}</span>

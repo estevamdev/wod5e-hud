@@ -71,12 +71,14 @@ the system Resist/Give in dialog.
   explosives and so on), filtered by weapon type and level, and cost 3 XP per
   dot shown in the item name. Armor and gear follow the same equipment pricing.
 - Boons and Humanity are not sold.
-- Discipline dots are raised one level at a time. Each new dot lets the player
-  choose a power whose level is equal to or lower than the new level.
-- At maximum discipline level, additional powers cost the same as the last dot
-  paid for that discipline.
+- Discipline powers are the purchase buttons. Only powers allowed by the next
+  discipline level are enabled; buying one raises the discipline by one level
+  and costs the next dot. At maximum level, extra powers cost the last dot
+  price.
 - Purchases can be undone in **Transactions** by the player within the undo
   window, or by the GM at any time.
+- Transactions show the purchase date and, when refunded, the refund date.
+- The GM can clear the history, removing only refunded entries or everything.
 - Store settings live in **Settings → Game Master**: enable or disable the
   store, set the undo window, choose the item compendium and open the store.
 - If the store is disabled, the XP button and the XP indicator are hidden. The
