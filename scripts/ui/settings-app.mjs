@@ -185,6 +185,11 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
     })
 
     element.querySelectorAll('[data-world-input]').forEach((input) => {
+      input.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return
+        event.preventDefault()
+        input.blur()
+      })
       input.addEventListener('change', async () => {
         if (!game.user?.isGM) return
         const key = input.dataset.worldInput
