@@ -2702,3 +2702,43 @@ body.wod-hide-hotbar #hotbar {
     transition: none;
   }
 }
+
+.wod-store-nav-item i,
+.wod-store-subtab i {
+  transition: transform 150ms ease;
+}
+
+.wod-store-nav-item:hover i,
+.wod-store-subtab:hover i {
+  transform: scale(1.12);
+}
+
+.wod-store-level-select:focus {
+  border-color: rgba(200, 170, 110, 0.65);
+  box-shadow: 0 0 10px rgba(200, 170, 110, 0.18);
+}
+
+@keyframes wod-store-shimmer {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.wod-store-header::after {
+  animation: wod-store-shimmer 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wod-store-header::after {
+    animation: none;
+  }
+
+  .wod-store-nav-item i,
+  .wod-store-subtab i {
+    transition: none;
+  }
+}
