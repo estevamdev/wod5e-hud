@@ -107,13 +107,25 @@ Hooks.once('ready', async () => {
         'hideHotbar',
         'minimalActions',
         'allowPlayerCombatToggle',
-        'disablePlayerCombatForAll'
+        'disablePlayerCombatForAll',
+        'storeEnabled',
+        'undoWindowValue',
+        'undoWindowUnit',
+        'storeCompendium'
       ]
       if (!keys.includes(key)) return
 
       hud.applyPreferences()
+      if (hud.actor) hud.refresh()
+
       if (['allowPlayerCombatToggle', 'disablePlayerCombatForAll'].includes(key)) {
         hud.refreshSettingsApp()
+      }
+
+      if (
+        ['storeEnabled', 'undoWindowValue', 'undoWindowUnit', 'storeCompendium'].includes(key)
+      ) {
+        hud.refreshStoreApp()
       }
     })
 

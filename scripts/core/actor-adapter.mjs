@@ -1,4 +1,5 @@
-import { CATEGORY_ICONS, CATEGORY_LABELS, CREATURE_INFO, SHOW_XP } from './constants.mjs'
+import { CATEGORY_ICONS, CATEGORY_LABELS, CREATURE_INFO } from './constants.mjs'
+import { canEditActor, canUseStore } from '../store/rules.mjs'
 import { clamp, localize, normalizeText, tokenName, tokenPortrait } from './utils.mjs'
 
 const API = () => globalThis.WOD5E
@@ -80,7 +81,7 @@ function buildXP(actor) {
   const remaining = Number(derived?.remainingXP ?? legacy?.value ?? 0)
   return {
     remaining,
-    show: SHOW_XP && remaining > 0
+    show: canUseStore(actor) && canEditActor(actor)
   }
 }
 

@@ -16,7 +16,7 @@ import {
   resolveActor,
   setSetting
 } from '../core/utils.mjs'
-import { rollAttribute, rollItem, rollSkill, spendXP, useItem } from '../core/roll-helpers.mjs'
+import { rollAttribute, rollItem, rollSkill, useItem } from '../core/roll-helpers.mjs'
 
 const TEMPLATES = {
   combatHud: 'modules/wod5e-hud/templates/combat-hud.hbs',
@@ -49,6 +49,7 @@ export class Wod5eHud {
     this.combatVisible = null
     this.skillsFilter = null
     this.settingsApp = null
+    this.storeApp = null
     this._hotbarEl = null
     this._hotbarObserver = null
     this._hotbarMetrics = null
@@ -419,13 +420,74 @@ export class Wod5eHud {
     this.settingsApp?.render?.(true)
   }
 
+  refreshStoreApp() {
+    if (this.storeApp?.rendered) this.storeApp.render(true)
+  }
+
+  async openStore() {
+    const fallback = game.user?.isGM
+      ? game.user?.character?.type === 'vampire'
+        ? game.user.character
+        : [...(game.actors ?? [])].find((entry) => entry.type === 'vampire')
+      : null
+    const actor =
+      this.actor?.type === 'vampire'
+        ? this.actor
+        : fallback?.type === 'vampire'
+          ? fallback
+          : null
+
+    if (!actor) {
+      const key =
+        this.actor && this.actor.type !== 'vampire'
+          ? 'WOD5E_HUD.Store.VampireOnly'
+          : 'WOD5E_HUD.Store.NoActor'
+      const message =
+        key === 'WOD5E_HUD.Store.VampireOnly'
+          ? 'The store is available for vampires.'
+          : 'Select a vampire character first.'
+      ui.notifications?.warn?.(localize(key, message))
+      return
+    }
+
+    if (!getSetting('storeEnabled', true) && !game.user?.isGM) {
+      ui.notifications?.warn?.(
+        localize('WOD5E_HUD.Store.Disabled', 'The store is disabled by the GM.')
+      )
+      return
+    }
+
+    try {
+      if (this.storeApp && this.storeApp.actor?.id !== actor.id) {
+        this.storeApp.close?.()
+        this.storeApp = null
+      }
+
+      if (!this.storeApp) {
+        const { Wod5eStoreApp } = await import('./store-app.mjs')
+        this.storeApp = new Wod5eStoreApp({
+          actor,
+          onChange: () => this.updateStatus()
+        })
+      }
+
+      this.storeApp.render(true)
+    } catch (error) {
+      console.error('[WOD5E HUD] failed to open the store', error)
+      ui.notifications?.error?.(
+        localize('WOD5E_HUD.Store.Unavailable', 'The store is unavailable.')
+      )
+    }
+  }
+
   async openSettings() {
     if (!this.settingsApp) {
       try {
         const { Wod5eSettingsApp } = await import('./settings-app.mjs')
         this.settingsApp = new Wod5eSettingsApp({
           onChange: () => this.applyPreferences(),
-          onResetPosition: () => this.resetPosition()
+          onResetPosition: () => this.resetPosition(),
+          onOpenStore: () => this.openStore()
         })
       } catch (error) {
         console.error('[WOD5E HUD] failed to open settings', error)
@@ -473,7 +535,7 @@ export class Wod5eHud {
         this.closeDrawer()
         break
       case 'xp':
-        await spendXP(this.actor)
+        await this.openStore()
         break
       case 'roll-attribute':
         rollAttribute(this.actor, element.dataset.key)
@@ -887,6 +949,8 @@ export class Wod5eHud {
     this.closeDrawer()
     this.settingsApp?.close?.()
     this.settingsApp = null
+    this.storeApp?.close?.()
+    this.storeApp = null
     this._hotbarObserver?.disconnect()
     this._hotbarObserver = null
     this._hotbarEl = null

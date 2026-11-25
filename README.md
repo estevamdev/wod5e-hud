@@ -46,6 +46,26 @@ the system Resist/Give in dialog.
 - **Disciplines**, **Gifts**, **Edges** and **Features**, with their costs.
 - **Actions** grouped by Vitae, Willpower and Humanity.
 
+### XP Store
+
+- The **XP button** in the combat bar opens the store (vampires only).
+- Tabs: **Attributes**, **Skills**, **Disciplines**, **Items**, **Others** and
+  **Transactions**.
+- Costs follow the V5 experience table: attributes 5 × new level, skills 3 × new
+  level, specialties 3, clan disciplines 5 × new level, other disciplines 7 ×
+  new level, Caitiff disciplines 6 × new level, rituals and formulas 3 × level,
+  advantages 3 per point, Blood Potency 10 × new level and Humanity 10 × new
+  level.
+- Buying a discipline also lets the player choose a power of the new level.
+- Purchases can be undone in **Transactions** by the player within the undo
+  window, or by the GM at any time.
+- The GM can enable or disable the store, set the undo window and choose the
+  item compendium.
+- If the store is disabled, the XP button is hidden. The GM can still open it
+  from **Settings → Game Master → Open XP store**.
+- Other splats are documented in
+  [`docs/store-other-splats.md`](docs/store-other-splats.md).
+
 ### Options
 
 - Show or hide the combat bar.
@@ -101,13 +121,15 @@ directory and enable it in the world.
   menu button.
 - Drag the bar background to move it. **Reset position** in the settings window
   returns it above the hotbar.
+- Click the XP button to open the store (vampires only).
 - Click the gear to configure the HUD.
 - Hover the menu buttons and their entries to read the full label.
 
 ## Notes and limitations
 
 - The hunger indicator is shown only for vampires.
-- The experience shortcut is hidden while that flow is being reworked.
+- The XP store is available for vampires. Other splats are documented in
+  `docs/store-other-splats.md`.
 - Creature types other than vampires are still being expanded.
 - This module works only with the **wod5e** system. It is not compatible with
   other game systems.

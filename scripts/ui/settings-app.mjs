@@ -30,10 +30,11 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   activeTab = 'player'
 
-  constructor({ onChange, onResetPosition, ...options } = {}) {
+  constructor({ onChange, onResetPosition, onOpenStore, ...options } = {}) {
     super(options)
     this.onChange = onChange ?? (() => {})
     this.onResetPosition = onResetPosition ?? (() => {})
+    this.onOpenStore = onOpenStore ?? (() => {})
   }
 
   async _prepareContext() {
@@ -80,6 +81,7 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
         { id: 'large', label: 'WOD5E_HUD.Settings.ScaleLarge', active: uiScale === 'large' }
       ],
       allowCombatToggle,
+      storeEnabled: Boolean(getSetting('storeEnabled', true)),
       combatModeOptions: [
         {
           id: 'enabled',
@@ -179,6 +181,14 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
       ?.addEventListener('click', async (event) => {
         event.preventDefault()
         await this.onResetPosition()
+      })
+
+    element
+      .querySelector('[data-action="open-store"]')
+      ?.addEventListener('click', async (event) => {
+        event.preventDefault()
+        this.close()
+        await this.onOpenStore()
       })
 
     this.activateTab(this.activeTab)

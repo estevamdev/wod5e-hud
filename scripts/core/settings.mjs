@@ -53,6 +53,38 @@ export function registerSettings() {
     default: false
   })
 
+  game.settings.register(MODULE_ID, 'storeEnabled', {
+    name: 'WOD5E_HUD.Store.Title',
+    scope: 'world',
+    config: false,
+    type: Boolean,
+    default: true
+  })
+
+  game.settings.register(MODULE_ID, 'undoWindowValue', {
+    name: 'WOD5E_HUD.Store.UndoWindow',
+    scope: 'world',
+    config: false,
+    type: Number,
+    default: 24
+  })
+
+  game.settings.register(MODULE_ID, 'undoWindowUnit', {
+    name: 'WOD5E_HUD.Store.UndoWindow',
+    scope: 'world',
+    config: false,
+    type: String,
+    default: 'hours'
+  })
+
+  game.settings.register(MODULE_ID, 'storeCompendium', {
+    name: 'WOD5E_HUD.Store.Compendium',
+    scope: 'world',
+    config: false,
+    type: String,
+    default: ''
+  })
+
   game.settings.register(MODULE_ID, 'uiScale', {
     scope: 'client',
     config: false,

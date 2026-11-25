@@ -1,0 +1,92 @@
+# XP Store — other actor types
+
+The store currently supports **vampire** characters only. This document records
+what must change when werewolves, hunters and other splats are enabled.
+
+## 1. Splat detection
+
+The catalog already reads the top-level folder of each compendium item:
+
+- `1.0 - Vampiro` → `vampire`
+- `3.0 - Lobisomem` → `werewolf`
+- `2.0 - Caçador` → `hunter`
+- generic folders → `generic`
+
+`scripts/store/catalog.mjs` also maps item types as a fallback:
+
+- `gift`, `talisman`, `tribe`, `auspice` → werewolf
+- `perk`, `edgepool`, `creed`, `drive` → hunter
+- `power`, `clan`, `predatorType`, `resonance`, `boon` → vampire
+
+## 2. Store access
+
+`canUseStore(actor)` in `scripts/store/rules.mjs` currently requires
+`actor.type === 'vampire'`. Extend it with a per-type allow list, for example:
+
+```js
+const STORE_ACTORS = new Set(['vampire', 'werewolf', 'hunter', 'mortal'])
+```
+
+The XP button visibility in `buildXP` (`scripts/core/actor-adapter.mjs`) must
+use the same rule.
+
+## 3. Tabs
+
+The window tabs are built in `scripts/ui/store-app.mjs`. For other splats:
+
+| Actor    | Powers tab      |
+| -------- | --------------- |
+| vampire  | Disciplines     |
+| werewolf | Gifts (Dons)    |
+| hunter   | Edges (Trunfos) |
+| mortal   | hidden          |
+
+Rename the label and point the tab to the matching item types. The
+`others` tab (Blood Potency and Humanity) stays vampire-only.
+
+## 4. XP costs
+
+The vampire costs live in `scripts/store/rules.mjs` (`COSTS`). Add the tables
+from the Werewolf and Hunter books before enabling purchases for those splats:
+
+- Werewolf: gifts, rites, renown and traits.
+- Hunter: edges, perks and traits.
+
+Do not reuse the vampire discipline table for other splats.
+
+## 5. Purchases
+
+`scripts/store/transactions.mjs` handles `attribute`, `skill`, `specialty`,
+`discipline`, `advantage`, `ritual`, `formula`, `bloodPotency` and `humanity`.
+New item types need:
+
+1. a catalog option builder;
+2. a purchase branch that creates the item;
+3. a refund branch that removes it;
+4. a transaction type label in the language files.
+
+## 6. Transactions
+
+The actor flag ledger is splat agnostic:
+
+```js
+actor.flags['wod5e-hud'].transactions
+```
+
+No changes are needed for new splats. The undo window is global and applies to
+all transactions.
+
+## 7. Clan data
+
+`clanDisciplineKeys` and the clan fallback table are vampire-only. Werewolves
+should use tribe/auspice data and hunters their creed. Keep this isolated so it
+does not affect the vampire path.
+
+## 8. Checklist
+
+- [ ] Extend `canUseStore` and the XP button rule.
+- [ ] Add the new power tab and item types.
+- [ ] Add the official XP cost table for the splat.
+- [ ] Add purchase and refund branches for the new item types.
+- [ ] Add the localized tab, type and item labels in en, pt-BR and es.
+- [ ] Test the store with a fresh actor of the new type.

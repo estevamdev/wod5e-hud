@@ -1,5 +1,3 @@
-import { localize } from './utils.mjs'
-
 export function rollAttribute(actor, key) {
   if (!actor || !key) return
   // Same dataset as the sheet's attribute label.
@@ -59,50 +57,4 @@ export async function useItem(actor, item) {
   }
 
   openItemChat(item)
-}
-
-/** Open the system's "Spend Experience" dialog and write a negative entry. */
-export async function spendXP(actor) {
-  if (!actor) return
-
-  const template = 'systems/wod5e/display/shared/actors/parts/experience-display.hbs'
-  const content = await foundry.applications.handlebars.renderTemplate(template, {
-    name: localize('WOD5E_HUD.XP.Spent', 'XP Spent'),
-    value: 0
-  })
-
-  const result = await foundry.applications.api.DialogV2.input({
-    window: {
-      title: localize(
-        'WOD5E.Experience.SpendExperience',
-        localize('WOD5E_HUD.XP.SpendTitle', 'Spend Experience')
-      )
-    },
-    content,
-    ok: {
-      icon: 'fas fa-check',
-      label: localize('WOD5E.Add', localize('WOD5E_HUD.XP.Add', 'Add'))
-    },
-    buttons: [
-      {
-        action: 'cancel',
-        icon: 'fas fa-times',
-        label: localize('WOD5E.Cancel', localize('WOD5E_HUD.XP.Cancel', 'Cancel')),
-        type: 'button'
-      }
-    ],
-    classes: ['wod5e', actor.system?.gamesystem || 'mortal', 'dialog']
-  })
-
-  if (result === 'cancel' || result == null) return
-
-  const experiences = foundry.utils.deepClone(actor.system?.experiences ?? [])
-  experiences.push({
-    id: foundry.utils.randomID(8),
-    name: result.xpName || localize('WOD5E_HUD.XP.Spent', 'XP Spent'),
-    value: -Math.abs(Number(result.xpValue) || 0),
-    timestamp: Date.now()
-  })
-
-  return actor.update({ 'system.experiences': experiences })
 }

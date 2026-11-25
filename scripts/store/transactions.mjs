@@ -1,0 +1,355 @@
+import { localize } from '../core/utils.mjs'
+import {
+  COSTS,
+  canEditActor,
+  canUndoTransaction,
+  getTransactions,
+  remainingXP
+} from './rules.mjs'
+
+function getPath(object, path) {
+  return String(path)
+    .split('.')
+    .reduce((value, key) => value?.[key], object)
+}
+
+function xpEntryName(label) {
+  const format = globalThis.game?.i18n?.format
+  return format ? format('WOD5E_HUD.Store.PurchaseEntry', { label }) : `Store: ${label}`
+}
+
+function transactionId() {
+  return globalThis.foundry?.utils?.randomID?.(16) ?? `${Date.now()}${Math.random()}`
+}
+
+function createXPEntry(label, cost) {
+  return {
+    id: transactionId(),
+    name: xpEntryName(label),
+    value: -Math.abs(Number(cost) || 0),
+    timestamp: Date.now()
+  }
+}
+
+function pushTransaction(actor, transaction) {
+  return [...getTransactions(actor), transaction]
+}
+
+function actorFlags(actor, transactions) {
+  return {
+    'flags.wod5e-hud.transactions': transactions
+  }
+}
+
+function validatePurchase(actor, option) {
+  if (!actor || actor.type !== 'vampire') {
+    throw new Error(
+      localize('WOD5E_HUD.Store.VampireOnly', 'The store is available for vampires.')
+    )
+  }
+  if (!canEditActor(actor)) {
+    throw new Error(localize('WOD5E_HUD.Store.NotOwner', 'Only the actor owner can buy.'))
+  }
+  if (!option?.available) {
+    throw new Error(option?.reason || localize('WOD5E_HUD.Store.Unavailable', 'Unavailable.'))
+  }
+  if (remainingXP(actor) < Number(option.cost)) {
+    throw new Error(localize('WOD5E_HUD.Store.InsufficientXP', 'Not enough XP.'))
+  }
+}
+
+function validateTrait(actor, option) {
+  const current = Number(getPath(actor, option.path)) || 0
+  if (current !== Number(option.current)) {
+    throw new Error(
+      localize('WOD5E_HUD.Store.Changed', 'The actor changed. Reopen the store and try again.')
+    )
+  }
+}
+
+function sanitizeItemData(data) {
+  const clean = structuredClone(data)
+  delete clean._id
+  delete clean.folder
+  delete clean.sort
+  delete clean.ownership
+  delete clean._stats
+  return clean
+}
+
+async function createItem(actor, data) {
+  const [item] = await actor.createEmbeddedDocuments('Item', [sanitizeItemData(data)])
+  return item
+}
+
+async function rollbackItem(actor, item) {
+  if (item) await actor.deleteEmbeddedDocuments('Item', [item.id]).catch(() => {})
+}
+
+export async function purchase(actor, option, { power = null } = {}) {
+  validatePurchase(actor, option)
+
+  const xpEntry = createXPEntry(option.label, option.cost)
+  const transaction = {
+    id: transactionId(),
+    type: option.type,
+    key: option.key,
+    label: option.label,
+    cost: Number(option.cost) || 0,
+    from: option.current ?? null,
+    to: option.next ?? null,
+    itemId: null,
+    powerItemId: null,
+    existingItemId: option.existingItemId ?? null,
+    fromPoints: option.fromPoints ?? null,
+    toPoints: option.toPoints ?? null,
+    xpEntryId: xpEntry.id,
+    userId: globalThis.game?.user?.id ?? null,
+    userName: globalThis.game?.user?.name ?? '',
+    timestamp: Date.now(),
+    refunded: false
+  }
+
+  const actorUpdates = {}
+  let createdItem = null
+  let previousItem = null
+
+  if (['attribute', 'skill', 'discipline', 'bloodPotency', 'humanity'].includes(option.type)) {
+    validateTrait(actor, option)
+
+    if (option.type === 'discipline' && power) {
+      const data = power.data ?? {}
+      if (
+        data.type !== 'power' ||
+        data.system?.discipline !== option.key ||
+        Number(data.system?.level) !== Number(option.next)
+      ) {
+        throw new Error(
+          localize('WOD5E_HUD.Store.Changed', 'The actor changed. Reopen the store.')
+        )
+      }
+      createdItem = await createItem(actor, data)
+      transaction.powerItemId = createdItem.id
+    }
+
+    actorUpdates[option.path] = option.next
+  }
+
+  if (option.type === 'advantage') {
+    if (option.existingItemId) {
+      const item = actor.items.get(option.existingItemId)
+      if (!item) {
+        throw new Error(
+          localize('WOD5E_HUD.Store.Changed', 'The actor changed. Reopen the store.')
+        )
+      }
+      const currentPoints = Number(item.system?.points) || 0
+      if (currentPoints !== Number(option.fromPoints)) {
+        throw new Error(
+          localize('WOD5E_HUD.Store.Changed', 'The actor changed. Reopen the store.')
+        )
+      }
+      previousItem = { item, points: currentPoints, name: item.name }
+      await item.update({ 'system.points': option.toPoints, name: option.label })
+      transaction.itemId = item.id
+    } else {
+      const data = sanitizeItemData(option.itemData)
+      data.system = { ...(data.system ?? {}), points: option.toPoints }
+      data.name = option.label
+      createdItem = await createItem(actor, data)
+      transaction.itemId = createdItem.id
+    }
+  }
+
+  if (['ritual', 'formula'].includes(option.type)) {
+    createdItem = await createItem(actor, option.itemData)
+    transaction.itemId = createdItem.id
+  }
+
+  actorUpdates['system.experiences'] = [...(actor.system?.experiences ?? []), xpEntry]
+  Object.assign(actorUpdates, actorFlags(actor, pushTransaction(actor, transaction)))
+
+  try {
+    await actor.update(actorUpdates)
+  } catch (error) {
+    if (createdItem) await rollbackItem(actor, createdItem)
+    if (previousItem) {
+      await previousItem.item
+        .update({ 'system.points': previousItem.points, name: previousItem.name })
+        .catch(() => {})
+    }
+    throw error
+  }
+
+  return transaction
+}
+
+export async function purchaseSpecialty(actor, skillKey, name) {
+  const label = String(name ?? '').trim()
+  const option = {
+    type: 'specialty',
+    key: skillKey,
+    label,
+    cost: COSTS.specialty,
+    available: true,
+    current: null,
+    next: null
+  }
+  validatePurchase(actor, option)
+
+  const skill = actor.system?.skills?.[skillKey]
+  if (!skill) {
+    throw new Error(localize('WOD5E_HUD.Store.Changed', 'The actor changed. Reopen the store.'))
+  }
+  const duplicate = (skill.bonuses ?? []).some(
+    (bonus) =>
+      String(bonus.source ?? '')
+        .trim()
+        .toLowerCase() === label.toLowerCase()
+  )
+  if (duplicate) {
+    throw new Error(
+      localize('WOD5E_HUD.Store.SpecialtyOwned', 'This specialty already exists.')
+    )
+  }
+
+  const xpEntry = createXPEntry(label, COSTS.specialty)
+  const id = transactionId()
+  const transaction = {
+    id,
+    type: 'specialty',
+    key: skillKey,
+    label,
+    cost: COSTS.specialty,
+    from: null,
+    to: null,
+    itemId: null,
+    powerItemId: null,
+    skill: skillKey,
+    bonusId: id,
+    xpEntryId: xpEntry.id,
+    userId: globalThis.game?.user?.id ?? null,
+    userName: globalThis.game?.user?.name ?? '',
+    timestamp: Date.now(),
+    refunded: false
+  }
+
+  const bonuses = [...(skill.bonuses ?? [])]
+  bonuses.push({
+    id,
+    source: label,
+    value: 1,
+    paths: [`skills.${skillKey}`],
+    displayWhenInactive: true
+  })
+
+  const updates = {
+    [`system.skills.${skillKey}.bonuses`]: bonuses,
+    'system.experiences': [...(actor.system?.experiences ?? []), xpEntry]
+  }
+  Object.assign(updates, actorFlags(actor, pushTransaction(actor, transaction)))
+
+  await actor.update(updates)
+  return transaction
+}
+
+function refundExperience(actor, transaction) {
+  const experiences = [...(actor.system?.experiences ?? [])]
+  const index = experiences.findIndex((entry) => entry.id === transaction.xpEntryId)
+  if (index >= 0) {
+    experiences.splice(index, 1)
+  } else {
+    experiences.push({
+      id: transactionId(),
+      name: localize('WOD5E_HUD.Store.RefundEntry', 'Refund'),
+      value: Math.abs(Number(transaction.cost) || 0),
+      timestamp: Date.now()
+    })
+  }
+  return experiences
+}
+
+export async function refund(actor, transaction, { force = false } = {}) {
+  if (!canUndoTransaction(actor, transaction)) {
+    throw new Error(localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.'))
+  }
+
+  const updates = {
+    'system.experiences': refundExperience(actor, transaction)
+  }
+
+  if (
+    ['attribute', 'skill', 'discipline', 'bloodPotency', 'humanity'].includes(transaction.type)
+  ) {
+    const path = {
+      attribute: `system.attributes.${transaction.key}.value`,
+      skill: `system.skills.${transaction.key}.value`,
+      discipline: `system.disciplines.${transaction.key}.value`,
+      bloodPotency: 'system.blood.potency',
+      humanity: 'system.humanity.value'
+    }[transaction.type]
+
+    const current = Number(getPath(actor, path)) || 0
+    if (current !== Number(transaction.to) && !force) {
+      throw new Error(
+        localize(
+          'WOD5E_HUD.Store.TraitChanged',
+          'The trait changed after this purchase. Only the GM can undo it now.'
+        )
+      )
+    }
+    updates[path] = transaction.from
+
+    if (transaction.type === 'discipline' && transaction.powerItemId) {
+      await actor.deleteEmbeddedDocuments('Item', [transaction.powerItemId]).catch(() => {})
+    }
+  }
+
+  if (transaction.type === 'specialty') {
+    const skill = actor.system?.skills?.[transaction.skill] ?? {}
+    const label = String(transaction.label ?? '')
+      .trim()
+      .toLowerCase()
+    const bonuses = (skill.bonuses ?? []).filter((bonus) => {
+      if (bonus.id === transaction.bonusId) return false
+      // The system specialty editor replaces the bonus object and drops unknown
+      // fields, so fall back to a name match when the id is gone.
+      return (
+        String(bonus.source ?? '')
+          .trim()
+          .toLowerCase() !== label
+      )
+    })
+    updates[`system.skills.${transaction.skill}.bonuses`] = bonuses
+  }
+
+  if (transaction.type === 'advantage') {
+    const item = actor.items.get(transaction.itemId)
+    if (item) {
+      if (Number(transaction.fromPoints) <= 0) {
+        await actor.deleteEmbeddedDocuments('Item', [transaction.itemId])
+      } else {
+        await item.update({ 'system.points': transaction.fromPoints })
+      }
+    }
+  }
+
+  if (['ritual', 'formula'].includes(transaction.type)) {
+    const item = actor.items.get(transaction.itemId)
+    if (item) await actor.deleteEmbeddedDocuments('Item', [transaction.itemId])
+  }
+
+  const transactions = getTransactions(actor).map((entry) =>
+    entry.id === transaction.id
+      ? {
+          ...entry,
+          refunded: true,
+          refundedAt: Date.now(),
+          refundedBy: globalThis.game?.user?.name ?? ''
+        }
+      : entry
+  )
+  Object.assign(updates, actorFlags(actor, transactions))
+
+  await actor.update(updates)
+}

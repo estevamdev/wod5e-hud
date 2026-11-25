@@ -1,0 +1,258 @@
+{{#*inline "storeCard"}}
+  <article class="wod-store-card {{#unless available}}is-locked{{/unless}}">
+    <div class="wod-store-card-head">
+      {{#if img}}
+        <img src="{{img}}" alt="" />
+      {{else}}
+        <i class="fa-solid fa-gem"></i>
+      {{/if}}
+      <div class="wod-store-card-title">
+        <h4>{{label}}</h4>
+        {{#if subtitle}}<small>{{subtitle}}</small>{{/if}}
+      </div>
+    </div>
+    <div class="wod-store-card-meta">
+      {{#if level}}
+        <span>{{localize "WOD5E_HUD.Store.Level"}} {{level}}</span>
+      {{else if max}}
+        <span>{{current}} → {{next}} / {{max}}</span>
+      {{/if}}
+      <span class="wod-store-cost">{{cost}} XP</span>
+    </div>
+    {{#unless available}}<p class="wod-store-reason">{{reason}}</p>{{/unless}}
+    <button
+      type="button"
+      class="wod-store-buy"
+      data-store-action="buy"
+      data-option-id="{{id}}"
+      {{#unless available}}disabled{{/unless}}
+    >
+      {{localize "WOD5E_HUD.Store.Buy"}}
+    </button>
+  </article>
+{{/inline}}
+
+<div class="wod-store">
+  <header class="wod-store-header">
+    <img class="wod-store-portrait" src="{{actor.img}}" alt="{{actor.name}}" />
+    <div class="wod-store-title">
+      <h2>{{actor.name}}</h2>
+      <p>{{actor.clan}}</p>
+    </div>
+    <div class="wod-store-xp">
+      <span>{{xp}}</span>
+      <small>XP</small>
+    </div>
+  </header>
+
+  {{#unless storeEnabled}}
+    <p class="wod-store-disabled">{{localize "WOD5E_HUD.Store.Disabled"}}</p>
+  {{/unless}}
+
+  <nav class="wod-store-tabs">
+    {{#each tabs}}
+      <button
+        type="button"
+        class="wod-store-tab {{#if this.active}}is-active{{/if}}"
+        data-store-tab="{{this.id}}"
+      >
+        <i class="{{this.icon}}"></i>
+        <span>{{localize this.label}}</span>
+      </button>
+    {{/each}}
+  </nav>
+
+  <section class="wod-store-panel {{#if activeAttributes}}is-active{{/if}}" data-store-panel="attributes">
+    {{#each attributes}}
+      <div class="wod-store-group">
+        <h3>{{this.label}}</h3>
+        <div class="wod-store-grid">
+          {{#each this.options}}{{> storeCard this}}{{/each}}
+        </div>
+      </div>
+    {{else}}
+      <p class="wod-store-empty">{{localize "WOD5E_HUD.Store.Empty"}}</p>
+    {{/each}}
+  </section>
+
+  <section class="wod-store-panel {{#if activeSkills}}is-active{{/if}}" data-store-panel="skills">
+    <div class="wod-store-toolbar">
+      <button
+        type="button"
+        class="wod-store-specialty"
+        data-store-action="specialty"
+        {{#unless canBuySpecialty}}disabled{{/unless}}
+      >
+        <i class="fa-solid fa-plus"></i>
+        {{localize "WOD5E_HUD.Store.NewSpecialty"}} · {{specialtyCost}} XP
+      </button>
+    </div>
+    {{#each skills}}
+      <div class="wod-store-group">
+        <h3>{{this.label}}</h3>
+        <div class="wod-store-grid">
+          {{#each this.options}}{{> storeCard this}}{{/each}}
+        </div>
+      </div>
+    {{else}}
+      <p class="wod-store-empty">{{localize "WOD5E_HUD.Store.Empty"}}</p>
+    {{/each}}
+  </section>
+
+  <section class="wod-store-panel {{#if activeDisciplines}}is-active{{/if}}" data-store-panel="disciplines">
+    {{#if hasDisciplines}}
+      <div class="wod-store-grid">
+        {{#each disciplines}}{{> storeCard this}}{{/each}}
+      </div>
+    {{else}}
+      <p class="wod-store-empty">{{localize "WOD5E_HUD.Store.Empty"}}</p>
+    {{/if}}
+  </section>
+
+  <section class="wod-store-panel {{#if activeItems}}is-active{{/if}}" data-store-panel="items">
+    {{#if hasItems}}
+      {{#if advantages.length}}
+        <div class="wod-store-group">
+          <h3>{{localize "WOD5E_HUD.Store.Advantages"}}</h3>
+          <div class="wod-store-grid">
+            {{#each advantages}}{{> storeCard this}}{{/each}}
+          </div>
+        </div>
+      {{/if}}
+      {{#if rituals.length}}
+        <div class="wod-store-group">
+          <h3>{{localize "WOD5E_HUD.Store.Rituals"}}</h3>
+          <div class="wod-store-grid">
+            {{#each rituals}}{{> storeCard this}}{{/each}}
+          </div>
+        </div>
+      {{/if}}
+      {{#if formulas.length}}
+        <div class="wod-store-group">
+          <h3>{{localize "WOD5E_HUD.Store.Formulas"}}</h3>
+          <div class="wod-store-grid">
+            {{#each formulas}}{{> storeCard this}}{{/each}}
+          </div>
+        </div>
+      {{/if}}
+    {{else}}
+      <p class="wod-store-empty">
+        {{#if hasPack}}
+          {{localize "WOD5E_HUD.Store.EmptyItems"}}
+        {{else}}
+          {{localize "WOD5E_HUD.Store.NoPack"}}
+        {{/if}}
+      </p>
+    {{/if}}
+  </section>
+
+  <section class="wod-store-panel {{#if activeOthers}}is-active{{/if}}" data-store-panel="others">
+    <div class="wod-store-grid">
+      {{#each others}}{{> storeCard this}}{{/each}}
+    </div>
+  </section>
+
+  <section class="wod-store-panel {{#if activeTransactions}}is-active{{/if}}" data-store-panel="transactions">
+    {{#if isGM}}
+      <div class="wod-store-toolbar">
+        <label>{{localize "WOD5E_HUD.Store.Actor"}}</label>
+        <select data-store-actor>
+          {{#each actorOptions}}
+            <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>
+          {{/each}}
+        </select>
+      </div>
+    {{/if}}
+
+    <div class="wod-store-transactions">
+      {{#each transactions}}
+        <article class="wod-store-transaction {{#if this.refunded}}is-refunded{{/if}}">
+          <div class="wod-store-transaction-main">
+            <strong>{{this.label}}</strong>
+            <small>{{this.typeLabel}} · {{this.date}}</small>
+          </div>
+          <span class="wod-store-transaction-cost">{{this.cost}} XP</span>
+          <span class="wod-store-transaction-user">{{this.userName}}</span>
+          <span class="wod-store-transaction-status">{{this.statusLabel}}</span>
+          {{#if this.canUndo}}
+            <button
+              type="button"
+              class="wod-store-refund"
+              data-store-action="refund"
+              data-transaction-id="{{this.id}}"
+            >
+              {{localize "WOD5E_HUD.Store.Refund"}}
+            </button>
+          {{/if}}
+        </article>
+      {{else}}
+        <p class="wod-store-empty">{{localize "WOD5E_HUD.Store.EmptyTransactions"}}</p>
+      {{/each}}
+    </div>
+  </section>
+
+  {{#if isGM}}
+    <section class="wod-store-panel {{#if activeGM}}is-active{{/if}}" data-store-panel="gm">
+      <div class="wod-store-settings">
+        <div class="wod-store-setting">
+          <span>
+            <strong>{{localize "WOD5E_HUD.Store.Enabled"}}</strong>
+            <small>{{localize "WOD5E_HUD.Store.EnabledHint"}}</small>
+          </span>
+          <div class="wod-store-toggle">
+            <button
+              type="button"
+              class="{{#if storeEnabled}}is-active{{/if}}"
+              data-store-setting="storeEnabled"
+              data-value="true"
+            >{{localize "WOD5E_HUD.Store.StateOn"}}</button>
+            <button
+              type="button"
+              class="{{#unless storeEnabled}}is-active{{/unless}}"
+              data-store-setting="storeEnabled"
+              data-value="false"
+            >{{localize "WOD5E_HUD.Store.StateOff"}}</button>
+          </div>
+        </div>
+
+        <div class="wod-store-setting">
+          <span>
+            <strong>{{localize "WOD5E_HUD.Store.UndoWindow"}}</strong>
+            <small>{{undoWindow}}</small>
+          </span>
+          <div class="wod-store-window">
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value="{{undoWindowValue}}"
+              data-store-input="undoWindowValue"
+            />
+            <select data-store-input="undoWindowUnit">
+              {{#each unitOptions}}
+                <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{localize this.label}}</option>
+              {{/each}}
+            </select>
+          </div>
+        </div>
+
+        <div class="wod-store-setting">
+          <span>
+            <strong>{{localize "WOD5E_HUD.Store.Compendium"}}</strong>
+            <small>{{localize "WOD5E_HUD.Store.CompendiumHint"}}</small>
+          </span>
+          <select data-store-input="storeCompendium">
+            {{#each packOptions}}
+              <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+            {{/each}}
+          </select>
+        </div>
+
+        <button type="button" class="wod-store-specialty" data-store-action="refresh">
+          <i class="fa-solid fa-rotate"></i>
+          {{localize "WOD5E_HUD.Store.Refresh"}}
+        </button>
+      </div>
+    </section>
+  {{/if}}
+</div>

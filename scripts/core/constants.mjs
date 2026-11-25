@@ -3,9 +3,6 @@ export const MODULE_TITLE = 'WOD5E HUD'
 export const COMBAT_ID = 'wod-combat-root'
 export const SEARCH_ID = 'wod5e-hud-search'
 
-// The XP shortcut stays hidden until the experience flow is finished (see README).
-export const SHOW_XP = false
-
 export const CREATURE_INFO = {
   vampire: {
     accent: '#8a0303',

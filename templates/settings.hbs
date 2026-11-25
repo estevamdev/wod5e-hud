@@ -183,6 +183,40 @@
           </button>
         </div>
       </div>
+
+      <div class="wod-settings-row wod-settings-row--static">
+        <span class="wod-settings-copy">
+          <strong>{{localize "WOD5E_HUD.Store.Enabled"}}</strong>
+          <small>{{localize "WOD5E_HUD.Store.EnabledHint"}}</small>
+        </span>
+        <div
+          class="wod-segmented"
+          role="group"
+          aria-label="{{localize 'WOD5E_HUD.Store.Enabled'}}"
+        >
+          <button
+            type="button"
+            class="wod-segmented-option {{#if storeEnabled}}is-active{{/if}}"
+            data-world-setting-value="storeEnabled"
+            data-value="true"
+          >
+            {{localize "WOD5E_HUD.Settings.StateEnabled"}}
+          </button>
+          <button
+            type="button"
+            class="wod-segmented-option {{#unless storeEnabled}}is-active{{/unless}}"
+            data-world-setting-value="storeEnabled"
+            data-value="false"
+          >
+            {{localize "WOD5E_HUD.Settings.StateDisabled"}}
+          </button>
+        </div>
+      </div>
+
+      <button type="button" class="wod-settings-btn" data-action="open-store">
+        <i class="fa-solid fa-store"></i>
+        {{localize "WOD5E_HUD.Store.OpenStore"}}
+      </button>
     </section>
   {{/if}}
 </div>
