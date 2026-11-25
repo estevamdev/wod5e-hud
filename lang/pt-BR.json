@@ -151,20 +151,21 @@
         "Ritual": "Ritual",
         "Formula": "Fórmula",
         "BloodPotency": "Potência de Sangue",
-        "Humanity": "Humanidade"
+        "Humanity": "Humanidade",
+        "Power": "Poder"
       },
       "SpecialtyOwned": "Esta especialidade já existe.",
       "OpenStore": "Abrir loja de XP",
       "NoActor": "Selecione um personagem vampiro primeiro.",
       "NoPack": "Nenhum compêndio de itens encontrado. O mestre pode escolher um na aba Mestre.",
       "Nav": {
-        "Traits": "Atributos e Habilidades",
+        "Traits": "Básico",
         "Attributes": "Atributos",
         "Skills": "Habilidades",
-        "Powers": "Poderes",
+        "Powers": "Disciplinas",
         "Disciplines": "Disciplinas",
         "Rituals": "Rituais",
-        "Formulas": "Fórmulas",
+        "Formulas": "Alquimia Sangue-Ralo",
         "Items": "Itens",
         "Features": "Vantagens",
         "Boons": "Favores",
@@ -195,7 +196,11 @@
         "gear": "Equipamento"
       },
       "MaxShort": "Máx.",
-      "ClanDiscipline": "Do clã"
+      "ClanDiscipline": "Do clã",
+      "BuyableOnly": "Só compráveis",
+      "RequiresRaise": "Suba a disciplina para aprender este poder.",
+      "RequiresRaiseShort": "Suba a disciplina",
+      "NoNewPowers": "Nenhum poder novo disponível; o nível da disciplina será aumentado sem um poder."
     },
     "Cancel": "Cancelar"
   }

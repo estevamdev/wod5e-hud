@@ -49,10 +49,10 @@ the system Resist/Give in dialog.
 ### XP Store
 
 - The **XP button** in the combat bar opens the store (vampires only).
-- Left menu: **Attributes & Skills**, **Powers**, **Items**, **Others** and
+- Left menu: **Basic**, **Disciplines**, **Items**, **Others** and
   **Transactions**.
-- Sub-tabs: **Disciplines / Rituals / Formulas** under Powers, and
-  **Advantages / Boons / Weapons / Armor / Gear** under Items.
+- Sub-tabs: **Disciplines / Rituals / Thin-Blood Alchemy** under Disciplines,
+  and **Advantages / Boons / Weapons / Armor / Gear** under Items.
 - Attributes and Skills use the sheet layout: Physical, Social and Mental in
   three columns, with the current dots, the next level and the cost.
 - A real-time search box and a filter combobox narrow the visible entries.
@@ -65,7 +65,11 @@ the system Resist/Give in dialog.
   level.
 - **Boons are free.** Weapons, armor and gear cost 3 XP per dot shown in the
   item name; items without dots are free.
-- Buying a discipline also lets the player choose a power of the new level.
+- Weapons can be filtered by weapon type (melee, ranged or supernatural).
+- Discipline dots are raised one level at a time. Each new dot lets the player
+  choose a power whose level is equal to or lower than the new level.
+- At maximum discipline level, additional powers cost the same as the last dot
+  paid for that discipline.
 - Purchases can be undone in **Transactions** by the player within the undo
   window, or by the GM at any time.
 - Store settings live in **Settings → Game Master**: enable or disable the

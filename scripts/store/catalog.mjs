@@ -8,6 +8,7 @@ import {
   bloodPotencyMax,
   canEditActor,
   disciplineCost,
+  getTransactions,
   remainingXP,
   storeClanInfo
 } from './rules.mjs'
@@ -89,6 +90,32 @@ function cleanFolderName(name) {
 function folderLabel(pack, folderId, fallback = '') {
   const names = folderPath(pack, folderId)
   return cleanFolderName(names.at(-1)) || fallback
+}
+
+function weaponTypeFor(pack, item) {
+  const path = normalizeName(folderSplat(pack, item.folder))
+  if (
+    path.includes('armasdefogo') ||
+    path.includes('artilharia') ||
+    path.includes('explosivos')
+  ) {
+    return 'ranged'
+  }
+  if (path.includes('armasbrancas')) return 'melee'
+  if (path.includes('reliquias') || path.includes('sobrenatural')) return 'supernatural'
+
+  const raw = String(item.system?.weaponType ?? '')
+  return ['melee', 'ranged', 'supernatural'].includes(raw) ? raw : 'melee'
+}
+
+function disciplineLastCost(actor, key, perLevel) {
+  const transaction = getTransactions(actor)
+    .filter(
+      (entry) =>
+        !entry.refunded && entry.type === 'discipline' && String(entry.key) === String(key)
+    )
+    .at(-1)
+  return Number(transaction?.cost) || MAX_TRAIT * perLevel
 }
 
 function itemSplat(pack, item) {
@@ -350,14 +377,20 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
   const definitions = globalThis.WOD5E?.Disciplines?.getList?.({}) ?? {}
   const values = actor.system?.disciplines ?? {}
   const options = []
+  const ownedPowers = new Set(
+    [...(actor.items ?? [])]
+      .filter((item) => item.type === 'power')
+      .map((item) => normalizeName(stripRatingPrefix(item.name)))
+  )
 
   const thinBlood = actorIsThinBlood(actor)
   for (const [key, definition] of Object.entries(definitions)) {
     if (['rituals', 'ceremonies'].includes(key)) continue
     const current = Number(values[key]?.value) || 0
     if (key === 'alchemy' && !thinBlood && current === 0) continue
+    const perLevel = disciplineCost(actor, key)
     const next = Math.min(current + 1, MAX_TRAIT)
-    const cost = next * disciplineCost(actor, key)
+    const cost = next * perLevel
     const option = traitOption({
       ...context,
       type: 'discipline',
@@ -370,14 +403,77 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
       category: null
     })
     option.clan = clanKeys.includes(key)
-    option.costPerLevel = disciplineCost(actor, key)
+    option.costPerLevel = perLevel
     option.subtitle = option.clan
       ? localize('WOD5E_HUD.Store.ClanDiscipline', 'Clan')
       : localize('WOD5E_HUD.Store.OtherDisciplines', 'Other')
     option.filterType = option.clan ? 'clan' : 'other'
-    option.preview = true
-    option.previewKind = 'discipline'
-    option.previewPowers = disciplinePowers(packData, key)
+    option.searchText = normalizeName(option.label)
+    option.preview = false
+
+    const maxed = option.maxed
+    const lastCost = maxed ? disciplineLastCost(actor, key, perLevel) : 0
+    const powers = disciplinePowers(packData, key).map((power) => {
+      const owned = ownedPowers.has(normalizeName(power.name))
+      let reason = ''
+      if (owned) reason = localize('WOD5E_HUD.Store.Owned', 'Already owned.')
+      else if (!maxed) {
+        reason = localize(
+          'WOD5E_HUD.Store.RequiresRaise',
+          'Raise the discipline to learn this power.'
+        )
+      } else if (!context.owner) {
+        reason = localize('WOD5E_HUD.Store.NotOwner', 'Only the actor owner can buy.')
+      } else if (context.xp < lastCost) {
+        reason = localize('WOD5E_HUD.Store.InsufficientXP', 'Not enough XP.')
+      }
+
+      const levelLabel = `${localize('WOD5E_HUD.Store.Level', 'Level')} ${power.level}`
+      let suffix = `${lastCost} XP`
+      if (owned) suffix = localize('WOD5E_HUD.Store.Owned', 'Already owned.')
+      else if (!maxed) {
+        suffix = localize('WOD5E_HUD.Store.RequiresRaiseShort', 'Raise the discipline')
+      } else if (context.xp < lastCost) {
+        suffix = localize('WOD5E_HUD.Store.InsufficientXP', 'Not enough XP.')
+      }
+
+      return {
+        id: `power:${key}:${power.id}`,
+        type: 'disciplinePower',
+        key,
+        disciplineKey: key,
+        disciplineLabel: option.label,
+        label: power.name,
+        level: power.level,
+        img: power.img,
+        itemData: power.data,
+        cost: lastCost,
+        free: false,
+        dots: null,
+        maxed: false,
+        owned,
+        filterType: option.filterType,
+        filterCategory: null,
+        searchText: normalizeName(`${option.label} ${power.name} ${power.level}`),
+        rowMeta: `${levelLabel} · ${suffix}`,
+        preview: true,
+        previewKind: 'item',
+        previewCost: maxed
+          ? `${lastCost} XP`
+          : localize('WOD5E_HUD.Store.RequiresRaiseShort', 'Raise the discipline'),
+        previewDescription: power.description,
+        previewMeta: [
+          levelLabel,
+          option.label,
+          owned ? localize('WOD5E_HUD.Store.Owned', 'Already owned.') : ''
+        ].filter(Boolean),
+        available: maxed && !owned && Boolean(context.owner) && context.xp >= lastCost,
+        reason
+      }
+    })
+
+    option.powers = powers
+    option.buyable = option.available || powers.some((power) => power.available)
     options.push(option)
   }
 
@@ -620,20 +716,23 @@ function equipmentGroups(actor, packData, context, type) {
     const itemData = cleanItemData(item)
     itemData.name = label
     const folder = folderLabel(packData.pack, item.folder, typeLabel)
-    const weaponType =
-      type === 'weapon'
-        ? localize(
-            WEAPON_TYPE_KEYS[item.system?.weaponType] ?? '',
-            item.system?.weaponType ?? ''
-          )
-        : ''
+    const weaponType = type === 'weapon' ? weaponTypeFor(packData.pack, item) : ''
+    const weaponTypeLabel = weaponType
+      ? localize(WEAPON_TYPE_KEYS[weaponType] ?? weaponType, weaponType)
+      : ''
     const armorValue =
       type === 'armor' && Number(item.system?.armorvalue) > 0
         ? `${localize('WOD5E_HUD.Store.ArmorValue', 'Armor')} ${item.system.armorvalue}`
         : ''
+    const filterType = type === 'weapon' ? weaponType : normalizeName(folder) || type
+    const groupLabel = type === 'weapon' ? weaponTypeLabel || typeLabel : folder || typeLabel
+    const subtitle =
+      type === 'weapon'
+        ? folder || weaponTypeLabel
+        : [weaponTypeLabel, armorValue].filter(Boolean).join(' · ')
     const meta = [
       typeLabel,
-      weaponType,
+      weaponTypeLabel,
       armorValue,
       folder,
       item.system?.source?.book
@@ -646,15 +745,15 @@ function equipmentGroups(actor, packData, context, type) {
       type,
       key: item.id,
       label,
-      subtitle: [weaponType, armorValue].filter(Boolean).join(' · '),
+      subtitle,
       img: item.img,
       cost,
       free,
       maxed: false,
-      filterType: normalizeName(folder) || type,
+      filterType,
       filterCategory: null,
-      groupLabel: folder || typeLabel,
-      searchText: normalizeName(`${label} ${folder} ${weaponType} ${armorValue}`),
+      groupLabel,
+      searchText: normalizeName(`${label} ${folder} ${weaponTypeLabel} ${armorValue}`),
       preview: true,
       previewKind: 'item',
       previewDescription: item.system?.description ?? '',
@@ -808,6 +907,7 @@ export async function buildCatalog(actor) {
       ...flatOptions(attributes),
       ...flatOptions(skills),
       ...disciplines,
+      ...disciplines.flatMap((discipline) => discipline.powers ?? []),
       ...flatOptions(features),
       ...flatOptions(rituals),
       ...flatOptions(formulas),

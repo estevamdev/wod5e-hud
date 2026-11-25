@@ -123,11 +123,11 @@ export async function purchase(actor, option, { power = null } = {}) {
     validateTrait(actor, option)
 
     if (option.type === 'discipline' && power) {
-      const data = power.data ?? {}
+      const data = power.itemData ?? power.data ?? {}
       if (
         data.type !== 'power' ||
         data.system?.discipline !== option.key ||
-        Number(data.system?.level) !== Number(option.next)
+        Number(data.system?.level) > Number(option.next)
       ) {
         throw new Error(
           localize('WOD5E_HUD.Store.Changed', 'The actor changed. Reopen the store.')
@@ -185,6 +185,50 @@ export async function purchase(actor, option, { power = null } = {}) {
         .update({ 'system.points': previousItem.points, name: previousItem.name })
         .catch(() => {})
     }
+    throw error
+  }
+
+  return transaction
+}
+
+export async function purchasePower(actor, option) {
+  validatePurchase(actor, option)
+
+  const cost = Math.max(0, Number(option.cost) || 0)
+  const xpEntry = cost > 0 ? createXPEntry(option.label, cost) : null
+  const transaction = {
+    id: transactionId(),
+    type: 'power',
+    key: option.disciplineKey ?? option.key,
+    label: option.label,
+    cost,
+    free: cost === 0,
+    from: null,
+    to: null,
+    itemId: null,
+    powerItemId: null,
+    xpEntryId: xpEntry?.id ?? null,
+    userId: globalThis.game?.user?.id ?? null,
+    userName: globalThis.game?.user?.name ?? '',
+    timestamp: Date.now(),
+    refunded: false
+  }
+
+  const item = await createItem(actor, option.itemData)
+  transaction.itemId = item.id
+  transaction.powerItemId = item.id
+
+  const updates = {
+    'system.experiences': xpEntry
+      ? [...(actor.system?.experiences ?? []), xpEntry]
+      : [...(actor.system?.experiences ?? [])]
+  }
+  Object.assign(updates, actorFlags(actor, pushTransaction(actor, transaction)))
+
+  try {
+    await actor.update(updates)
+  } catch (error) {
+    await rollbackItem(actor, item)
     throw error
   }
 
@@ -343,9 +387,12 @@ export async function refund(actor, transaction, { force = false } = {}) {
     }
   }
 
-  if (['ritual', 'formula', 'boon', 'weapon', 'armor', 'gear'].includes(transaction.type)) {
-    const item = actor.items.get(transaction.itemId)
-    if (item) await actor.deleteEmbeddedDocuments('Item', [transaction.itemId])
+  if (
+    ['ritual', 'formula', 'boon', 'weapon', 'armor', 'gear', 'power'].includes(transaction.type)
+  ) {
+    const itemId = transaction.powerItemId ?? transaction.itemId
+    const item = actor.items.get(itemId)
+    if (item) await actor.deleteEmbeddedDocuments('Item', [itemId])
   }
 
   const transactions = getTransactions(actor).map((entry) =>

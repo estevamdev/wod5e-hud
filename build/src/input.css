@@ -2258,3 +2258,152 @@ body.wod-hide-hotbar #hotbar {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Discipline cards and store readability */
+.wod-store-disciplines {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.wod-store-discipline {
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid rgba(161, 161, 170, 0.18);
+  border-radius: 8px;
+  background: rgba(20, 20, 26, 0.55);
+}
+
+.wod-store-discipline-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  padding: 4px 5px 6px;
+  border-bottom: 1px solid rgba(161, 161, 170, 0.16);
+}
+
+.wod-store-discipline-powers {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.wod-store-header h2 {
+  font-size: 1.3rem;
+}
+
+.wod-store-title p {
+  font-size: 0.78rem;
+}
+
+.wod-store-xp span {
+  font-size: 1.65rem;
+}
+
+.wod-store-xp small {
+  font-size: 0.62rem;
+}
+
+.wod-store-nav-item {
+  font-size: 0.75rem;
+}
+
+.wod-store-subtab {
+  font-size: 0.68rem;
+}
+
+.wod-store-search input {
+  font-size: 0.78rem;
+}
+
+.wod-store-filter select {
+  font-size: 0.74rem;
+}
+
+.wod-store-block h3,
+.wod-store-section h3 {
+  font-size: 0.7rem;
+}
+
+.wod-store-column h4 {
+  font-size: 0.64rem;
+}
+
+.wod-store-row-name strong {
+  font-size: 1rem;
+}
+
+.wod-store-row-name small {
+  font-size: 0.74rem;
+}
+
+.wod-store-dots i {
+  width: 7px;
+  height: 7px;
+}
+
+.wod-store-icon-btn {
+  width: 28px;
+  height: 28px;
+  font-size: 0.8rem;
+}
+
+.wod-store-add-specialty {
+  font-size: 0.7rem;
+}
+
+.wod-store-hint {
+  font-size: 0.7rem;
+}
+
+.wod-store-transaction {
+  font-size: 0.74rem;
+}
+
+.wod-store-transaction-main strong {
+  font-size: 0.88rem;
+}
+
+.wod-store-preview-head h3 {
+  font-size: 1.3rem;
+}
+
+.wod-store-preview-head p {
+  font-size: 0.78rem;
+}
+
+.wod-store-preview-meta li {
+  font-size: 0.7rem;
+}
+
+.wod-store-preview-description {
+  max-height: 320px;
+  font-size: 0.86rem;
+}
+
+.wod-store-preview-cost {
+  font-size: 0.88rem;
+}
+
+@media (max-width: 860px) {
+  .wod-store-disciplines {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.wod-store-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px 14px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .wod-store-rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

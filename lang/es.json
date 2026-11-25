@@ -151,20 +151,21 @@
         "Ritual": "Ritual",
         "Formula": "Fórmula",
         "BloodPotency": "Potencia de Sangre",
-        "Humanity": "Humanidad"
+        "Humanity": "Humanidad",
+        "Power": "Poder"
       },
       "SpecialtyOwned": "Esta especialidad ya existe.",
       "OpenStore": "Abrir tienda de XP",
       "NoActor": "Selecciona primero un personaje vampiro.",
       "NoPack": "No se encontró ningún compendio de objetos. El Director de Juego puede elegir uno en la pestaña DJ.",
       "Nav": {
-        "Traits": "Atributos y Habilidades",
+        "Traits": "Básico",
         "Attributes": "Atributos",
         "Skills": "Habilidades",
-        "Powers": "Poderes",
+        "Powers": "Disciplinas",
         "Disciplines": "Disciplinas",
         "Rituals": "Rituales",
-        "Formulas": "Fórmulas",
+        "Formulas": "Alquimia de Sangre Débil",
         "Items": "Objetos",
         "Features": "Ventajas",
         "Boons": "Favores",
@@ -195,7 +196,11 @@
         "gear": "Equipo"
       },
       "MaxShort": "Máx.",
-      "ClanDiscipline": "Del clan"
+      "ClanDiscipline": "Del clan",
+      "BuyableOnly": "Solo comprables",
+      "RequiresRaise": "Sube la disciplina para aprender este poder.",
+      "RequiresRaiseShort": "Sube la disciplina",
+      "NoNewPowers": "No hay poderes nuevos disponibles; el nivel de la disciplina subirá sin un poder."
     },
     "Cancel": "Cancelar"
   }

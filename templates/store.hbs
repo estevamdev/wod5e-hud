@@ -6,6 +6,7 @@
     data-search="{{searchText}}"
     data-filter-type="{{filterType}}"
     data-filter-category="{{filterCategory}}"
+    data-buyable="{{available}}"
   >
     {{#if img}}
       <img class="wod-store-row-img" src="{{img}}" alt="" />
@@ -179,6 +180,51 @@
               {{/each}}
             </div>
           </section>
+        {{/if}}
+
+        {{#if showDisciplines}}
+          <div class="wod-store-disciplines">
+            {{#each disciplines}}
+              <article class="wod-store-discipline" data-discipline-card>
+                <header
+                  class="wod-store-discipline-head"
+                  data-discipline-head
+                  data-search="{{searchText}}"
+                  data-filter-type="{{filterType}}"
+                  data-buyable="{{available}}"
+                >
+                  <div class="wod-store-row-name">
+                    <strong>{{label}}</strong>
+                    {{#if rowMeta}}<small>{{rowMeta}}</small>{{/if}}
+                  </div>
+                  {{#if dots}}
+                    <span class="wod-store-dots" aria-hidden="true">
+                      {{#each dots}}<i class="{{#if this}}is-full{{/if}}"></i>{{/each}}
+                    </span>
+                  {{/if}}
+                  <button
+                    type="button"
+                    class="wod-store-icon-btn"
+                    data-store-action="buy"
+                    data-option-id="{{id}}"
+                    data-tooltip="{{buyTooltip}}"
+                    title="{{buyTooltip}}"
+                    aria-label="{{buyTooltip}}"
+                    {{#unless available}}disabled{{/unless}}
+                  >
+                    <i class="fa-solid fa-cart-shopping"></i>
+                  </button>
+                </header>
+                <div class="wod-store-discipline-powers">
+                  {{#if powers.length}}
+                    {{#each powers}}{{> storeRow this}}{{/each}}
+                  {{else}}
+                    <p class="wod-store-empty">{{localize "WOD5E_HUD.Store.NoPowers"}}</p>
+                  {{/if}}
+                </div>
+              </article>
+            {{/each}}
+          </div>
         {{/if}}
 
         {{#if showGroups}}

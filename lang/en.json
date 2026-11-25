@@ -151,20 +151,21 @@
         "Ritual": "Ritual",
         "Formula": "Formula",
         "BloodPotency": "Blood Potency",
-        "Humanity": "Humanity"
+        "Humanity": "Humanity",
+        "Power": "Power"
       },
       "SpecialtyOwned": "This specialty already exists.",
       "OpenStore": "Open XP store",
       "NoActor": "Select a vampire character first.",
       "NoPack": "No item compendium found. The GM can choose one in the GM tab.",
       "Nav": {
-        "Traits": "Attributes & Skills",
+        "Traits": "Basic",
         "Attributes": "Attributes",
         "Skills": "Skills",
-        "Powers": "Powers",
+        "Powers": "Disciplines",
         "Disciplines": "Disciplines",
         "Rituals": "Rituals",
-        "Formulas": "Formulas",
+        "Formulas": "Thin-Blood Alchemy",
         "Items": "Items",
         "Features": "Advantages",
         "Boons": "Boons",
@@ -195,7 +196,11 @@
         "gear": "Gear"
       },
       "MaxShort": "Max.",
-      "ClanDiscipline": "Clan"
+      "ClanDiscipline": "Clan",
+      "BuyableOnly": "Only buyable",
+      "RequiresRaise": "Raise the discipline to learn this power.",
+      "RequiresRaiseShort": "Raise the discipline",
+      "NoNewPowers": "No new powers are available; the discipline level will be raised without a power."
     },
     "Cancel": "Cancel"
   }

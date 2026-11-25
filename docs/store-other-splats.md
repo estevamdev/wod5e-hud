@@ -35,22 +35,22 @@ use the same rule.
 The left menu and its sub-tabs are declared in `NAVIGATION`
 (`scripts/ui/store-app.mjs`). The current structure is:
 
-| Left menu           | Sub-tabs                                    |
-| ------------------- | ------------------------------------------- |
-| Attributes & Skills | none                                        |
-| Powers              | Disciplines / Rituals / Formulas            |
-| Items               | Advantages / Boons / Weapons / Armor / Gear |
-| Others              | none                                        |
-| Transactions        | none                                        |
+| Left menu    | Sub-tabs                                    |
+| ------------ | ------------------------------------------- |
+| Basic        | none                                        |
+| Disciplines  | Disciplines / Rituals / Thin-Blood Alchemy  |
+| Items        | Advantages / Boons / Weapons / Armor / Gear |
+| Others       | none                                        |
+| Transactions | none                                        |
 
-For other splats, change the **Powers** sub-tabs:
+For other splats, change the **Disciplines** sub-tabs:
 
-| Actor    | Powers tabs                      |
-| -------- | -------------------------------- |
-| vampire  | Disciplines / Rituals / Formulas |
-| werewolf | Gifts (Dons) / Rites             |
-| hunter   | Edges (Trunfos) / Perks          |
-| mortal   | hidden                           |
+| Actor    | Discipline tabs                            |
+| -------- | ------------------------------------------ |
+| vampire  | Disciplines / Rituals / Thin-Blood Alchemy |
+| werewolf | Gifts (Dons) / Rites                       |
+| hunter   | Edges (Trunfos) / Perks                    |
+| mortal   | hidden                                     |
 
 The **Others** panel (Blood Potency and Humanity) stays vampire-only.
 

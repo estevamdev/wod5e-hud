@@ -355,6 +355,20 @@ export class Wod5eHud {
       const count = resource.querySelector('.wod-resource-count')
       if (count) count.textContent = String(context.resource.remaining)
     }
+
+    const xp = context.xp ?? { show: false, remaining: 0 }
+    const xpButton = root.querySelector('.wod-combat-xp')
+    if (xp.show) {
+      if (!xpButton) {
+        this.renderCombat().catch((error) =>
+          console.error('[WOD5E HUD] combat re-render failed', error)
+        )
+        return
+      }
+      xpButton.textContent = `${xp.remaining ?? 0} XP`
+    } else if (xpButton) {
+      xpButton.remove()
+    }
   }
 
   hide() {

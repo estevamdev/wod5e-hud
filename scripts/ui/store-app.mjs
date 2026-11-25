@@ -1,5 +1,5 @@
 import { getSetting, localize } from '../core/utils.mjs'
-import { buildCatalog, invalidateCatalogCache, powersFor } from '../store/catalog.mjs'
+import { buildCatalog, invalidateCatalogCache } from '../store/catalog.mjs'
 import {
   COSTS,
   canUndoTransaction,
@@ -7,7 +7,7 @@ import {
   getTransactions,
   remainingXP
 } from '../store/rules.mjs'
-import { purchase, purchaseSpecialty, refund } from '../store/transactions.mjs'
+import { purchase, purchasePower, purchaseSpecialty, refund } from '../store/transactions.mjs'
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
 
@@ -16,6 +16,8 @@ const TYPE_KEYS = {
   skill: 'WOD5E_HUD.Store.Type.Skill',
   specialty: 'WOD5E_HUD.Store.Type.Specialty',
   discipline: 'WOD5E_HUD.Store.Type.Discipline',
+  disciplinePower: 'WOD5E_HUD.Store.Type.Power',
+  power: 'WOD5E_HUD.Store.Type.Power',
   advantage: 'WOD5E_HUD.Store.Type.Advantage',
   ritual: 'WOD5E_HUD.Store.Type.Ritual',
   formula: 'WOD5E_HUD.Store.Type.Formula',
@@ -184,16 +186,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     if (nav === 'powers') {
       if (sub === 'disciplines') {
-        return {
-          kind: 'rows',
-          groups: [
-            {
-              id: 'disciplines',
-              label: localize('WOD5E_HUD.Store.Nav.Disciplines', 'Disciplines'),
-              options: catalog.disciplines
-            }
-          ]
-        }
+        return { kind: 'disciplines', disciplines: catalog.disciplines }
       }
       if (sub === 'rituals') return { kind: 'rows', groups: catalog.rituals }
       return { kind: 'rows', groups: catalog.formulas }
@@ -264,6 +257,10 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         {
           id: 'other',
           label: localize('WOD5E_HUD.Store.OtherDisciplines', 'Other')
+        },
+        {
+          id: 'buyable',
+          label: localize('WOD5E_HUD.Store.BuyableOnly', 'Only buyable')
         }
       ]
     }
@@ -304,15 +301,17 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this._catalog = catalog
     this._options.clear()
     for (const option of catalog.options) {
-      const meta = [option.subtitle]
-      if (option.level) {
-        meta.push(`${localize('WOD5E_HUD.Store.Level', 'Level')} ${option.level}`)
+      if (!option.rowMeta) {
+        const meta = [option.subtitle]
+        if (option.level) {
+          meta.push(`${localize('WOD5E_HUD.Store.Level', 'Level')} ${option.level}`)
+        }
+        if (option.progressLabel) meta.push(option.progressLabel)
+        if (option.free) meta.push(localize('WOD5E_HUD.Store.Free', 'Free'))
+        else if (option.maxed) meta.push('—')
+        else meta.push(`${option.cost} XP`)
+        option.rowMeta = meta.filter(Boolean).join(' · ')
       }
-      if (option.progressLabel) meta.push(option.progressLabel)
-      if (option.free) meta.push(localize('WOD5E_HUD.Store.Free', 'Free'))
-      else if (option.maxed) meta.push('—')
-      else meta.push(`${option.cost} XP`)
-      option.rowMeta = meta.filter(Boolean).join(' · ')
 
       option.buyTooltip = option.maxed
         ? localize('WOD5E_HUD.Store.MaxLevel', 'Maximum level reached.')
@@ -385,6 +384,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       : []
 
     const showSheet = panel.kind === 'sheet'
+    const showDisciplines = panel.kind === 'disciplines'
     const showGroups = panel.kind === 'rows'
     const showTransactions = panel.kind === 'transactions'
 
@@ -407,8 +407,10 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       activeNav: this.activeNav,
       activeSub: this.activeSub,
       showSheet,
+      showDisciplines,
       showGroups,
       showTransactions,
+      disciplines: catalog.disciplines,
       showSearch: !showTransactions,
       showFilter: filterOptions.length > 1,
       filterOptions,
@@ -505,9 +507,15 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const body = this.element.querySelector('[data-store-panel-body]')
     if (!body) return
 
-    const rows = [...body.querySelectorAll('[data-store-row]')]
     const text = normalizeText(this.searchText)
     const filter = this.activeFilter || 'all'
+    const cards = [...body.querySelectorAll('[data-discipline-card]')]
+    if (cards.length > 0) {
+      this.#applyDisciplineFilter(body, cards, text, filter)
+      return
+    }
+
+    const rows = [...body.querySelectorAll('[data-store-row]')]
     let visible = 0
 
     for (const row of rows) {
@@ -539,6 +547,68 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (empty) empty.classList.toggle('is-hidden', visible > 0)
   }
 
+  #applyDisciplineFilter(body, cards, text, filter) {
+    let visible = 0
+
+    for (const card of cards) {
+      const head = card.querySelector('[data-discipline-head]')
+      const powers = [...card.querySelectorAll('[data-store-row]')]
+      if (!head) continue
+
+      const headSearch = head.dataset.search ?? ''
+      const headFilter = head.dataset.filterType ?? ''
+      const headBuyable = head.dataset.buyable === 'true'
+      const headMatchesText = !text || headSearch.includes(text)
+      const headMatchesFilter =
+        filter === 'all' || filter === 'buyable' || headFilter === filter
+
+      if (filter === 'buyable') {
+        const buyablePowers = powers.filter(
+          (power) =>
+            power.dataset.buyable === 'true' &&
+            (!text || (power.dataset.search ?? '').includes(text))
+        )
+        const showHead = headMatchesText && headBuyable
+        if (!showHead && buyablePowers.length === 0) {
+          card.classList.add('is-hidden')
+          continue
+        }
+
+        card.classList.remove('is-hidden')
+        head.classList.remove('is-hidden')
+        for (const power of powers) {
+          power.classList.toggle('is-hidden', !buyablePowers.includes(power))
+        }
+        visible += 1
+        continue
+      }
+
+      if (!headMatchesFilter) {
+        card.classList.add('is-hidden')
+        continue
+      }
+
+      let visiblePowers = 0
+      for (const power of powers) {
+        const matches = headMatchesText || !text || (power.dataset.search ?? '').includes(text)
+        power.classList.toggle('is-hidden', !matches)
+        if (matches) visiblePowers += 1
+      }
+
+      if (!headMatchesText && visiblePowers === 0) {
+        card.classList.add('is-hidden')
+        continue
+      }
+
+      card.classList.remove('is-hidden')
+      head.classList.remove('is-hidden')
+      visible += 1
+    }
+
+    const empty = body.querySelector('[data-store-no-results]')
+    if (empty) empty.classList.toggle('is-hidden', visible > 0)
+  }
+
   async #enrich(html) {
     if (!html) return ''
     try {
@@ -555,10 +625,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async #preview(optionId) {
     const option = this._options.get(optionId)
     if (!option) return
-    if (option.previewKind === 'discipline') {
-      await this.#previewDiscipline(option)
-      return
-    }
 
     const DialogV2 = foundry.applications?.api?.DialogV2
     if (!DialogV2?.wait) return
@@ -577,7 +643,8 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
             ${option.subtitle ? `<p>${escapeHtml(option.subtitle)}</p>` : ''}
           </div>
           <span class="wod-store-preview-cost">${
-            option.free ? localize('WOD5E_HUD.Store.Free', 'Free') : `${option.cost ?? 0} XP`
+            option.previewCost ??
+            (option.free ? localize('WOD5E_HUD.Store.Free', 'Free') : `${option.cost ?? 0} XP`)
           }</span>
         </header>
         ${
@@ -591,55 +658,8 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       </div>`
 
     await DialogV2.wait({
-      window: { title: option.label },
-      classes: ['wod5e', 'wod-store-preview-dialog'],
-      content,
-      buttons: [
-        {
-          action: 'close',
-          label: localize('WOD5E_HUD.Store.Close', 'Close'),
-          default: true
-        }
-      ]
-    })
-  }
-
-  async #previewDiscipline(option) {
-    const DialogV2 = foundry.applications?.api?.DialogV2
-    if (!DialogV2?.wait) return
-
-    const powers = option.previewPowers ?? []
-    const powersHtml = powers
-      .map(
-        (power) => `
-          <details class="wod-store-preview-power">
-            <summary>
-              <span>${localize('WOD5E_HUD.Store.Level', 'Level')} ${power.level}</span>
-              <strong>${escapeHtml(power.name)}</strong>
-            </summary>
-            <div>${power.description || `<p>${localize('WOD5E_HUD.Store.NoDescription', 'No description available.')}</p>`}</div>
-          </details>`
-      )
-      .join('')
-    const description = await this.#enrich(
-      powersHtml ||
-        `<p>${localize('WOD5E_HUD.Store.NoPowers', 'No powers found for this discipline.')}</p>`
-    )
-
-    const content = `
-      <div class="wod-store-preview">
-        <header class="wod-store-preview-head">
-          <div>
-            <h3>${escapeHtml(option.label)}</h3>
-            <p>${localize('WOD5E_HUD.Store.Level', 'Level')} ${option.current} → ${option.next} / ${option.max}</p>
-          </div>
-          <span class="wod-store-preview-cost">${option.cost} XP</span>
-        </header>
-        <div class="wod-store-preview-description">${description}</div>
-      </div>`
-
-    await DialogV2.wait({
-      window: { title: option.label },
+      window: { title: option.label, resizable: true },
+      position: { width: 640, height: 520 },
       classes: ['wod5e', 'wod-store-preview-dialog'],
       content,
       buttons: [
@@ -694,7 +714,9 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   async #pickPower(option) {
-    const powers = powersFor(this._catalog, option.key, option.next)
+    const powers = (option.powers ?? []).filter(
+      (power) => power.level <= option.next && !power.owned
+    )
     if (powers.length === 0) return null
 
     const DialogV2 = foundry.applications?.api?.DialogV2
@@ -702,7 +724,11 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const options = powers
       .map(
-        (power) => `<option value="${escapeHtml(power.id)}">${escapeHtml(power.name)}</option>`
+        (power) =>
+          `<option value="${escapeHtml(power.id)}">${localize(
+            'WOD5E_HUD.Store.Level',
+            'Level'
+          )} ${power.level} — ${escapeHtml(power.label)}</option>`
       )
       .join('')
     const content = `
@@ -746,17 +772,27 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
       let power = null
       if (option.type === 'discipline') {
-        power = await this.#pickPower(option)
-        if (
-          option.next > 0 &&
-          powersFor(this._catalog, option.key, option.next).length > 0 &&
-          !power
-        ) {
-          return
+        const eligible = (option.powers ?? []).filter(
+          (entry) => entry.level <= option.next && !entry.owned
+        )
+        if (eligible.length > 0) {
+          power = await this.#pickPower(option)
+          if (!power) return
+        } else {
+          ui.notifications?.info?.(
+            localize(
+              'WOD5E_HUD.Store.NoNewPowers',
+              'No new powers are available; the discipline level will be raised without a power.'
+            )
+          )
         }
       }
 
-      await purchase(this.actor, option, { power })
+      if (option.type === 'disciplinePower') {
+        await purchasePower(this.actor, option)
+      } else {
+        await purchase(this.actor, option, { power })
+      }
       ui.notifications?.info?.(
         localize('WOD5E_HUD.Store.PurchaseSuccess', 'Purchase completed.')
       )
