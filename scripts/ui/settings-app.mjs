@@ -1,4 +1,5 @@
 import { getSetting, localize, setSetting } from '../core/utils.mjs'
+import { invalidateCatalogCache, storePackOptions } from '../store/catalog.mjs'
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
 
@@ -43,6 +44,18 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const uiScale = getSetting('uiScale', 'default')
     const worldCombatDisabled = Boolean(getSetting('disablePlayerCombatForAll', false))
     const allowCombatToggle = Boolean(getSetting('allowPlayerCombatToggle', true))
+    const rawUndoWindow = Number(getSetting('undoWindowValue', 24))
+    const undoWindowValue = Number.isFinite(rawUndoWindow) ? Math.max(0, rawUndoWindow) : 24
+    const undoWindowUnit = getSetting('undoWindowUnit', 'hours')
+    const unitOptions = [
+      { id: 'minutes', label: 'WOD5E_HUD.Store.Minutes' },
+      { id: 'hours', label: 'WOD5E_HUD.Store.Hours' },
+      { id: 'days', label: 'WOD5E_HUD.Store.Days' }
+    ]
+    for (const option of unitOptions) option.selected = option.id === undoWindowUnit
+    const packOptions = storePackOptions()
+    const selectedPack = getSetting('storeCompendium', '')
+    for (const option of packOptions) option.selected = option.id === selectedPack
     const tabs = [
       {
         id: 'player',
@@ -82,6 +95,10 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
       ],
       allowCombatToggle,
       storeEnabled: Boolean(getSetting('storeEnabled', true)),
+      undoWindowValue,
+      undoWindowUnit,
+      unitOptions,
+      packOptions,
       combatModeOptions: [
         {
           id: 'enabled',
@@ -162,6 +179,19 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
         event.preventDefault()
         if (!game.user?.isGM || button.disabled) return
         await setSetting(button.dataset.worldSettingValue, button.dataset.value === 'true')
+        await this.onChange()
+        this.render(true)
+      })
+    })
+
+    element.querySelectorAll('[data-world-input]').forEach((input) => {
+      input.addEventListener('change', async () => {
+        if (!game.user?.isGM) return
+        const key = input.dataset.worldInput
+        let value = input.value
+        if (key === 'undoWindowValue') value = Math.max(0, Number(value) || 0)
+        if (key === 'storeCompendium') invalidateCatalogCache()
+        await setSetting(key, value)
         await this.onChange()
         this.render(true)
       })

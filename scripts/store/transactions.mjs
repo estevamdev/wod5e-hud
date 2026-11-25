@@ -14,8 +14,11 @@ function getPath(object, path) {
 }
 
 function xpEntryName(label) {
-  const format = globalThis.game?.i18n?.format
-  return format ? format('WOD5E_HUD.Store.PurchaseEntry', { label }) : `Store: ${label}`
+  try {
+    return globalThis.game.i18n.format('WOD5E_HUD.Store.PurchaseEntry', { label })
+  } catch {
+    return `Store: ${label}`
+  }
 }
 
 function transactionId() {
@@ -53,7 +56,7 @@ function validatePurchase(actor, option) {
   if (!option?.available) {
     throw new Error(option?.reason || localize('WOD5E_HUD.Store.Unavailable', 'Unavailable.'))
   }
-  if (remainingXP(actor) < Number(option.cost)) {
+  if (Number(option.cost) > 0 && remainingXP(actor) < Number(option.cost)) {
     throw new Error(localize('WOD5E_HUD.Store.InsufficientXP', 'Not enough XP.'))
   }
 }
@@ -89,13 +92,15 @@ async function rollbackItem(actor, item) {
 export async function purchase(actor, option, { power = null } = {}) {
   validatePurchase(actor, option)
 
-  const xpEntry = createXPEntry(option.label, option.cost)
+  const cost = Math.max(0, Number(option.cost) || 0)
+  const xpEntry = cost > 0 ? createXPEntry(option.label, cost) : null
   const transaction = {
     id: transactionId(),
     type: option.type,
     key: option.key,
     label: option.label,
-    cost: Number(option.cost) || 0,
+    cost,
+    free: cost === 0,
     from: option.current ?? null,
     to: option.next ?? null,
     itemId: null,
@@ -103,7 +108,7 @@ export async function purchase(actor, option, { power = null } = {}) {
     existingItemId: option.existingItemId ?? null,
     fromPoints: option.fromPoints ?? null,
     toPoints: option.toPoints ?? null,
-    xpEntryId: xpEntry.id,
+    xpEntryId: xpEntry?.id ?? null,
     userId: globalThis.game?.user?.id ?? null,
     userName: globalThis.game?.user?.name ?? '',
     timestamp: Date.now(),
@@ -161,12 +166,14 @@ export async function purchase(actor, option, { power = null } = {}) {
     }
   }
 
-  if (['ritual', 'formula'].includes(option.type)) {
+  if (['ritual', 'formula', 'boon', 'weapon', 'armor', 'gear'].includes(option.type)) {
     createdItem = await createItem(actor, option.itemData)
     transaction.itemId = createdItem.id
   }
 
-  actorUpdates['system.experiences'] = [...(actor.system?.experiences ?? []), xpEntry]
+  if (xpEntry) {
+    actorUpdates['system.experiences'] = [...(actor.system?.experiences ?? []), xpEntry]
+  }
   Object.assign(actorUpdates, actorFlags(actor, pushTransaction(actor, transaction)))
 
   try {
@@ -255,6 +262,8 @@ export async function purchaseSpecialty(actor, skillKey, name) {
 
 function refundExperience(actor, transaction) {
   const experiences = [...(actor.system?.experiences ?? [])]
+  if (!transaction.xpEntryId || Number(transaction.cost) <= 0) return experiences
+
   const index = experiences.findIndex((entry) => entry.id === transaction.xpEntryId)
   if (index >= 0) {
     experiences.splice(index, 1)
@@ -334,7 +343,7 @@ export async function refund(actor, transaction, { force = false } = {}) {
     }
   }
 
-  if (['ritual', 'formula'].includes(transaction.type)) {
+  if (['ritual', 'formula', 'boon', 'weapon', 'armor', 'gear'].includes(transaction.type)) {
     const item = actor.items.get(transaction.itemId)
     if (item) await actor.deleteEmbeddedDocuments('Item', [transaction.itemId])
   }

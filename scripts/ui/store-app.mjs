@@ -1,10 +1,5 @@
-import { getSetting, localize, setSetting } from '../core/utils.mjs'
-import {
-  buildCatalog,
-  invalidateCatalogCache,
-  powersFor,
-  storePackOptions
-} from '../store/catalog.mjs'
+import { getSetting, localize } from '../core/utils.mjs'
+import { buildCatalog, invalidateCatalogCache, powersFor } from '../store/catalog.mjs'
 import {
   COSTS,
   canUndoTransaction,
@@ -24,9 +19,61 @@ const TYPE_KEYS = {
   advantage: 'WOD5E_HUD.Store.Type.Advantage',
   ritual: 'WOD5E_HUD.Store.Type.Ritual',
   formula: 'WOD5E_HUD.Store.Type.Formula',
+  boon: 'WOD5E_HUD.Store.Type.Boon',
+  weapon: 'WOD5E_HUD.Store.Type.Weapon',
+  armor: 'WOD5E_HUD.Store.Type.Armor',
+  gear: 'WOD5E_HUD.Store.Type.Gear',
   bloodPotency: 'WOD5E_HUD.Store.Type.BloodPotency',
   humanity: 'WOD5E_HUD.Store.Type.Humanity'
 }
+
+const NAVIGATION = [
+  {
+    id: 'traits',
+    label: 'WOD5E_HUD.Store.Nav.Traits',
+    icon: 'fa-solid fa-hand-fist'
+  },
+  {
+    id: 'powers',
+    label: 'WOD5E_HUD.Store.Nav.Powers',
+    icon: 'fa-solid fa-droplet',
+    tabs: [
+      {
+        id: 'disciplines',
+        label: 'WOD5E_HUD.Store.Nav.Disciplines',
+        icon: 'fa-solid fa-book'
+      },
+      { id: 'rituals', label: 'WOD5E_HUD.Store.Nav.Rituals', icon: 'fa-solid fa-scroll' },
+      { id: 'formulas', label: 'WOD5E_HUD.Store.Nav.Formulas', icon: 'fa-solid fa-flask' }
+    ]
+  },
+  {
+    id: 'items',
+    label: 'WOD5E_HUD.Store.Nav.Items',
+    icon: 'fa-solid fa-box-open',
+    tabs: [
+      { id: 'features', label: 'WOD5E_HUD.Store.Nav.Features', icon: 'fa-solid fa-gem' },
+      {
+        id: 'boons',
+        label: 'WOD5E_HUD.Store.Nav.Boons',
+        icon: 'fa-solid fa-handshake'
+      },
+      { id: 'weapons', label: 'WOD5E_HUD.Store.Nav.Weapons', icon: 'fa-solid fa-gun' },
+      { id: 'armor', label: 'WOD5E_HUD.Store.Nav.Armor', icon: 'fa-solid fa-shield' },
+      { id: 'gear', label: 'WOD5E_HUD.Store.Nav.Gear', icon: 'fa-solid fa-toolbox' }
+    ]
+  },
+  {
+    id: 'others',
+    label: 'WOD5E_HUD.Store.Nav.Others',
+    icon: 'fa-solid fa-star'
+  },
+  {
+    id: 'transactions',
+    label: 'WOD5E_HUD.Store.Nav.Transactions',
+    icon: 'fa-solid fa-clock-rotate-left'
+  }
+]
 
 const HTML_ESCAPES = {
   '&': '&amp;',
@@ -40,11 +87,48 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => HTML_ESCAPES[char])
 }
 
+function normalizeText(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '')
+}
+
 function formatDate(timestamp) {
   try {
     return new Date(Number(timestamp)).toLocaleString(game.i18n.lang)
   } catch {
     return ''
+  }
+}
+
+function navEntry(id) {
+  return NAVIGATION.find((entry) => entry.id === id) ?? NAVIGATION[0]
+}
+
+function navTabs(id) {
+  return navEntry(id).tabs ?? []
+}
+
+function emptyCatalog(actor) {
+  return {
+    xp: remainingXP(actor),
+    owner: false,
+    clan: { clan: '', keys: [], caitiff: false },
+    pack: null,
+    traits: { attributes: [], skills: [] },
+    disciplines: [],
+    features: [],
+    rituals: [],
+    formulas: [],
+    boons: [],
+    weapons: [],
+    armor: [],
+    gear: [],
+    others: [],
+    powers: new Map(),
+    options: []
   }
 }
 
@@ -59,8 +143,8 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       resizable: true
     },
     position: {
-      width: 960,
-      height: 680
+      width: 1000,
+      height: 690
     }
   }
 
@@ -74,83 +158,220 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     super(options)
     this.actor = actor
     this.onChange = onChange ?? (() => {})
-    this.activeTab = 'attributes'
+    this.activeNav = 'traits'
+    this.activeSub = null
+    this.activeFilter = 'all'
+    this.searchText = ''
     this._catalog = null
     this._options = new Map()
     this._busy = false
+    this._filterTimer = null
+  }
+
+  #currentTabs() {
+    return navTabs(this.activeNav)
+  }
+
+  #panelFor(catalog) {
+    const nav = this.activeNav
+    const sub = this.activeSub
+    if (nav === 'traits') {
+      return {
+        kind: 'sheet',
+        attributes: catalog.traits.attributes,
+        skills: catalog.traits.skills
+      }
+    }
+    if (nav === 'powers') {
+      if (sub === 'disciplines') {
+        return {
+          kind: 'rows',
+          groups: [
+            {
+              id: 'disciplines',
+              label: localize('WOD5E_HUD.Store.Nav.Disciplines', 'Disciplines'),
+              options: catalog.disciplines
+            }
+          ]
+        }
+      }
+      if (sub === 'rituals') return { kind: 'rows', groups: catalog.rituals }
+      return { kind: 'rows', groups: catalog.formulas }
+    }
+    if (nav === 'items') {
+      const groups = {
+        features: catalog.features,
+        boons: catalog.boons,
+        weapons: catalog.weapons,
+        armor: catalog.armor,
+        gear: catalog.gear
+      }[sub]
+      return { kind: 'rows', groups: groups ?? [] }
+    }
+    if (nav === 'others') {
+      return {
+        kind: 'rows',
+        groups: [
+          {
+            id: 'others',
+            label: localize('WOD5E_HUD.Store.Nav.Others', 'Others'),
+            options: catalog.others
+          }
+        ]
+      }
+    }
+    return { kind: 'transactions' }
+  }
+
+  #filterOptions(panel) {
+    const all = {
+      id: 'all',
+      label: localize('WOD5E_HUD.Store.FilterAll', 'All')
+    }
+    if (panel.kind === 'transactions') return [all]
+    if (this.activeNav === 'traits') {
+      return [
+        all,
+        {
+          id: 'attribute',
+          label: localize('WOD5E_HUD.Store.Nav.Attributes', 'Attributes')
+        },
+        {
+          id: 'skill',
+          label: localize('WOD5E_HUD.Store.Nav.Skills', 'Skills')
+        },
+        {
+          id: 'physical',
+          label: localize('WOD5E_HUD.Store.Physical', 'Physical')
+        },
+        {
+          id: 'social',
+          label: localize('WOD5E_HUD.Store.Social', 'Social')
+        },
+        {
+          id: 'mental',
+          label: localize('WOD5E_HUD.Store.Mental', 'Mental')
+        }
+      ]
+    }
+    if (this.activeNav === 'powers' && this.activeSub === 'disciplines') {
+      return [
+        all,
+        {
+          id: 'clan',
+          label: localize('WOD5E_HUD.Store.Clan', 'Clan')
+        },
+        {
+          id: 'other',
+          label: localize('WOD5E_HUD.Store.OtherDisciplines', 'Other')
+        }
+      ]
+    }
+    if (this.activeNav === 'items' && this.activeSub === 'features') {
+      return [
+        all,
+        {
+          id: 'merit',
+          label: localize('WOD5E_HUD.Store.Merit', 'Merit')
+        },
+        {
+          id: 'background',
+          label: localize('WOD5E_HUD.Store.Background', 'Background')
+        }
+      ]
+    }
+    if (panel.kind === 'rows' && panel.groups.length > 1) {
+      return [all, ...panel.groups.map((group) => ({ id: group.id, label: group.label }))]
+    }
+    return [all]
   }
 
   async _prepareContext() {
     const data = await super._prepareContext()
     const actor = this.actor
-
     if (!actor) return { ...data, empty: true }
 
     let catalog
+    let catalogError = false
     try {
       catalog = await buildCatalog(actor)
     } catch (error) {
       console.error('WOD5E HUD | failed to build store catalog', error)
-      ui.notifications?.error?.(
-        localize('WOD5E_HUD.Store.CatalogError', 'Could not load the store catalog.')
-      )
-      catalog = {
-        xp: remainingXP(actor),
-        owner: false,
-        attributes: [],
-        skills: [],
-        disciplines: [],
-        advantages: [],
-        rituals: [],
-        formulas: [],
-        others: [],
-        powers: new Map(),
-        clan: { clan: '', keys: [], caitiff: false }
-      }
+      catalogError = true
+      catalog = emptyCatalog(actor)
     }
 
     this._catalog = catalog
     this._options.clear()
-    for (const group of catalog.attributes) {
-      for (const option of group.options) this._options.set(option.id, option)
+    for (const option of catalog.options) {
+      const meta = [option.subtitle]
+      if (option.level) {
+        meta.push(`${localize('WOD5E_HUD.Store.Level', 'Level')} ${option.level}`)
+      }
+      if (option.progressLabel) meta.push(option.progressLabel)
+      if (option.free) meta.push(localize('WOD5E_HUD.Store.Free', 'Free'))
+      else if (option.maxed) meta.push('—')
+      else meta.push(`${option.cost} XP`)
+      option.rowMeta = meta.filter(Boolean).join(' · ')
+
+      option.buyTooltip = option.maxed
+        ? localize('WOD5E_HUD.Store.MaxLevel', 'Maximum level reached.')
+        : option.available
+          ? `${option.free ? localize('WOD5E_HUD.Store.Add', 'Add') : localize('WOD5E_HUD.Store.Buy', 'Buy')}${
+              option.free ? '' : ` · ${option.cost} XP`
+            }`
+          : option.reason || localize('WOD5E_HUD.Store.Unavailable', 'Unavailable.')
+      this._options.set(option.id, option)
     }
-    for (const group of catalog.skills) {
-      for (const option of group.options) this._options.set(option.id, option)
-    }
-    for (const option of catalog.disciplines) this._options.set(option.id, option)
-    for (const option of catalog.advantages) this._options.set(option.id, option)
-    for (const option of catalog.rituals) this._options.set(option.id, option)
-    for (const option of catalog.formulas) this._options.set(option.id, option)
-    for (const option of catalog.others) this._options.set(option.id, option)
 
     const isGM = Boolean(game.user?.isGM)
     const storeEnabled = Boolean(getSetting('storeEnabled', true))
-
     if (!storeEnabled) {
-      const disabledOptions = [
-        ...catalog.attributes.flatMap((group) => group.options),
-        ...catalog.skills.flatMap((group) => group.options),
-        ...catalog.disciplines,
-        ...catalog.advantages,
-        ...catalog.rituals,
-        ...catalog.formulas,
-        ...catalog.others
-      ]
-      for (const option of disabledOptions) {
+      for (const option of catalog.options) {
         option.available = false
         option.reason = localize('WOD5E_HUD.Store.Disabled', 'The store is disabled by the GM.')
+        option.buyTooltip = option.reason
       }
     }
 
-    const transactions = getTransactions(actor).map((transaction) => ({
-      ...transaction,
-      date: formatDate(transaction.timestamp),
-      statusLabel: transaction.refunded
-        ? localize('WOD5E_HUD.Store.Refunded', 'Refunded')
-        : localize('WOD5E_HUD.Store.Active', 'Active'),
-      typeLabel: localize(TYPE_KEYS[transaction.type] ?? TYPE_KEYS.attribute, transaction.type),
-      canUndo: canUndoTransaction(actor, transaction)
+    if (!navTabs(this.activeNav).some((tab) => tab.id === this.activeSub)) {
+      this.activeSub = navTabs(this.activeNav)[0]?.id ?? null
+    }
+    const tabs = this.#currentTabs().map((tab) => ({
+      ...tab,
+      active: tab.id === this.activeSub
     }))
+    const navigation = NAVIGATION.map((entry) => ({
+      ...entry,
+      active: entry.id === this.activeNav
+    }))
+
+    const panel = this.#panelFor(catalog)
+    const filterOptions = this.#filterOptions(panel)
+    if (!filterOptions.some((option) => option.id === this.activeFilter)) {
+      this.activeFilter = 'all'
+    }
+    for (const option of filterOptions) option.selected = option.id === this.activeFilter
+
+    const transactions = getTransactions(actor).map((transaction) => {
+      const cost = Number(transaction.cost) || 0
+      return {
+        ...transaction,
+        date: formatDate(transaction.timestamp),
+        typeLabel: localize(
+          TYPE_KEYS[transaction.type] ?? TYPE_KEYS.attribute,
+          transaction.type
+        ),
+        statusLabel: transaction.refunded
+          ? localize('WOD5E_HUD.Store.Refunded', 'Refunded')
+          : localize('WOD5E_HUD.Store.Active', 'Active'),
+        costLabel:
+          transaction.free || cost <= 0
+            ? localize('WOD5E_HUD.Store.Free', 'Free')
+            : `${cost} XP`,
+        canUndo: canUndoTransaction(actor, transaction)
+      }
+    })
 
     const actorOptions = isGM
       ? [...(game.actors ?? [])]
@@ -163,46 +384,9 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
           .sort((a, b) => a.name.localeCompare(b.name))
       : []
 
-    const tabs = [
-      {
-        id: 'attributes',
-        label: 'WOD5E_HUD.Store.Tabs.Attributes',
-        icon: 'fa-solid fa-hand-fist'
-      },
-      { id: 'skills', label: 'WOD5E_HUD.Store.Tabs.Skills', icon: 'fa-solid fa-dice-d20' },
-      {
-        id: 'disciplines',
-        label: 'WOD5E_HUD.Store.Tabs.Disciplines',
-        icon: 'fa-solid fa-droplet'
-      },
-      { id: 'items', label: 'WOD5E_HUD.Store.Tabs.Items', icon: 'fa-solid fa-box-open' },
-      { id: 'others', label: 'WOD5E_HUD.Store.Tabs.Others', icon: 'fa-solid fa-star' },
-      {
-        id: 'transactions',
-        label: 'WOD5E_HUD.Store.Tabs.Transactions',
-        icon: 'fa-solid fa-clock-rotate-left'
-      }
-    ]
-    if (isGM) {
-      tabs.push({ id: 'gm', label: 'WOD5E_HUD.Store.Tabs.GM', icon: 'fa-solid fa-crown' })
-    }
-    if (!tabs.some((tab) => tab.id === this.activeTab)) this.activeTab = 'attributes'
-    for (const tab of tabs) tab.active = tab.id === this.activeTab
-
-    const unitOptions = [
-      { id: 'minutes', label: 'WOD5E_HUD.Store.Minutes', selected: false },
-      { id: 'hours', label: 'WOD5E_HUD.Store.Hours', selected: false },
-      { id: 'days', label: 'WOD5E_HUD.Store.Days', selected: false }
-    ]
-    const undoUnit = getSetting('undoWindowUnit', 'hours')
-    for (const option of unitOptions) option.selected = option.id === undoUnit
-
-    const packOptions = storePackOptions()
-    const selectedPack = getSetting('storeCompendium', '')
-    for (const option of packOptions) option.selected = option.id === selectedPack
-
-    const rawWindow = Number(getSetting('undoWindowValue', 24))
-    const undoWindowValue = Number.isFinite(rawWindow) ? Math.max(0, rawWindow) : 24
+    const showSheet = panel.kind === 'sheet'
+    const showGroups = panel.kind === 'rows'
+    const showTransactions = panel.kind === 'transactions'
 
     return {
       ...data,
@@ -214,50 +398,32 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         clan: catalog.clan?.clan ?? ''
       },
       xp: catalog.xp,
+      storeEnabled,
+      isGM,
+      catalogError,
+      navigation,
+      currentTabs: tabs,
+      showSubtabs: tabs.length > 0,
+      activeNav: this.activeNav,
+      activeSub: this.activeSub,
+      showSheet,
+      showGroups,
+      showTransactions,
+      showSearch: !showTransactions,
+      showFilter: filterOptions.length > 1,
+      filterOptions,
+      activeFilter: this.activeFilter,
+      searchText: this.searchText,
+      traits: catalog.traits,
+      currentGroups: panel.kind === 'rows' ? panel.groups : [],
+      transactions,
+      actorOptions,
+      undoWindow: formatUndoWindow(),
       canBuySpecialty: Boolean(catalog.owner && storeEnabled && catalog.xp >= COSTS.specialty),
       specialtyCost: COSTS.specialty,
-      storeEnabled,
-      undoWindow: formatUndoWindow(),
-      undoWindowValue,
-      undoWindowUnit: undoUnit,
-      unitOptions,
-      packOptions,
-      tabs,
-      activeTab: this.activeTab,
-      activeAttributes: this.activeTab === 'attributes',
-      activeSkills: this.activeTab === 'skills',
-      activeDisciplines: this.activeTab === 'disciplines',
-      activeItems: this.activeTab === 'items',
-      activeOthers: this.activeTab === 'others',
-      activeTransactions: this.activeTab === 'transactions',
-      activeGM: this.activeTab === 'gm',
-      isGM,
-      attributes: catalog.attributes,
-      skills: catalog.skills,
-      disciplines: catalog.disciplines,
-      hasDisciplines: catalog.disciplines.length > 0,
-      advantages: catalog.advantages,
-      rituals: catalog.rituals,
-      formulas: catalog.formulas,
-      hasItems:
-        catalog.advantages.length + catalog.rituals.length + catalog.formulas.length > 0,
       hasPack: Boolean(catalog.pack),
-      others: catalog.others,
-      transactions,
-      actorOptions
+      showPackNotice: !catalog.pack && ['powers', 'items'].includes(this.activeNav)
     }
-  }
-
-  activateTab(tab) {
-    this.activeTab = tab
-    const element = this.element
-    if (!element) return
-    element.querySelectorAll('[data-store-tab]').forEach((button) => {
-      button.classList.toggle('is-active', button.dataset.storeTab === tab)
-    })
-    element.querySelectorAll('[data-store-panel]').forEach((panel) => {
-      panel.classList.toggle('is-active', panel.dataset.storePanel === tab)
-    })
   }
 
   async _onRender() {
@@ -265,10 +431,28 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const element = this.element
     if (!element) return
 
-    element.querySelectorAll('[data-store-tab]').forEach((button) => {
-      button.addEventListener('click', (event) => {
+    element.querySelectorAll('[data-store-nav]').forEach((button) => {
+      button.addEventListener('click', async (event) => {
         event.preventDefault()
-        this.activateTab(button.dataset.storeTab)
+        const id = button.dataset.storeNav
+        if (id === this.activeNav) return
+        this.activeNav = id
+        this.activeSub = navTabs(id)[0]?.id ?? null
+        this.activeFilter = 'all'
+        this.searchText = ''
+        await this.render(true)
+      })
+    })
+
+    element.querySelectorAll('[data-store-subtab]').forEach((button) => {
+      button.addEventListener('click', async (event) => {
+        event.preventDefault()
+        const id = button.dataset.storeSubtab
+        if (id === this.activeSub) return
+        this.activeSub = id
+        this.activeFilter = 'all'
+        this.searchText = ''
+        await this.render(true)
       })
     })
 
@@ -279,35 +463,12 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         const action = button.dataset.storeAction
         if (action === 'buy') await this.#buy(button.dataset.optionId)
         if (action === 'specialty') await this.#buySpecialty()
+        if (action === 'preview') await this.#preview(button.dataset.optionId)
         if (action === 'refund') await this.#refund(button.dataset.transactionId)
         if (action === 'refresh') {
           invalidateCatalogCache()
           await this.render(true)
         }
-      })
-    })
-
-    element.querySelectorAll('[data-store-setting]').forEach((button) => {
-      button.addEventListener('click', async (event) => {
-        event.preventDefault()
-        if (!game.user?.isGM) return
-        const key = button.dataset.storeSetting
-        await setSetting(key, button.dataset.value === 'true')
-        await this.onChange()
-        await this.render(true)
-      })
-    })
-
-    element.querySelectorAll('[data-store-input]').forEach((input) => {
-      input.addEventListener('change', async () => {
-        if (!game.user?.isGM) return
-        const key = input.dataset.storeInput
-        let value = input.value
-        if (key === 'undoWindowValue') value = Math.max(0, Number(value) || 0)
-        if (key === 'storeCompendium') invalidateCatalogCache()
-        await setSetting(key, value)
-        await this.onChange()
-        await this.render(true)
       })
     })
 
@@ -317,12 +478,178 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         const selected = game.actors?.get?.(select.value)
         if (!selected) return
         this.actor = selected
-        this.activeTab = 'transactions'
+        this.activeNav = 'transactions'
+        this.activeSub = null
         await this.render(true)
       })
     })
 
-    this.activateTab(this.activeTab)
+    const search = element.querySelector('[data-store-search]')
+    search?.addEventListener('input', () => {
+      this.searchText = search.value
+      clearTimeout(this._filterTimer)
+      this._filterTimer = setTimeout(() => this.#applyListFilter(), 80)
+    })
+
+    const filter = element.querySelector('[data-store-filter]')
+    filter?.addEventListener('change', () => {
+      this.activeFilter = filter.value
+      this.#applyListFilter()
+    })
+
+    this.#applyListFilter()
+  }
+
+  #applyListFilter() {
+    if (!this.element?.querySelector('[data-store-search]')) return
+    const body = this.element.querySelector('[data-store-panel-body]')
+    if (!body) return
+
+    const rows = [...body.querySelectorAll('[data-store-row]')]
+    const text = normalizeText(this.searchText)
+    const filter = this.activeFilter || 'all'
+    let visible = 0
+
+    for (const row of rows) {
+      const matchesText = !text || (row.dataset.search ?? '').includes(text)
+      const matchesFilter =
+        filter === 'all' ||
+        row.dataset.filterType === filter ||
+        row.dataset.filterCategory === filter
+      const show = matchesText && matchesFilter
+      row.classList.toggle('is-hidden', !show)
+      if (show) visible += 1
+    }
+
+    for (const section of body.querySelectorAll('[data-store-section]')) {
+      const hasVisible = [...section.querySelectorAll('[data-store-row]')].some(
+        (row) => !row.classList.contains('is-hidden')
+      )
+      section.classList.toggle('is-hidden', !hasVisible)
+    }
+
+    for (const block of body.querySelectorAll('[data-store-block]')) {
+      const hasVisible = [...block.querySelectorAll('[data-store-row]')].some(
+        (row) => !row.classList.contains('is-hidden')
+      )
+      block.classList.toggle('is-hidden', !hasVisible)
+    }
+
+    const empty = body.querySelector('[data-store-no-results]')
+    if (empty) empty.classList.toggle('is-hidden', visible > 0)
+  }
+
+  async #enrich(html) {
+    if (!html) return ''
+    try {
+      const editor = foundry.applications?.ux?.TextEditor?.implementation
+      if (editor?.enrichHTML) {
+        return await editor.enrichHTML(html, { async: true })
+      }
+    } catch {
+      // Use the original HTML when enrichment is unavailable.
+    }
+    return html
+  }
+
+  async #preview(optionId) {
+    const option = this._options.get(optionId)
+    if (!option) return
+    if (option.previewKind === 'discipline') {
+      await this.#previewDiscipline(option)
+      return
+    }
+
+    const DialogV2 = foundry.applications?.api?.DialogV2
+    if (!DialogV2?.wait) return
+
+    const description = await this.#enrich(
+      option.previewDescription ||
+        `<p>${localize('WOD5E_HUD.Store.NoDescription', 'No description available.')}</p>`
+    )
+    const meta = (option.previewMeta ?? []).filter(Boolean)
+    const content = `
+      <div class="wod-store-preview">
+        <header class="wod-store-preview-head">
+          ${option.img ? `<img src="${escapeHtml(option.img)}" alt="" />` : ''}
+          <div>
+            <h3>${escapeHtml(option.label)}</h3>
+            ${option.subtitle ? `<p>${escapeHtml(option.subtitle)}</p>` : ''}
+          </div>
+          <span class="wod-store-preview-cost">${
+            option.free ? localize('WOD5E_HUD.Store.Free', 'Free') : `${option.cost ?? 0} XP`
+          }</span>
+        </header>
+        ${
+          meta.length
+            ? `<ul class="wod-store-preview-meta">${meta
+                .map((entry) => `<li>${escapeHtml(entry)}</li>`)
+                .join('')}</ul>`
+            : ''
+        }
+        <div class="wod-store-preview-description">${description}</div>
+      </div>`
+
+    await DialogV2.wait({
+      window: { title: option.label },
+      classes: ['wod5e', 'wod-store-preview-dialog'],
+      content,
+      buttons: [
+        {
+          action: 'close',
+          label: localize('WOD5E_HUD.Store.Close', 'Close'),
+          default: true
+        }
+      ]
+    })
+  }
+
+  async #previewDiscipline(option) {
+    const DialogV2 = foundry.applications?.api?.DialogV2
+    if (!DialogV2?.wait) return
+
+    const powers = option.previewPowers ?? []
+    const powersHtml = powers
+      .map(
+        (power) => `
+          <details class="wod-store-preview-power">
+            <summary>
+              <span>${localize('WOD5E_HUD.Store.Level', 'Level')} ${power.level}</span>
+              <strong>${escapeHtml(power.name)}</strong>
+            </summary>
+            <div>${power.description || `<p>${localize('WOD5E_HUD.Store.NoDescription', 'No description available.')}</p>`}</div>
+          </details>`
+      )
+      .join('')
+    const description = await this.#enrich(
+      powersHtml ||
+        `<p>${localize('WOD5E_HUD.Store.NoPowers', 'No powers found for this discipline.')}</p>`
+    )
+
+    const content = `
+      <div class="wod-store-preview">
+        <header class="wod-store-preview-head">
+          <div>
+            <h3>${escapeHtml(option.label)}</h3>
+            <p>${localize('WOD5E_HUD.Store.Level', 'Level')} ${option.current} → ${option.next} / ${option.max}</p>
+          </div>
+          <span class="wod-store-preview-cost">${option.cost} XP</span>
+        </header>
+        <div class="wod-store-preview-description">${description}</div>
+      </div>`
+
+    await DialogV2.wait({
+      window: { title: option.label },
+      classes: ['wod5e', 'wod-store-preview-dialog'],
+      content,
+      buttons: [
+        {
+          action: 'close',
+          label: localize('WOD5E_HUD.Store.Close', 'Close'),
+          default: true
+        }
+      ]
+    })
   }
 
   #option(id) {
@@ -334,13 +661,18 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!DialogV2?.confirm) return true
 
     const label = escapeHtml(option.label)
-    const current = option.current != null ? escapeHtml(option.current) : ''
-    const next = option.next != null ? ` → ${escapeHtml(option.next)}` : ''
+    const progress =
+      option.current != null && option.next != null
+        ? `<p>${escapeHtml(option.current)} → ${escapeHtml(option.next)}</p>`
+        : option.level
+          ? `<p>${localize('WOD5E_HUD.Store.Level', 'Level')} ${escapeHtml(option.level)}</p>`
+          : ''
+    const cost = option.free ? localize('WOD5E_HUD.Store.Free', 'Free') : `${option.cost} XP`
     const content = `
       <div class="wod-store-confirm">
         <p><strong>${label}</strong></p>
-        <p>${current}${next}</p>
-        <p>${localize('WOD5E_HUD.Store.Cost', 'Cost')}: <strong>${option.cost} XP</strong></p>
+        ${progress}
+        <p>${localize('WOD5E_HUD.Store.Cost', 'Cost')}: <strong>${cost}</strong></p>
       </div>`
 
     return Boolean(
@@ -349,7 +681,13 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         modal: true,
         rejectClose: false,
         content,
-        yes: { label: localize('WOD5E_HUD.Store.Buy', 'Buy'), default: true },
+        yes: {
+          label: localize(
+            option.free ? 'WOD5E_HUD.Store.Add' : 'WOD5E_HUD.Store.Buy',
+            option.free ? 'Add' : 'Buy'
+          ),
+          default: true
+        },
         no: { label: localize('WOD5E_HUD.Cancel', 'Cancel') }
       })
     )
@@ -488,34 +826,24 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async #refund(transactionId) {
     if (this._busy) return
-    const isGM = Boolean(game.user?.isGM)
-    const storeEnabled = Boolean(getSetting('storeEnabled', true))
-
-    if (!storeEnabled) {
-      const disabledOptions = [
-        ...catalog.attributes.flatMap((group) => group.options),
-        ...catalog.skills.flatMap((group) => group.options),
-        ...catalog.disciplines,
-        ...catalog.advantages,
-        ...catalog.rituals,
-        ...catalog.formulas,
-        ...catalog.others
-      ]
-      for (const option of disabledOptions) {
-        option.available = false
-        option.reason = localize('WOD5E_HUD.Store.Disabled', 'The store is disabled by the GM.')
-      }
-    }
-
     const transaction = getTransactions(this.actor).find((entry) => entry.id === transactionId)
     if (!transaction) return
 
     const DialogV2 = foundry.applications?.api?.DialogV2
     if (DialogV2?.confirm) {
+      const free = transaction.free || Number(transaction.cost) <= 0
       const confirmed = await DialogV2.confirm({
         window: { title: localize('WOD5E_HUD.Store.Refund', 'Undo purchase') },
-        content: `<p>${localize('WOD5E_HUD.Store.RefundConfirm', 'Undo this purchase and return the XP?')}</p><p><strong>${escapeHtml(transaction.label)}</strong> · ${escapeHtml(transaction.cost)} XP</p>`,
-        yes: { label: localize('WOD5E_HUD.Store.Refund', 'Undo purchase'), default: true },
+        content: `<p>${localize(
+          'WOD5E_HUD.Store.RefundConfirm',
+          'Undo this purchase and return the XP?'
+        )}</p><p><strong>${escapeHtml(transaction.label)}</strong> · ${
+          free ? localize('WOD5E_HUD.Store.Free', 'Free') : `${transaction.cost} XP`
+        }</p>`,
+        yes: {
+          label: localize('WOD5E_HUD.Store.Refund', 'Undo purchase'),
+          default: true
+        },
         no: { label: localize('WOD5E_HUD.Cancel', 'Cancel') }
       })
       if (!confirmed) return
@@ -523,7 +851,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     this._busy = true
     try {
-      await refund(this.actor, transaction, { force: isGM })
+      await refund(this.actor, transaction, { force: Boolean(game.user?.isGM) })
       ui.notifications?.info?.(localize('WOD5E_HUD.Store.RefundSuccess', 'Purchase refunded.'))
       await this.onChange()
       await this.render(true)

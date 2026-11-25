@@ -49,20 +49,29 @@ the system Resist/Give in dialog.
 ### XP Store
 
 - The **XP button** in the combat bar opens the store (vampires only).
-- Tabs: **Attributes**, **Skills**, **Disciplines**, **Items**, **Others** and
+- Left menu: **Attributes & Skills**, **Powers**, **Items**, **Others** and
   **Transactions**.
+- Sub-tabs: **Disciplines / Rituals / Formulas** under Powers, and
+  **Advantages / Boons / Weapons / Armor / Gear** under Items.
+- Attributes and Skills use the sheet layout: Physical, Social and Mental in
+  three columns, with the current dots, the next level and the cost.
+- A real-time search box and a filter combobox narrow the visible entries.
+- Every catalog item has an eye button that opens a read-only preview with its
+  description.
 - Costs follow the V5 experience table: attributes 5 × new level, skills 3 × new
   level, specialties 3, clan disciplines 5 × new level, other disciplines 7 ×
   new level, Caitiff disciplines 6 × new level, rituals and formulas 3 × level,
   advantages 3 per point, Blood Potency 10 × new level and Humanity 10 × new
   level.
+- **Boons are free.** Weapons, armor and gear cost 3 XP per dot shown in the
+  item name; items without dots are free.
 - Buying a discipline also lets the player choose a power of the new level.
 - Purchases can be undone in **Transactions** by the player within the undo
   window, or by the GM at any time.
-- The GM can enable or disable the store, set the undo window and choose the
-  item compendium.
-- If the store is disabled, the XP button is hidden. The GM can still open it
-  from **Settings → Game Master → Open XP store**.
+- Store settings live in **Settings → Game Master**: enable or disable the
+  store, set the undo window, choose the item compendium and open the store.
+- If the store is disabled, the XP button and the XP indicator are hidden. The
+  GM can still open the store from the settings window.
 - Other splats are documented in
   [`docs/store-other-splats.md`](docs/store-other-splats.md).
 

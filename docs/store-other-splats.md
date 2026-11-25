@@ -30,19 +30,29 @@ const STORE_ACTORS = new Set(['vampire', 'werewolf', 'hunter', 'mortal'])
 The XP button visibility in `buildXP` (`scripts/core/actor-adapter.mjs`) must
 use the same rule.
 
-## 3. Tabs
+## 3. Navigation
 
-The window tabs are built in `scripts/ui/store-app.mjs`. For other splats:
+The left menu and its sub-tabs are declared in `NAVIGATION`
+(`scripts/ui/store-app.mjs`). The current structure is:
 
-| Actor    | Powers tab      |
-| -------- | --------------- |
-| vampire  | Disciplines     |
-| werewolf | Gifts (Dons)    |
-| hunter   | Edges (Trunfos) |
-| mortal   | hidden          |
+| Left menu           | Sub-tabs                                    |
+| ------------------- | ------------------------------------------- |
+| Attributes & Skills | none                                        |
+| Powers              | Disciplines / Rituals / Formulas            |
+| Items               | Advantages / Boons / Weapons / Armor / Gear |
+| Others              | none                                        |
+| Transactions        | none                                        |
 
-Rename the label and point the tab to the matching item types. The
-`others` tab (Blood Potency and Humanity) stays vampire-only.
+For other splats, change the **Powers** sub-tabs:
+
+| Actor    | Powers tabs                      |
+| -------- | -------------------------------- |
+| vampire  | Disciplines / Rituals / Formulas |
+| werewolf | Gifts (Dons) / Rites             |
+| hunter   | Edges (Trunfos) / Perks          |
+| mortal   | hidden                           |
+
+The **Others** panel (Blood Potency and Humanity) stays vampire-only.
 
 ## 4. XP costs
 
@@ -57,8 +67,8 @@ Do not reuse the vampire discipline table for other splats.
 ## 5. Purchases
 
 `scripts/store/transactions.mjs` handles `attribute`, `skill`, `specialty`,
-`discipline`, `advantage`, `ritual`, `formula`, `bloodPotency` and `humanity`.
-New item types need:
+`discipline`, `advantage`, `ritual`, `formula`, `boon`, `weapon`, `armor`,
+`gear`, `bloodPotency` and `humanity`. New item types need:
 
 1. a catalog option builder;
 2. a purchase branch that creates the item;
@@ -85,7 +95,7 @@ does not affect the vampire path.
 ## 8. Checklist
 
 - [ ] Extend `canUseStore` and the XP button rule.
-- [ ] Add the new power tab and item types.
+- [ ] Add the new power sub-tabs and item types.
 - [ ] Add the official XP cost table for the splat.
 - [ ] Add purchase and refund branches for the new item types.
 - [ ] Add the localized tab, type and item labels in en, pt-BR and es.

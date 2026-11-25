@@ -10,6 +10,8 @@ export const COSTS = {
   ritual: 3,
   formula: 3,
   advantage: 3,
+  equipmentPoint: 3,
+  boon: 0,
   bloodPotency: 10,
   humanity: 10
 }
