@@ -3,6 +3,7 @@ import {
   COSTS,
   MAX_TRAIT,
   actorIsThinBlood,
+  actorResources,
   advantageCost,
   bloodPotencyMax,
   canEditActor,
@@ -195,10 +196,7 @@ async function loadPackData(pack) {
       if (!usableForVampire(splat)) continue
 
       const system = item.system ?? {}
-      if (
-        item.type === 'feature' &&
-        ['merit', 'background', 'flaw'].includes(system.featuretype)
-      ) {
+      if (item.type === 'feature' && ['merit', 'flaw'].includes(system.featuretype)) {
         const base = stripRatingPrefix(item.name)
         if (!base) continue
         const points = Number(system.points) || 0
@@ -518,11 +516,6 @@ function featureGroups(actor, packData, context) {
       label: localize('WOD5E_HUD.Store.Merit', 'Merit'),
       options: []
     },
-    background: {
-      id: 'background',
-      label: localize('WOD5E_HUD.Store.Background', 'Background'),
-      options: []
-    },
     flaw: {
       id: 'flaw',
       label: localize('WOD5E_HUD.Store.Flaws', 'Flaws'),
@@ -532,9 +525,7 @@ function featureGroups(actor, packData, context) {
   if (!packData) return Object.values(groups)
 
   const actorFeatures = [...(actor.items ?? [])].filter(
-    (item) =>
-      item.type === 'feature' &&
-      ['merit', 'background', 'flaw'].includes(item.system?.featuretype)
+    (item) => item.type === 'feature' && ['merit', 'flaw'].includes(item.system?.featuretype)
   )
 
   for (const group of packData.advantages.values()) {
@@ -548,11 +539,7 @@ function featureGroups(actor, packData, context) {
     const targetLevels = docKeys.filter((level) => level > current)
     const isFlaw = group.featuretype === 'flaw'
     const subtitle = localize(
-      group.featuretype === 'background'
-        ? 'WOD5E_HUD.Store.Background'
-        : group.featuretype === 'flaw'
-          ? 'WOD5E_HUD.Store.Flaw'
-          : 'WOD5E_HUD.Store.Merit',
+      group.featuretype === 'flaw' ? 'WOD5E_HUD.Store.Flaw' : 'WOD5E_HUD.Store.Merit',
       group.featuretype
     )
 
@@ -684,6 +671,7 @@ function powerItemOption({ actor, context, item, label, type, free = false }) {
     filterType: `level:${level}`,
     filterCategory: null,
     searchText: normalizeName(`${label} ${typeLabel}`),
+    rowMeta: `${typeLabel} · ${cost} XP`,
     preview: true,
     previewKind: 'item',
     previewDescription: item.system?.description ?? '',
@@ -700,8 +688,13 @@ function powerItemOption({ actor, context, item, label, type, free = false }) {
   }
 }
 
-function groupByLevel(options) {
+function groupByLevel(options, type) {
   const groups = new Map()
+  const perLevel = type === 'ritual' ? COSTS.ritual : COSTS.formula
+  const countLabel = localize(
+    type === 'ritual' ? 'WOD5E_HUD.Store.Rituals' : 'WOD5E_HUD.Store.Formulas',
+    type
+  )
   for (const option of options) {
     const level = Number(option.level) || 0
     if (!groups.has(level)) {
@@ -715,10 +708,14 @@ function groupByLevel(options) {
   }
   return [...groups.values()]
     .sort((a, b) => Number(a.id.slice(6)) - Number(b.id.slice(6)))
-    .map((group) => ({
-      ...group,
-      options: group.options.sort((a, b) => a.label.localeCompare(b.label))
-    }))
+    .map((group) => {
+      const level = Number(group.id.slice(6))
+      return {
+        ...group,
+        meta: `${group.options.length} ${countLabel} · ${level * perLevel} XP`,
+        options: group.options.sort((a, b) => a.label.localeCompare(b.label))
+      }
+    })
 }
 
 function ritualsGroups(actor, packData, context) {
@@ -726,7 +723,7 @@ function ritualsGroups(actor, packData, context) {
   const options = uniqueItems(packData.rituals).map(({ item, label }) =>
     powerItemOption({ actor, context, item, label, type: 'ritual' })
   )
-  return groupByLevel(options)
+  return groupByLevel(options, 'ritual')
 }
 
 function formulasGroups(actor, packData, context) {
@@ -734,7 +731,7 @@ function formulasGroups(actor, packData, context) {
   const options = uniqueItems(packData.formulas).map(({ item, label }) =>
     powerItemOption({ actor, context, item, label, type: 'formula' })
   )
-  return groupByLevel(options)
+  return groupByLevel(options, 'formula')
 }
 
 function equipmentGroups(actor, packData, context, type) {
@@ -742,8 +739,9 @@ function equipmentGroups(actor, packData, context, type) {
   const typeLabel = localize(EQUIPMENT_TYPE_KEYS[type] ?? type, type)
   const options = uniqueItems(packData.equipment[type] ?? []).map(({ item, label }) => {
     const dots = ratingDots(item.name)
-    const cost = dots * COSTS.equipmentPoint
-    const free = cost === 0
+    const cost = 0
+    const free = true
+    const resourceLevel = dots
     const itemData = cleanItemData(item)
     itemData.name = label
     const folder = folderLabel(packData.pack, item.folder, typeLabel)
@@ -767,12 +765,27 @@ function equipmentGroups(actor, packData, context, type) {
         ? folder || category
         : [weaponTypeLabel, armorValue].filter(Boolean).join(' · ')
     const level = type === 'weapon' || type === 'armor' ? dots : null
+    const resourceLabel = `${localize(
+      'WOD5E_HUD.Store.Resources',
+      'Resources'
+    )} ${resourceLevel}`
+    const levelLabel = dots ? `${localize('WOD5E_HUD.Store.Level', 'Level')} ${dots}` : ''
+    const rowMeta = [subtitle, levelLabel, resourceLabel].filter(Boolean).join(' · ')
+    const reason = !context.owner
+      ? localize('WOD5E_HUD.Store.NotOwner', 'Only the actor owner can buy.')
+      : Number(context.resources) < resourceLevel
+        ? `${localize(
+            'WOD5E_HUD.Store.RequiresResources',
+            'Requires Resources'
+          )} ${resourceLevel}.`
+        : ''
     const meta = [
       typeLabel,
       weaponTypeLabel,
       armorValue,
       category,
       folder,
+      resourceLabel,
       item.system?.source?.book
         ? `${item.system.source.book} ${item.system.source.page ?? ''}`.trim()
         : ''
@@ -789,21 +802,25 @@ function equipmentGroups(actor, packData, context, type) {
       dots: null,
       cost,
       free,
+      payment: 'resources',
+      resourceLevel,
       maxed: false,
       filterType,
       filterCategory: null,
       groupKey,
       groupLabel,
+      rowMeta,
       searchText: normalizeName(
         `${label} ${category} ${folder} ${weaponTypeLabel} ${armorValue}`
       ),
       preview: true,
       previewKind: 'item',
+      previewCost: resourceLabel,
       previewDescription: item.system?.description ?? '',
       previewMeta: meta,
       itemData,
-      available: !reasonFor({ ...context, cost }),
-      reason: reasonFor({ ...context, cost })
+      available: !reason,
+      reason
     }
   })
 
@@ -868,7 +885,7 @@ export async function buildCatalog(actor) {
   const xp = remainingXP(actor)
   const owner = canEditActor(actor)
   const clanInfo = storeClanInfo(actor)
-  const context = { owner, xp }
+  const context = { owner, xp, resources: actorResources(actor) }
   const packData = await loadPackData(selectPack())
 
   const powers = new Map()
@@ -901,6 +918,7 @@ export async function buildCatalog(actor) {
 
   return {
     xp,
+    resources: context.resources,
     owner,
     clan: clanInfo,
     pack: packData?.pack ?? null,

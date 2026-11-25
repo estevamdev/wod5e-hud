@@ -102,6 +102,8 @@ export async function purchase(actor, option, { power = null } = {}) {
     label,
     cost,
     free: cost === 0,
+    payment: option.payment ?? 'xp',
+    resourceLevel: option.resourceLevel ?? null,
     from: option.current ?? null,
     to: option.next ?? null,
     itemId: null,

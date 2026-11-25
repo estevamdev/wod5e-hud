@@ -55,7 +55,8 @@ the system Resist/Give in dialog.
 - Attributes and Skills use the sheet layout: Physical, Social and Mental in
   three columns, with the current dots, the next level and the cost. **Blood
   Potency** lives in Basic; Humanity is not purchasable.
-- Item lists use compact three-column rows.
+- Item lists use compact three-column rows. Rituals and Thin-Blood Alchemy are
+  grouped by level in cards, like the discipline cards.
 - A real-time search box, a category filter and, for weapons, a level filter
   narrow the visible entries.
 - Every catalog item has an eye button that opens a read-only preview with its
@@ -66,11 +67,13 @@ the system Resist/Give in dialog.
   advantages 3 per point and Blood Potency 10 × new level.
 - Advantages and flaws have a level selector, so the desired level can be
   bought directly when it exists in the compendium. **Flaws are added without
-  spending XP.**
+  spending XP.** Backgrounds are not sold in Advantages.
 - Weapons are grouped by Arsenal category (melee weapons, firearms, artillery,
-  explosives and so on), filtered by weapon type and level, and cost 3 XP per
-  dot shown in the item name. Armor and gear follow the same equipment pricing.
-- Boons and Humanity are not sold.
+  explosives and so on) and filtered by weapon type and level.
+- Weapons, armor and gear are acquired with **Resources**, not XP: the actor's
+  Resources level must be at least the item's level. Resources is shown in the
+  header and is **not reduced automatically**.
+- Boons, backgrounds and Humanity are not sold.
 - Discipline powers are the purchase buttons. Only powers allowed by the next
   discipline level are enabled; buying one raises the discipline by one level
   and costs the next dot. At maximum level, extra powers cost the last dot

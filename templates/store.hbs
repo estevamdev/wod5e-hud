@@ -87,6 +87,10 @@
       <small>{{localize "WOD5E_HUD.Store.AvailableXP"}}</small>
       <strong>{{xp}} <span>XP</span></strong>
     </div>
+    <div class="wod-store-wallet wod-store-wallet--resources">
+      <small>{{localize "WOD5E_HUD.Store.Resources"}}</small>
+      <strong>{{resources}}</strong>
+    </div>
     {{#if isGM}}
       <button
         type="button"
@@ -257,6 +261,24 @@
                   {{else}}
                     <p class="wod-store-empty">{{localize "WOD5E_HUD.Store.NoPowers"}}</p>
                   {{/if}}
+                </div>
+              </article>
+            {{/each}}
+          </div>
+        {{/if}}
+
+        {{#if showCardGroups}}
+          <div class="wod-store-disciplines">
+            {{#each currentGroups}}
+              <article class="wod-store-discipline" data-store-section>
+                <header class="wod-store-discipline-head">
+                  <div class="wod-store-row-name">
+                    <strong>{{label}}</strong>
+                    {{#if meta}}<small>{{meta}}</small>{{/if}}
+                  </div>
+                </header>
+                <div class="wod-store-discipline-powers">
+                  {{#each options}}{{> storeRow this}}{{/each}}
                 </div>
               </article>
             {{/each}}

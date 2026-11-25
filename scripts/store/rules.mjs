@@ -10,10 +10,7 @@ export const COSTS = {
   ritual: 3,
   formula: 3,
   advantage: 3,
-  equipmentPoint: 3,
-  boon: 0,
-  bloodPotency: 10,
-  humanity: 10
+  bloodPotency: 10
 }
 
 export const MAX_TRAIT = 5
@@ -67,6 +64,17 @@ export function actorIsThinBlood(actor) {
 export function actorIsCaitiff(actor) {
   const name = normalize(actorClanItem(actor)?.name)
   return name.includes('caitiff') || name.includes('caitife') || actorIsThinBlood(actor)
+}
+
+export function actorResources(actor) {
+  let level = 0
+  for (const item of actor?.items ?? []) {
+    if (item.type !== 'feature' || item.system?.featuretype !== 'background') continue
+    const name = normalize(item.name)
+    if (!name.includes('recurso') && !name.includes('resource')) continue
+    level = Math.max(level, Number(item.system?.points) || 0)
+  }
+  return level
 }
 
 export function remainingXP(actor) {

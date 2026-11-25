@@ -108,7 +108,6 @@
       "SpecialtyName": "Nombre de la especialidad",
       "Level": "Nivel",
       "Merit": "Mérito",
-      "Background": "Trasfondo",
       "Ritual": "Ritual",
       "Formula": "Fórmula",
       "BloodPotency": "Potencia de Sangre",
@@ -216,7 +215,11 @@
       "RaiseDisciplineTo": "Subir disciplina a",
       "RaiseDiscipline": "Subir disciplina",
       "MaxPowersHint": "Los poderes adicionales cuestan",
-      "ChoosePowerToRaise": "Elige un poder para subir la disciplina al nivel"
+      "ChoosePowerToRaise": "Elige un poder para subir la disciplina al nivel",
+      "Resources": "Recursos",
+      "RequiresResources": "Requiere Recursos",
+      "Rituals": "Rituales",
+      "Formulas": "Fórmulas"
     },
     "Cancel": "Cancelar"
   }

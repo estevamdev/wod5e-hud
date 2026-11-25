@@ -73,8 +73,9 @@ Do not reuse the vampire discipline table for other splats.
 
 `scripts/store/transactions.mjs` handles `attribute`, `skill`, `specialty`,
 `discipline`, `advantage`, `flaw`, `ritual`, `formula`, `weapon`, `armor`,
-`gear` and `bloodPotency`. Legacy `boon` and `humanity` transactions remain
-readable for history. New item types need:
+`gear` and `bloodPotency`. Weapons, armor and gear use the actor's Resources
+level instead of XP; do not deduct Resources automatically. Legacy `boon` and
+`humanity` transactions remain readable for history. New item types need:
 
 1. a catalog option builder;
 2. a purchase branch that creates the item;

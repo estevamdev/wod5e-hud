@@ -2796,3 +2796,28 @@ body.wod-hide-hotbar #hotbar {
   color: #fca5a5;
   font-size: 0.78rem;
 }
+
+.wod-store-header .wod-store-wallet {
+  margin-left: 0;
+}
+
+.wod-store-header .wod-store-title + .wod-store-wallet {
+  margin-left: auto;
+}
+
+.wod-store-wallet--resources {
+  border-color: rgba(120, 180, 140, 0.45);
+  background: linear-gradient(180deg, rgba(92, 150, 110, 0.1), rgba(9, 9, 11, 0.72));
+  box-shadow:
+    0 0 16px rgba(92, 150, 110, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.wod-store-wallet--resources strong {
+  color: #b6dfc1;
+  text-shadow: 0 0 12px rgba(92, 150, 110, 0.25);
+}
+
+.wod-store-wallet--resources small {
+  color: #9fc9aa;
+}

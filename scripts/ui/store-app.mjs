@@ -120,6 +120,7 @@ function navTabs(id) {
 function emptyCatalog(actor) {
   return {
     xp: remainingXP(actor),
+    resources: 0,
     owner: false,
     clan: { clan: '', keys: [], caitiff: false },
     pack: null,
@@ -194,8 +195,8 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       if (sub === 'disciplines') {
         return { kind: 'disciplines', disciplines: catalog.disciplines }
       }
-      if (sub === 'rituals') return { kind: 'rows', groups: catalog.rituals }
-      return { kind: 'rows', groups: catalog.formulas }
+      if (sub === 'rituals') return { kind: 'cardGroups', groups: catalog.rituals }
+      return { kind: 'cardGroups', groups: catalog.formulas }
     }
     if (nav === 'items') {
       const groups = {
@@ -262,19 +263,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         }
       ]
     }
-    if (this.activeNav === 'items' && this.activeSub === 'features') {
-      return [
-        all,
-        {
-          id: 'merit',
-          label: localize('WOD5E_HUD.Store.Merit', 'Merit')
-        },
-        {
-          id: 'background',
-          label: localize('WOD5E_HUD.Store.Background', 'Background')
-        }
-      ]
-    }
     if (this.activeNav === 'items' && this.activeSub === 'weapons') {
       const present = new Set(
         (this._catalog?.options ?? [])
@@ -289,7 +277,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         }))
       ]
     }
-    if (panel.kind === 'rows' && panel.groups.length > 1) {
+    if ((panel.kind === 'rows' || panel.kind === 'cardGroups') && panel.groups.length > 1) {
       return [all, ...panel.groups.map((group) => ({ id: group.id, label: group.label }))]
     }
     return [all]
@@ -387,9 +375,13 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
           ? localize('WOD5E_HUD.Store.Refunded', 'Refunded')
           : localize('WOD5E_HUD.Store.Active', 'Active'),
         costLabel:
-          transaction.free || cost <= 0
-            ? localize('WOD5E_HUD.Store.Free', 'Free')
-            : `${cost} XP`,
+          transaction.payment === 'resources'
+            ? `${localize('WOD5E_HUD.Store.Resources', 'Resources')} ${
+                transaction.resourceLevel ?? 0
+              }`
+            : transaction.free || cost <= 0
+              ? localize('WOD5E_HUD.Store.Free', 'Free')
+              : `${cost} XP`,
         canUndo: canUndoTransaction(actor, transaction)
       }
     })
@@ -430,6 +422,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const showSheet = panel.kind === 'sheet'
     const showDisciplines = panel.kind === 'disciplines'
     const showGroups = panel.kind === 'rows'
+    const showCardGroups = panel.kind === 'cardGroups'
     const showTransactions = panel.kind === 'transactions'
 
     return {
@@ -445,6 +438,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         humanity
       },
       xp: catalog.xp,
+      resources: catalog.resources ?? 0,
       storeEnabled,
       isGM,
       catalogError,
@@ -456,6 +450,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       showSheet,
       showDisciplines,
       showGroups,
+      showCardGroups,
       showTransactions,
       disciplines: catalog.disciplines,
       showSearch: !showTransactions,
@@ -468,7 +463,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       searchText: this.searchText,
       traits: catalog.traits,
       bloodPotency: catalog.bloodPotency,
-      currentGroups: panel.kind === 'rows' ? panel.groups : [],
+      currentGroups: panel.kind === 'rows' || panel.kind === 'cardGroups' ? panel.groups : [],
       transactions,
       undoWindow: formatUndoWindow(),
       canBuySpecialty: Boolean(catalog.owner && storeEnabled && catalog.xp >= COSTS.specialty),
@@ -786,7 +781,12 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         : option.level
           ? `<p>${localize('WOD5E_HUD.Store.Level', 'Level')} ${escapeHtml(option.level)}</p>`
           : ''
-    const cost = option.free ? localize('WOD5E_HUD.Store.Free', 'Free') : `${option.cost} XP`
+    const cost =
+      option.payment === 'resources'
+        ? `${localize('WOD5E_HUD.Store.Resources', 'Resources')} ${option.resourceLevel ?? 0}`
+        : option.free
+          ? localize('WOD5E_HUD.Store.Free', 'Free')
+          : `${option.cost} XP`
     const content = `
       <div class="wod-store-confirm">
         <p><strong>${label}</strong></p>
