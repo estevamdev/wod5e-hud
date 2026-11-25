@@ -7,13 +7,27 @@
     data-filter-type="{{filterType}}"
     data-filter-category="{{filterCategory}}"
     data-buyable="{{available}}"
+    data-level="{{level}}"
   >
     {{#if img}}
       <img class="wod-store-row-img" src="{{img}}" alt="" />
     {{/if}}
     <div class="wod-store-row-name">
       <strong>{{label}}</strong>
-      {{#if rowMeta}}<small>{{rowMeta}}</small>{{/if}}
+      <div class="wod-store-row-sub">
+        {{#if rowMeta}}<small>{{rowMeta}}</small>{{/if}}
+        {{#if levels}}
+          <select
+            class="wod-store-level-select"
+            data-store-level-select
+            data-option-id="{{id}}"
+          >
+            {{#each levels}}
+              <option value="{{level}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+            {{/each}}
+          </select>
+        {{/if}}
+      </div>
     </div>
     {{#if dots}}
       <span class="wod-store-dots" aria-hidden="true">
@@ -50,14 +64,28 @@
 
 <div class="wod-store">
   <header class="wod-store-header">
-    <img class="wod-store-portrait" src="{{actor.img}}" alt="{{actor.name}}" />
-    <div class="wod-store-title">
-      <h2>{{actor.name}}</h2>
-      <p>{{actor.clan}}</p>
+    <i class="fa-solid fa-store wod-store-watermark" aria-hidden="true"></i>
+    <div class="wod-store-portrait-wrap">
+      <img class="wod-store-portrait" src="{{actor.img}}" alt="{{actor.name}}" />
+      <span class="wod-store-clan-orb"><i class="fa-solid fa-droplet"></i></span>
     </div>
-    <div class="wod-store-xp">
-      <span>{{xp}}</span>
-      <small>XP</small>
+    <div class="wod-store-title">
+      <span class="wod-store-eyebrow">{{localize "WOD5E_HUD.Store.HeaderSubtitle"}}</span>
+      <h2>{{actor.name}}</h2>
+      <div class="wod-store-chips">
+        {{#if actor.clan}}
+          <span class="wod-store-chip"><i class="fa-solid fa-users"></i>{{actor.clan}}</span>
+        {{/if}}
+        {{#if actor.generation}}
+          <span class="wod-store-chip"><i class="fa-solid fa-fingerprint"></i>{{localize "WOD5E_HUD.Store.Generation"}} {{actor.generation}}</span>
+        {{/if}}
+        <span class="wod-store-chip"><i class="fa-solid fa-droplet"></i>{{localize "WOD5E_HUD.Store.BloodPotency"}} {{actor.potency}}</span>
+        <span class="wod-store-chip"><i class="fa-solid fa-heart-pulse"></i>{{localize "WOD5E_HUD.Store.Humanity"}} {{actor.humanity}}</span>
+      </div>
+    </div>
+    <div class="wod-store-wallet">
+      <small>{{localize "WOD5E_HUD.Store.AvailableXP"}}</small>
+      <strong>{{xp}} <span>XP</span></strong>
     </div>
     {{#if isGM}}
       <button
@@ -87,8 +115,8 @@
         {{/each}}
       </nav>
       <footer class="wod-store-sidebar-footer">
-        <small>{{localize "WOD5E_HUD.Store.UndoWindow"}}</small>
-        <strong>{{undoWindow}}</strong>
+        <small>{{localize "WOD5E_HUD.Store.TipTitle"}}</small>
+        <p>{{localize "WOD5E_HUD.Store.Tip"}}</p>
       </footer>
     </aside>
 
@@ -137,6 +165,16 @@
               </select>
             </label>
           {{/if}}
+          {{#if showLevelFilter}}
+            <label class="wod-store-filter">
+              <i class="fa-solid fa-layer-group"></i>
+              <select data-store-level-filter>
+                {{#each levelOptions}}
+                  <option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+                {{/each}}
+              </select>
+            </label>
+          {{/if}}
         </div>
       {{/if}}
 
@@ -180,6 +218,15 @@
               {{/each}}
             </div>
           </section>
+
+          {{#if bloodPotency}}
+            <section class="wod-store-block" data-store-block>
+              <h3>{{localize "WOD5E_HUD.Store.BloodPotency"}}</h3>
+              <div class="wod-store-rows wod-store-rows--single">
+                {{> storeRow bloodPotency}}
+              </div>
+            </section>
+          {{/if}}
         {{/if}}
 
         {{#if showDisciplines}}

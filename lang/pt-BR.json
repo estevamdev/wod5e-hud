@@ -87,7 +87,7 @@
     },
     "HungerTooltip": "Fome {value}/{max} — faltam {remaining} para fome extrema",
     "Store": {
-      "Title": "Loja de XP",
+      "Title": "Loja",
       "Buy": "Comprar",
       "Cost": "Custo",
       "Confirm": "Confirmar",
@@ -152,7 +152,8 @@
         "Formula": "Fórmula",
         "BloodPotency": "Potência de Sangue",
         "Humanity": "Humanidade",
-        "Power": "Poder"
+        "Power": "Poder",
+        "Flaw": "Desvantagem"
       },
       "SpecialtyOwned": "Esta especialidade já existe.",
       "OpenStore": "Abrir loja de XP",
@@ -168,12 +169,11 @@
         "Formulas": "Alquimia Sangue-Ralo",
         "Items": "Itens",
         "Features": "Vantagens",
-        "Boons": "Favores",
         "Weapons": "Armas",
-        "Armor": "Armaduras",
+        "Armor": "Blindagens",
         "Gear": "Equipamentos",
-        "Others": "Outros",
-        "Transactions": "Transações"
+        "Transactions": "Transações",
+        "Flaws": "Desvantagens"
       },
       "SearchPlaceholder": "Pesquisar...",
       "FilterAll": "Tudo",
@@ -188,8 +188,6 @@
       "NoResults": "Nenhum resultado.",
       "Target": "Alvo",
       "ArmorValue": "Armadura",
-      "Boons": "Favores",
-      "Boon": "Favor",
       "Types": {
         "weapon": "Arma",
         "armor": "Armadura",
@@ -200,7 +198,15 @@
       "BuyableOnly": "Só compráveis",
       "RequiresRaise": "Suba a disciplina para aprender este poder.",
       "RequiresRaiseShort": "Suba a disciplina",
-      "NoNewPowers": "Nenhum poder novo disponível; o nível da disciplina será aumentado sem um poder."
+      "NoNewPowers": "Nenhum poder novo disponível; o nível da disciplina será aumentado sem um poder.",
+      "HeaderSubtitle": "Mercado de Experiência",
+      "AvailableXP": "XP disponível",
+      "Generation": "Geração",
+      "TipTitle": "Dica",
+      "Tip": "Use o olho para ver detalhes e a busca para filtrar.",
+      "Flaw": "Desvantagem",
+      "Flaws": "Desvantagens",
+      "AllLevels": "Todos os níveis"
     },
     "Cancel": "Cancelar"
   }

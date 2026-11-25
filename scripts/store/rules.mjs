@@ -17,7 +17,6 @@ export const COSTS = {
 }
 
 export const MAX_TRAIT = 5
-export const MAX_HUMANITY = 10
 
 const WINDOW_UNITS = {
   minutes: 60 * 1000,
@@ -150,7 +149,7 @@ export function canUndoTransaction(actor, transaction) {
 
   // A player can only undo the latest active purchase of the same trait.
   if (
-    ['attribute', 'skill', 'discipline', 'advantage', 'bloodPotency', 'humanity'].includes(
+    ['attribute', 'skill', 'discipline', 'advantage', 'flaw', 'bloodPotency'].includes(
       transaction.type
     )
   ) {

@@ -49,23 +49,28 @@ the system Resist/Give in dialog.
 ### XP Store
 
 - The **XP button** in the combat bar opens the store (vampires only).
-- Left menu: **Basic**, **Disciplines**, **Items**, **Others** and
-  **Transactions**.
+- Left menu: **Basic**, **Disciplines**, **Items** and **Transactions**.
 - Sub-tabs: **Disciplines / Rituals / Thin-Blood Alchemy** under Disciplines,
-  and **Advantages / Boons / Weapons / Armor / Gear** under Items.
+  and **Advantages / Flaws / Weapons / Armor / Gear** under Items.
 - Attributes and Skills use the sheet layout: Physical, Social and Mental in
-  three columns, with the current dots, the next level and the cost.
-- A real-time search box and a filter combobox narrow the visible entries.
+  three columns, with the current dots, the next level and the cost. **Blood
+  Potency** lives in Basic; Humanity is not purchasable.
+- Item lists use compact three-column rows.
+- A real-time search box, a category filter and, for weapons, a level filter
+  narrow the visible entries.
 - Every catalog item has an eye button that opens a read-only preview with its
-  description.
+  description. The preview uses a fixed width and auto height.
 - Costs follow the V5 experience table: attributes 5 × new level, skills 3 × new
   level, specialties 3, clan disciplines 5 × new level, other disciplines 7 ×
   new level, Caitiff disciplines 6 × new level, rituals and formulas 3 × level,
-  advantages 3 per point, Blood Potency 10 × new level and Humanity 10 × new
-  level.
-- **Boons are free.** Weapons, armor and gear cost 3 XP per dot shown in the
-  item name; items without dots are free.
-- Weapons can be filtered by weapon type (melee, ranged or supernatural).
+  advantages 3 per point and Blood Potency 10 × new level.
+- Advantages and flaws have a level selector, so the desired level can be
+  bought directly when it exists in the compendium. **Flaws are added without
+  spending XP.**
+- Weapons are grouped by Arsenal category (melee weapons, firearms, artillery,
+  explosives and so on), filtered by weapon type and level, and cost 3 XP per
+  dot shown in the item name. Armor and gear follow the same equipment pricing.
+- Boons and Humanity are not sold.
 - Discipline dots are raised one level at a time. Each new dot lets the player
   choose a power whose level is equal to or lower than the new level.
 - At maximum discipline level, additional powers cost the same as the last dot

@@ -140,7 +140,7 @@ export async function purchase(actor, option, { power = null } = {}) {
     actorUpdates[option.path] = option.next
   }
 
-  if (option.type === 'advantage') {
+  if (option.type === 'advantage' || option.type === 'flaw') {
     if (option.existingItemId) {
       const item = actor.items.get(option.existingItemId)
       if (!item) {
@@ -376,7 +376,7 @@ export async function refund(actor, transaction, { force = false } = {}) {
     updates[`system.skills.${transaction.skill}.bonuses`] = bonuses
   }
 
-  if (transaction.type === 'advantage') {
+  if (transaction.type === 'advantage' || transaction.type === 'flaw') {
     const item = actor.items.get(transaction.itemId)
     if (item) {
       if (Number(transaction.fromPoints) <= 0) {

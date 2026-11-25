@@ -39,8 +39,7 @@ The left menu and its sub-tabs are declared in `NAVIGATION`
 | ------------ | ------------------------------------------- |
 | Basic        | none                                        |
 | Disciplines  | Disciplines / Rituals / Thin-Blood Alchemy  |
-| Items        | Advantages / Boons / Weapons / Armor / Gear |
-| Others       | none                                        |
+| Items        | Advantages / Flaws / Weapons / Armor / Gear |
 | Transactions | none                                        |
 
 For other splats, change the **Disciplines** sub-tabs:
@@ -52,7 +51,8 @@ For other splats, change the **Disciplines** sub-tabs:
 | hunter   | Edges (Trunfos) / Perks                    |
 | mortal   | hidden                                     |
 
-The **Others** panel (Blood Potency and Humanity) stays vampire-only.
+Blood Potency lives in **Basic**; Humanity is not sold. The **Others** menu was
+removed.
 
 ## 4. XP costs
 
@@ -67,8 +67,9 @@ Do not reuse the vampire discipline table for other splats.
 ## 5. Purchases
 
 `scripts/store/transactions.mjs` handles `attribute`, `skill`, `specialty`,
-`discipline`, `advantage`, `ritual`, `formula`, `boon`, `weapon`, `armor`,
-`gear`, `bloodPotency` and `humanity`. New item types need:
+`discipline`, `advantage`, `flaw`, `ritual`, `formula`, `weapon`, `armor`,
+`gear` and `bloodPotency`. Legacy `boon` and `humanity` transactions remain
+readable for history. New item types need:
 
 1. a catalog option builder;
 2. a purchase branch that creates the item;

@@ -87,7 +87,7 @@
     },
     "HungerTooltip": "Hunger {value}/{max} — {remaining} to extreme hunger",
     "Store": {
-      "Title": "XP Store",
+      "Title": "Store",
       "Buy": "Buy",
       "Cost": "Cost",
       "Confirm": "Confirm",
@@ -152,7 +152,8 @@
         "Formula": "Formula",
         "BloodPotency": "Blood Potency",
         "Humanity": "Humanity",
-        "Power": "Power"
+        "Power": "Power",
+        "Flaw": "Flaw"
       },
       "SpecialtyOwned": "This specialty already exists.",
       "OpenStore": "Open XP store",
@@ -168,12 +169,11 @@
         "Formulas": "Thin-Blood Alchemy",
         "Items": "Items",
         "Features": "Advantages",
-        "Boons": "Boons",
         "Weapons": "Weapons",
         "Armor": "Armor",
         "Gear": "Gear",
-        "Others": "Others",
-        "Transactions": "Transactions"
+        "Transactions": "Transactions",
+        "Flaws": "Flaws"
       },
       "SearchPlaceholder": "Search...",
       "FilterAll": "All",
@@ -188,8 +188,6 @@
       "NoResults": "No results.",
       "Target": "Target",
       "ArmorValue": "Armor",
-      "Boons": "Boons",
-      "Boon": "Boon",
       "Types": {
         "weapon": "Weapon",
         "armor": "Armor",
@@ -200,7 +198,15 @@
       "BuyableOnly": "Only buyable",
       "RequiresRaise": "Raise the discipline to learn this power.",
       "RequiresRaiseShort": "Raise the discipline",
-      "NoNewPowers": "No new powers are available; the discipline level will be raised without a power."
+      "NoNewPowers": "No new powers are available; the discipline level will be raised without a power.",
+      "HeaderSubtitle": "Experience Market",
+      "AvailableXP": "XP available",
+      "Generation": "Generation",
+      "TipTitle": "Tip",
+      "Tip": "Use the eye for details and search to filter.",
+      "Flaw": "Flaw",
+      "Flaws": "Flaws",
+      "AllLevels": "All levels"
     },
     "Cancel": "Cancel"
   }

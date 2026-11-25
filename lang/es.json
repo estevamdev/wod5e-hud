@@ -87,7 +87,7 @@
     },
     "HungerTooltip": "Ansia {value}/{max} — faltan {remaining} para Ansia extrema",
     "Store": {
-      "Title": "Tienda de XP",
+      "Title": "Tienda",
       "Buy": "Comprar",
       "Cost": "Coste",
       "Confirm": "Confirmar",
@@ -152,7 +152,8 @@
         "Formula": "Fórmula",
         "BloodPotency": "Potencia de Sangre",
         "Humanity": "Humanidad",
-        "Power": "Poder"
+        "Power": "Poder",
+        "Flaw": "Defecto"
       },
       "SpecialtyOwned": "Esta especialidad ya existe.",
       "OpenStore": "Abrir tienda de XP",
@@ -168,12 +169,11 @@
         "Formulas": "Alquimia de Sangre Débil",
         "Items": "Objetos",
         "Features": "Ventajas",
-        "Boons": "Favores",
         "Weapons": "Armas",
-        "Armor": "Armaduras",
+        "Armor": "Blindajes",
         "Gear": "Equipo",
-        "Others": "Otros",
-        "Transactions": "Transacciones"
+        "Transactions": "Transacciones",
+        "Flaws": "Desventajas"
       },
       "SearchPlaceholder": "Buscar...",
       "FilterAll": "Todo",
@@ -188,8 +188,6 @@
       "NoResults": "Sin resultados.",
       "Target": "Objetivo",
       "ArmorValue": "Armadura",
-      "Boons": "Favores",
-      "Boon": "Favor",
       "Types": {
         "weapon": "Arma",
         "armor": "Armadura",
@@ -200,7 +198,15 @@
       "BuyableOnly": "Solo comprables",
       "RequiresRaise": "Sube la disciplina para aprender este poder.",
       "RequiresRaiseShort": "Sube la disciplina",
-      "NoNewPowers": "No hay poderes nuevos disponibles; el nivel de la disciplina subirá sin un poder."
+      "NoNewPowers": "No hay poderes nuevos disponibles; el nivel de la disciplina subirá sin un poder.",
+      "HeaderSubtitle": "Mercado de Experiencia",
+      "AvailableXP": "XP disponible",
+      "Generation": "Generación",
+      "TipTitle": "Consejo",
+      "Tip": "Usa el ojo para ver detalles y la búsqueda para filtrar.",
+      "Flaw": "Defecto",
+      "Flaws": "Defectos",
+      "AllLevels": "Todos los niveles"
     },
     "Cancel": "Cancelar"
   }
