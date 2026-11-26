@@ -83,6 +83,9 @@ const WEAPON_TYPE_OPTIONS = [
   { id: 'supernatural', label: 'WOD5E.EquipmentList.Supernatural' }
 ]
 
+const STORE_DIALOG_CLASSES = ['wod5e', 'wod-store-dialog']
+const PREVIEW_DIALOG_CLASSES = [...STORE_DIALOG_CLASSES, 'wod-store-preview-dialog']
+
 const HTML_ESCAPES = {
   '&': '&amp;',
   '<': '&lt;',
@@ -813,7 +816,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     await DialogV2.wait({
       window: { title: option.label, resizable: true },
       position: { width: 640 },
-      classes: ['wod5e', 'wod-store-preview-dialog'],
+      classes: PREVIEW_DIALOG_CLASSES,
       content,
       buttons: [
         {
@@ -855,6 +858,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     return Boolean(
       await DialogV2.confirm({
+        classes: STORE_DIALOG_CLASSES,
         window: { title: localize('WOD5E_HUD.Store.ConfirmTitle', 'Confirm purchase') },
         modal: true,
         rejectClose: false,
@@ -884,6 +888,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     return Boolean(
       await DialogV2.confirm({
+        classes: STORE_DIALOG_CLASSES,
         window: {
           title: localize('WOD5E_HUD.Store.RaiseDiscipline', 'Raise discipline')
         },
@@ -959,6 +964,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const DialogV2 = foundry.applications?.api?.DialogV2
     if (!DialogV2?.confirm) return
     const confirmed = await DialogV2.confirm({
+      classes: STORE_DIALOG_CLASSES,
       window: {
         title: localize('WOD5E_HUD.Store.CascadeTitle', 'Cascade refund')
       },
@@ -1007,10 +1013,10 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!DialogV2?.wait) return
 
     const action = await DialogV2.wait({
+      classes: STORE_DIALOG_CLASSES,
       window: {
         title: localize('WOD5E_HUD.Store.ClearHistoryTitle', 'Clear transaction history')
       },
-      classes: ['wod5e'],
       content: `
         <div class="wod-store-clear">
           <p>${localize(
@@ -1081,6 +1087,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       </div>`
 
     const result = await DialogV2.input({
+      classes: STORE_DIALOG_CLASSES,
       window: { title: localize('WOD5E_HUD.Store.NewSpecialty', 'New specialty') },
       content,
       ok: { label: localize('WOD5E_HUD.Store.Confirm', 'Confirm') },
@@ -1120,6 +1127,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (DialogV2?.confirm) {
       const free = transaction.free || Number(transaction.cost) <= 0
       const confirmed = await DialogV2.confirm({
+        classes: STORE_DIALOG_CLASSES,
         window: { title: localize('WOD5E_HUD.Store.Refund', 'Undo purchase') },
         content: `<p>${localize(
           'WOD5E_HUD.Store.RefundConfirm',
