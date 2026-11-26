@@ -2570,6 +2570,13 @@ body.wod-hide-hotbar #hotbar {
   cursor: not-allowed;
 }
 
+.wod-store-level-dot.is-pending {
+  border-color: #c8aa6e;
+  background: rgba(200, 170, 110, 0.72);
+  box-shadow: 0 0 6px rgba(200, 170, 110, 0.35);
+  opacity: 1;
+}
+
 .wod-store-level-dot.is-selected {
   border-color: #f4f4f5;
   background: #c8aa6e;

@@ -649,8 +649,11 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     if (row) {
       row.dataset.buyable = String(option.available)
+      const current = Number(option.current) || 0
       row.querySelectorAll('[data-store-level-dot]').forEach((dot) => {
-        dot.classList.toggle('is-selected', dot === control)
+        const dotLevel = Number(dot.dataset.level)
+        dot.classList.toggle('is-pending', dotLevel > current && dotLevel <= level)
+        dot.classList.toggle('is-selected', dotLevel === level)
       })
       const price = row.querySelector('[data-store-level-price]')
       if (price) price.textContent = option.selectedCostLabel

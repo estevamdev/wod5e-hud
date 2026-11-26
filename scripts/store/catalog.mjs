@@ -562,14 +562,18 @@ function featureGroups(actor, packData, context) {
     const maxed = levels.length === 0
     const cost = first?.cost ?? 0
     const reason = reasonFor({ ...context, cost, maxed })
+    const selectedLevel = levels.find((entry) => entry.selected)
+    const selectedLevelValue = selectedLevel?.level ?? null
     const track = Array.from({ length: MAX_TRAIT }, (_, index) => {
       const level = index + 1
       const levelData = levels.find((entry) => entry.level === level)
+      const owned = level <= current
       return {
         level,
-        owned: level <= current,
+        owned,
         available: Boolean(levelData),
-        selected: Boolean(levelData?.selected),
+        pending: !owned && selectedLevelValue != null && level <= selectedLevelValue,
+        selected: level === selectedLevelValue,
         cost: levelData?.cost ?? 0,
         free: Boolean(levelData?.free),
         label: `${localize('WOD5E_HUD.Store.Level', 'Level')} ${level}${
@@ -583,7 +587,6 @@ function featureGroups(actor, packData, context) {
         }`
       }
     })
-    const selectedLevel = levels.find((entry) => entry.selected)
     const selectedCostLabel = selectedLevel
       ? selectedLevel.free
         ? localize('WOD5E_HUD.Store.Free', 'Free')
