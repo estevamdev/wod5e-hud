@@ -2534,3 +2534,8 @@ body.wod-hide-hotbar #hotbar {
   box-shadow: none;
   color: #f4f4f5;
 }
+
+.wod-store-transaction-level {
+  color: #c8aa6e !important;
+  font-weight: 600;
+}

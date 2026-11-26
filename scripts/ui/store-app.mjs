@@ -111,6 +111,35 @@ function formatDate(timestamp) {
   }
 }
 
+function transactionLevelLabel(actor, transaction) {
+  const level = (value) => `${localize('WOD5E_HUD.Store.Level', 'Level')} ${value}`
+  const progress = (from, to) => (from != null && to != null ? `${level(from)} → ${to}` : '')
+
+  if (
+    ['attribute', 'skill', 'discipline', 'bloodPotency', 'humanity'].includes(transaction.type)
+  ) {
+    return progress(transaction.from, transaction.to)
+  }
+  if (transaction.type === 'advantage' || transaction.type === 'flaw') {
+    return progress(transaction.fromPoints, transaction.toPoints)
+  }
+  if (
+    ['ritual', 'ceremony', 'formula', 'weapon', 'armor', 'gear', 'power'].includes(
+      transaction.type
+    )
+  ) {
+    const item = actor.items?.get?.(transaction.itemId ?? transaction.powerItemId) ?? null
+    const rating = item?.name?.match(/^\s*[●○◐◑◒◓•·]+/)?.[0] ?? ''
+    const dots = (rating.match(/[●◐◑◒◓•]/g) ?? []).length
+    const value = Number(
+      transaction.level ?? item?.system?.level ?? transaction.resourceLevel ?? dots
+    )
+    if (!Number.isFinite(value) || value <= 0) return ''
+    return level(value)
+  }
+  return ''
+}
+
 function navEntry(id) {
   return NAVIGATION.find((entry) => entry.id === id) ?? NAVIGATION[0]
 }
@@ -387,6 +416,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
               : `${cost} XP`,
         canUndo: info.allowed,
         canCascade: info.canCascade,
+        levelLabel: transactionLevelLabel(actor, transaction),
         refundReason: transaction.refunded
           ? ''
           : info.canCascade

@@ -105,6 +105,7 @@ export async function purchase(actor, option, { power = null } = {}) {
     free: cost === 0,
     payment: option.payment ?? 'xp',
     resourceLevel: option.resourceLevel ?? null,
+    level: option.level ?? null,
     delta: ['attribute', 'skill', 'discipline', 'bloodPotency', 'humanity'].includes(
       option.type
     )
@@ -212,6 +213,7 @@ export async function purchasePower(actor, option) {
     type: 'power',
     key: option.disciplineKey ?? option.key,
     label: option.label,
+    level: option.level ?? null,
     cost,
     free: cost === 0,
     from: null,

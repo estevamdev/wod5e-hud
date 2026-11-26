@@ -319,6 +319,9 @@
               <article class="wod-store-transaction {{#if refunded}}is-refunded{{/if}}">
                 <div class="wod-store-transaction-main">
                   <strong>{{label}}</strong>
+                  {{#if levelLabel}}
+                    <small class="wod-store-transaction-level">{{levelLabel}}</small>
+                  {{/if}}
                   <small>{{typeLabel}} · {{localize "WOD5E_HUD.Store.PurchasedAt"}} {{date}}</small>
                   {{#if refundDate}}
                     <small class="wod-store-transaction-refund-date">{{localize "WOD5E_HUD.Store.RefundedAt"}} {{refundDate}}</small>
