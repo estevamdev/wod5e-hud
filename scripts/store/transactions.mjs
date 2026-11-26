@@ -122,7 +122,7 @@ export async function purchase(actor, option, { power = null } = {}) {
   let createdItem = null
   let previousItem = null
 
-  if (['attribute', 'skill', 'discipline', 'bloodPotency', 'humanity'].includes(option.type)) {
+  if (['attribute', 'skill', 'discipline', 'bloodPotency'].includes(option.type)) {
     validateTrait(actor, option)
 
     if (option.type === 'discipline' && power) {
@@ -169,7 +169,7 @@ export async function purchase(actor, option, { power = null } = {}) {
     }
   }
 
-  if (['ritual', 'formula', 'boon', 'weapon', 'armor', 'gear'].includes(option.type)) {
+  if (['ritual', 'formula', 'weapon', 'armor', 'gear'].includes(option.type)) {
     createdItem = await createItem(actor, option.itemData)
     transaction.itemId = createdItem.id
   }
