@@ -2284,23 +2284,6 @@ body.wod-hide-hotbar #hotbar {
   flex-wrap: wrap;
 }
 
-.wod-store-level-select {
-  max-width: 150px;
-  padding: 2px 4px;
-  border: 1px solid rgba(200, 170, 110, 0.25);
-  border-radius: 5px;
-  outline: none;
-  background: rgba(9, 9, 11, 0.8);
-  color: #e7d3a4;
-  font-family: inherit;
-  font-size: 0.7rem;
-}
-
-.wod-store-level-select option {
-  background: #15151b;
-  color: #f4f4f5;
-}
-
 .wod-store-preview-description {
   max-height: 50vh;
 }
@@ -2369,11 +2352,6 @@ body.wod-hide-hotbar #hotbar {
 .wod-store-nav-item:hover i,
 .wod-store-subtab:hover i {
   transform: scale(1.12);
-}
-
-.wod-store-level-select:focus {
-  border-color: rgba(200, 170, 110, 0.65);
-  box-shadow: 0 0 10px rgba(200, 170, 110, 0.18);
 }
 
 @keyframes wod-store-shimmer {
@@ -2538,4 +2516,65 @@ body.wod-hide-hotbar #hotbar {
 .wod-store-transaction-level {
   color: #c8aa6e !important;
   font-weight: 600;
+}
+
+.wod-store-level-picker {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.wod-store-level-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wod-store-level-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 1px solid rgba(200, 170, 110, 0.55);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.wod-store-level-dot.is-owned {
+  border-color: #c8aa6e;
+  background: #c8aa6e;
+  cursor: default;
+  opacity: 1;
+}
+
+.wod-store-level-dot.is-unavailable {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.wod-store-level-dot.is-selected {
+  border-color: #f4f4f5;
+  background: #c8aa6e;
+  box-shadow: 0 0 9px rgba(200, 170, 110, 0.7);
+  transform: scale(1.25);
+}
+
+.wod-store-level-dot:not(.is-unavailable):not(.is-owned):not(:disabled):hover {
+  border-color: #c8aa6e;
+  background: rgba(200, 170, 110, 0.35);
+  box-shadow: 0 0 8px rgba(200, 170, 110, 0.45);
+  transform: scale(1.2);
+}
+
+.wod-store-level-price {
+  color: #c8aa6e;
+  font-size: 0.66rem;
+  font-weight: 600;
+  white-space: nowrap;
 }

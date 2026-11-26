@@ -548,9 +548,6 @@ function featureGroups(actor, packData, context) {
         free: cost === 0,
         data,
         description: doc.system?.description ?? '',
-        label: `${localize('WOD5E_HUD.Store.Level', 'Level')} ${level} · ${
-          cost === 0 ? localize('WOD5E_HUD.Store.Free', 'Free') : `${cost} XP`
-        }`,
         selected: false
       }
     })
@@ -565,6 +562,33 @@ function featureGroups(actor, packData, context) {
     const maxed = levels.length === 0
     const cost = first?.cost ?? 0
     const reason = reasonFor({ ...context, cost, maxed })
+    const track = Array.from({ length: MAX_TRAIT }, (_, index) => {
+      const level = index + 1
+      const levelData = levels.find((entry) => entry.level === level)
+      return {
+        level,
+        owned: level <= current,
+        available: Boolean(levelData),
+        selected: Boolean(levelData?.selected),
+        cost: levelData?.cost ?? 0,
+        free: Boolean(levelData?.free),
+        label: `${localize('WOD5E_HUD.Store.Level', 'Level')} ${level}${
+          levelData
+            ? ` · ${
+                levelData.free
+                  ? localize('WOD5E_HUD.Store.Free', 'Free')
+                  : `${levelData.cost} XP`
+              }`
+            : ''
+        }`
+      }
+    })
+    const selectedLevel = levels.find((entry) => entry.selected)
+    const selectedCostLabel = selectedLevel
+      ? selectedLevel.free
+        ? localize('WOD5E_HUD.Store.Free', 'Free')
+        : `${selectedLevel.cost} XP`
+      : ''
     const data = first?.data ?? cleanItemData(referenceDoc)
     if (!first) {
       data.name = group.base
@@ -583,9 +607,10 @@ function featureGroups(actor, packData, context) {
       max: MAX_TRAIT,
       maxed,
       levels,
+      track,
+      selectedCostLabel,
       cost,
       free: isFlaw,
-      dots: makeDots(current, MAX_TRAIT),
       fromPoints: current,
       toPoints: first?.level ?? current,
       existingItemId: existing?.id ?? null,

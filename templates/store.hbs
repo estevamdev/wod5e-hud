@@ -15,17 +15,31 @@
     <div class="wod-store-row-name">
       <strong>{{label}}</strong>
       <div class="wod-store-row-sub">
-        {{#if rowMeta}}<small>{{rowMeta}}</small>{{/if}}
-        {{#if levels}}
-          <select
-            class="wod-store-level-select"
-            data-store-level-select
-            data-option-id="{{id}}"
-          >
-            {{#each levels}}
-              <option value="{{level}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-            {{/each}}
-          </select>
+        {{#unless track}}
+          {{#if rowMeta}}<small>{{rowMeta}}</small>{{/if}}
+        {{/unless}}
+        {{#if track}}
+          <span class="wod-store-level-picker">
+            <span class="wod-store-level-dots">
+              {{#each track}}
+                <button
+                  type="button"
+                  class="wod-store-level-dot
+                    {{~#if owned}} is-owned{{/if}}
+                    {{~#if selected}} is-selected{{/if}}
+                    {{~#unless available}} is-unavailable{{/unless}}"
+                  data-store-level-dot
+                  data-option-id="{{../id}}"
+                  data-level="{{level}}"
+                  data-tooltip="{{label}}"
+                  title="{{label}}"
+                  aria-label="{{label}}"
+                  {{#unless available}}disabled{{/unless}}
+                ></button>
+              {{/each}}
+            </span>
+            <span class="wod-store-level-price" data-store-level-price>{{selectedCostLabel}}</span>
+          </span>
         {{/if}}
       </div>
     </div>

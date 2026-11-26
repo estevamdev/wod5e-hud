@@ -567,8 +567,12 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       })
     })
 
-    element.querySelectorAll('[data-store-level-select]').forEach((select) => {
-      select.addEventListener('change', () => this.#updateOptionLevel(select))
+    element.querySelectorAll('[data-store-level-dot]').forEach((dot) => {
+      dot.addEventListener('click', (event) => {
+        event.preventDefault()
+        if (dot.disabled) return
+        this.#updateOptionLevel(dot)
+      })
     })
 
     const search = element.querySelector('[data-store-search]')
@@ -593,10 +597,10 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#applyListFilter()
   }
 
-  #updateOptionLevel(select) {
-    const option = this._options.get(select.dataset.optionId)
+  #updateOptionLevel(control) {
+    const option = this._options.get(control.dataset.optionId)
     if (!option) return
-    const level = Number(select.value)
+    const level = Number(control.dataset.level)
     const levelData = (option.levels ?? []).find((entry) => entry.level === level)
     if (!levelData) return
 
@@ -605,11 +609,14 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     option.cost = levelData.cost
     option.free = levelData.free
     option.itemData = levelData.data
+    option.selectedCostLabel = levelData.free
+      ? localize('WOD5E_HUD.Store.Free', 'Free')
+      : `${levelData.cost} XP`
     option.previewDescription = levelData.description
     option.previewMeta = [
       option.subtitle,
       `${localize('WOD5E_HUD.Store.Target', 'Target')}: ${level}`,
-      option.previewMeta?.at(-1) ?? ''
+      option.source ?? ''
     ].filter(Boolean)
 
     const enabled = Boolean(getSetting('storeEnabled', true))
@@ -629,7 +636,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         }`
       : reason
 
-    const row = select.closest('[data-store-row]')
+    const row = control.closest('[data-store-row]')
     const buy = row?.querySelector('[data-store-action="buy"]')
     if (buy) {
       buy.disabled = !option.available
@@ -637,7 +644,14 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       buy.title = option.buyTooltip
       buy.setAttribute('aria-label', option.buyTooltip)
     }
-    if (row) row.dataset.buyable = String(option.available)
+    if (row) {
+      row.dataset.buyable = String(option.available)
+      row.querySelectorAll('[data-store-level-dot]').forEach((dot) => {
+        dot.classList.toggle('is-selected', dot === control)
+      })
+      const price = row.querySelector('[data-store-level-price]')
+      if (price) price.textContent = option.selectedCostLabel
+    }
   }
 
   #applyListFilter() {
