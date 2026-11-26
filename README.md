@@ -63,8 +63,10 @@ the system Resist/Give in dialog.
   description. The preview uses a fixed width and auto height.
 - Costs follow the V5 experience table: attributes 5 × new level, skills 3 × new
   level, specialties 3, clan disciplines 5 × new level, other disciplines 7 ×
-  new level, Caitiff disciplines 6 × new level, rituals and formulas 3 × level,
-  advantages 3 per point and Blood Potency 10 × new level.
+  new level, Caitiff disciplines 6 × new level, advantages 3 per point and Blood
+  Potency 10 × new level.
+- Rituals and ceremonies cost a flat **3 XP** each. A ritual of level N requires
+  Blood Sorcery N; a ceremony of level N requires Oblivion N.
 - Advantages and flaws have a level selector, so the desired level can be
   bought directly when it exists in the compendium. **Flaws are added without
   spending XP.** Backgrounds are not sold in Advantages.
@@ -78,8 +80,14 @@ the system Resist/Give in dialog.
   discipline level are enabled; buying one raises the discipline by one level
   and costs the next dot. At maximum level, extra powers cost the last dot
   price.
-- Purchases can be undone in **Transactions** by the player within the undo
-  window, or by the GM at any time.
+- Refunds follow the purchase type:
+  - advantages and flaws use point deltas, so older point purchases can be
+    refunded;
+  - attributes, skills, Blood Potency and disciplines use last-in, first-out:
+    undo the later purchases first;
+  - the GM can cascade an older cumulative purchase, refunding it and every
+    later purchase of the same trait, with a confirmation;
+  - independent items can be refunded freely.
 - Transactions show the purchase date and, when refunded, the refund date.
 - The GM can clear the history, removing only refunded entries or everything.
 - Store settings live in **Settings → Game Master**: enable or disable the

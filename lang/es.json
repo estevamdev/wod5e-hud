@@ -101,7 +101,6 @@
       "Refunded": "Reembolsada",
       "Active": "Activa",
       "CannotUndo": "Esta compra no se puede deshacer.",
-      "TraitChanged": "El rasgo cambió después de la compra. Solo el Director de Juego puede deshacerla ahora.",
       "EmptyTransactions": "Aún no hay transacciones.",
       "NewSpecialty": "Nueva especialidad",
       "Skill": "Habilidad",
@@ -109,7 +108,6 @@
       "Level": "Nivel",
       "Merit": "Mérito",
       "Ritual": "Ritual",
-      "Formula": "Fórmula",
       "BloodPotency": "Potencia de Sangre",
       "Humanity": "Humanidad",
       "Physical": "Físicos",
@@ -149,7 +147,8 @@
         "BloodPotency": "Potencia de Sangre",
         "Humanity": "Humanidad",
         "Power": "Poder",
-        "Flaw": "Defecto"
+        "Flaw": "Defecto",
+        "Ceremony": "Ceremonia"
       },
       "SpecialtyOwned": "Esta especialidad ya existe.",
       "OpenStore": "Abrir tienda de XP",
@@ -162,14 +161,14 @@
         "Powers": "Disciplinas",
         "Disciplines": "Disciplinas",
         "Rituals": "Rituales",
-        "Formulas": "Alquimia de Sangre Débil",
         "Items": "Objetos",
         "Features": "Ventajas",
         "Weapons": "Armas",
         "Armor": "Blindajes",
         "Gear": "Equipo",
         "Transactions": "Transacciones",
-        "Flaws": "Desventajas"
+        "Flaws": "Desventajas",
+        "Ceremonies": "Ceremonias"
       },
       "SearchPlaceholder": "Buscar...",
       "FilterAll": "Todo",
@@ -219,7 +218,20 @@
       "Resources": "Recursos",
       "RequiresResources": "Requiere Recursos",
       "Rituals": "Rituales",
-      "Formulas": "Fórmulas"
+      "UndoLaterFirst": "Deshaz primero las compras posteriores de este rasgo.",
+      "TraitChangedManual": "El valor actual ya no coincide con esta compra; corrige el rasgo manualmente.",
+      "ItemMissing": "El objeto ya no está en el actor.",
+      "Cascade": "En cascada",
+      "CascadeTitle": "Reembolso en cascada",
+      "CascadePrompt": "Esto reembolsará la compra seleccionada y todas las compras posteriores del mismo rasgo.",
+      "CascadeTotal": "Total reembolsado",
+      "CascadeConfirm": "Reembolsar todas",
+      "CascadeSuccess": "Reembolso en cascada completado.",
+      "CascadeHint": "Reembolsar esta compra y todas las posteriores del mismo rasgo.",
+      "OnlyGMCascade": "Solo el Director de Juego puede hacer reembolsos en cascada.",
+      "Ceremonies": "Ceremonias",
+      "Ceremony": "Ceremonia",
+      "Requires": "Requiere"
     },
     "Cancel": "Cancelar"
   }

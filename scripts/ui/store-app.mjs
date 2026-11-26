@@ -2,12 +2,14 @@ import { getSetting, localize } from '../core/utils.mjs'
 import { buildCatalog, invalidateCatalogCache } from '../store/catalog.mjs'
 import {
   COSTS,
-  canUndoTransaction,
+  dependentTransactions,
   formatUndoWindow,
   getTransactions,
+  refundInfo,
   remainingXP
 } from '../store/rules.mjs'
 import {
+  cascadeRefund,
   clearTransactions,
   purchase,
   purchasePower,
@@ -27,6 +29,7 @@ const TYPE_KEYS = {
   flaw: 'WOD5E_HUD.Store.Type.Flaw',
   ritual: 'WOD5E_HUD.Store.Type.Ritual',
   formula: 'WOD5E_HUD.Store.Type.Formula',
+  ceremony: 'WOD5E_HUD.Store.Type.Ceremony',
   boon: 'WOD5E_HUD.Store.Type.Boon',
   weapon: 'WOD5E_HUD.Store.Type.Weapon',
   armor: 'WOD5E_HUD.Store.Type.Armor',
@@ -52,7 +55,7 @@ const NAVIGATION = [
         icon: 'fa-solid fa-book'
       },
       { id: 'rituals', label: 'WOD5E_HUD.Store.Nav.Rituals', icon: 'fa-solid fa-scroll' },
-      { id: 'formulas', label: 'WOD5E_HUD.Store.Nav.Formulas', icon: 'fa-solid fa-flask' }
+      { id: 'ceremonies', label: 'WOD5E_HUD.Store.Nav.Ceremonies', icon: 'fa-solid fa-skull' }
     ]
   },
   {
@@ -129,7 +132,7 @@ function emptyCatalog(actor) {
     features: [],
     flaws: [],
     rituals: [],
-    formulas: [],
+    ceremonies: [],
     weapons: [],
     armor: [],
     gear: [],
@@ -195,7 +198,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         return { kind: 'disciplines', disciplines: catalog.disciplines }
       }
       if (sub === 'rituals') return { kind: 'cardGroups', groups: catalog.rituals }
-      return { kind: 'cardGroups', groups: catalog.formulas }
+      return { kind: 'cardGroups', groups: catalog.ceremonies }
     }
     if (nav === 'items') {
       const groups = {
@@ -362,6 +365,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const transactions = getTransactions(actor).map((transaction) => {
       const cost = Number(transaction.cost) || 0
+      const info = refundInfo(actor, transaction)
       return {
         ...transaction,
         date: formatDate(transaction.timestamp),
@@ -381,7 +385,16 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
             : transaction.free || cost <= 0
               ? localize('WOD5E_HUD.Store.Free', 'Free')
               : `${cost} XP`,
-        canUndo: canUndoTransaction(actor, transaction)
+        canUndo: info.allowed,
+        canCascade: info.canCascade,
+        refundReason: transaction.refunded
+          ? ''
+          : info.canCascade
+            ? localize(
+                'WOD5E_HUD.Store.CascadeHint',
+                'Refund this purchase and all later purchases of the same trait.'
+              )
+            : info.reason
       }
     })
 
@@ -513,6 +526,9 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         if (action === 'specialty') await this.#buySpecialty()
         if (action === 'preview') await this.#preview(button.dataset.optionId)
         if (action === 'refund') await this.#refund(button.dataset.transactionId)
+        if (action === 'cascade-refund') {
+          await this.#cascadeRefund(button.dataset.transactionId)
+        }
         if (action === 'clear-transactions') await this.#clearTransactions()
         if (action === 'refresh') {
           invalidateCatalogCache()
@@ -881,6 +897,66 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
+  async #cascadeRefund(transactionId) {
+    if (!game.user?.isGM || this._busy) return
+    const transaction = getTransactions(this.actor).find((entry) => entry.id === transactionId)
+    if (!transaction) return
+
+    const dependents = dependentTransactions(this.actor, transaction)
+    if (dependents.length === 0) return
+    const total = dependents.reduce((sum, entry) => sum + (Number(entry.cost) || 0), 0)
+    const items = dependents
+      .map(
+        (entry) =>
+          `<li><span>${escapeHtml(entry.label)}</span><strong>${Number(entry.cost) || 0} XP</strong></li>`
+      )
+      .join('')
+
+    const DialogV2 = foundry.applications?.api?.DialogV2
+    if (!DialogV2?.confirm) return
+    const confirmed = await DialogV2.confirm({
+      window: {
+        title: localize('WOD5E_HUD.Store.CascadeTitle', 'Cascade refund')
+      },
+      modal: true,
+      rejectClose: false,
+      content: `
+        <div class="wod-store-cascade">
+          <p>${localize(
+            'WOD5E_HUD.Store.CascadePrompt',
+            'This will refund the selected purchase and every later purchase of the same trait.'
+          )}</p>
+          <ul>${items}</ul>
+          <p><strong>${localize(
+            'WOD5E_HUD.Store.CascadeTotal',
+            'Total refunded'
+          )}: ${total} XP</strong></p>
+        </div>`,
+      yes: {
+        label: localize('WOD5E_HUD.Store.CascadeConfirm', 'Refund all'),
+        default: true
+      },
+      no: { label: localize('WOD5E_HUD.Cancel', 'Cancel') }
+    })
+    if (!confirmed) return
+
+    this._busy = true
+    try {
+      const result = await cascadeRefund(this.actor, transaction)
+      ui.notifications?.info?.(
+        localize('WOD5E_HUD.Store.CascadeSuccess', 'Cascade refund completed.')
+      )
+      await this.onChange()
+      await this.render(true)
+      return result
+    } catch (error) {
+      console.error('WOD5E HUD | cascade refund failed', error)
+      ui.notifications?.error?.(error.message)
+    } finally {
+      this._busy = false
+    }
+  }
+
   async #clearTransactions() {
     if (!game.user?.isGM || this._busy) return
     const DialogV2 = foundry.applications?.api?.DialogV2
@@ -1018,7 +1094,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     this._busy = true
     try {
-      await refund(this.actor, transaction, { force: Boolean(game.user?.isGM) })
+      await refund(this.actor, transaction)
       ui.notifications?.info?.(localize('WOD5E_HUD.Store.RefundSuccess', 'Purchase refunded.'))
       await this.onChange()
       await this.render(true)

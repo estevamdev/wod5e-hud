@@ -8,7 +8,7 @@ export const COSTS = {
   otherDiscipline: 7,
   caitiffDiscipline: 6,
   ritual: 3,
-  formula: 3,
+  ceremony: 3,
   advantage: 3,
   bloodPotency: 10
 }
@@ -148,24 +148,143 @@ function latestActiveTransaction(actor, type, key) {
   )
 }
 
-export function canUndoTransaction(actor, transaction) {
-  if (!transaction || transaction.refunded) return false
-  if (game.user?.isGM) return true
-  if (!canEditActor(actor)) return false
-  if (transaction.userId !== game.user?.id) return false
-  if (!isWithinUndoWindow(transaction)) return false
+const LIFO_TYPES = new Set(['attribute', 'skill', 'discipline', 'bloodPotency', 'humanity'])
 
-  // A player can only undo the latest active purchase of the same trait.
-  if (
-    ['attribute', 'skill', 'discipline', 'advantage', 'flaw', 'bloodPotency'].includes(
-      transaction.type
-    )
-  ) {
-    const latest = latestActiveTransaction(actor, transaction.type, transaction.key)
-    if (latest && latest.id !== transaction.id) return false
+const FEATURE_DELTA_TYPES = new Set(['advantage', 'flaw'])
+
+const INDEPENDENT_TYPES = new Set([
+  'ritual',
+  'ceremony',
+  'formula',
+  'specialty',
+  'weapon',
+  'armor',
+  'gear',
+  'power'
+])
+
+function traitPath(transaction) {
+  const key = transaction?.key
+  switch (transaction?.type) {
+    case 'attribute':
+      return `system.attributes.${key}.value`
+    case 'skill':
+      return `system.skills.${key}.value`
+    case 'discipline':
+      return `system.disciplines.${key}.value`
+    case 'bloodPotency':
+      return 'system.blood.potency'
+    case 'humanity':
+      return 'system.humanity.value'
+    default:
+      return null
+  }
+}
+
+function traitValue(actor, transaction) {
+  const path = traitPath(transaction)
+  if (!path) return 0
+  return (
+    String(path)
+      .split('.')
+      .reduce((value, key) => value?.[key], actor) ?? 0
+  )
+}
+
+function featureDelta(transaction) {
+  const explicit = Number(transaction?.delta)
+  if (Number.isFinite(explicit) && explicit > 0) return explicit
+  return (Number(transaction?.toPoints) || 0) - (Number(transaction?.fromPoints) || 0) || 1
+}
+
+export function refundInfo(actor, transaction) {
+  const denied = (reason, canCascade = false) => ({
+    allowed: false,
+    canCascade,
+    reason
+  })
+  if (!transaction || transaction.refunded) {
+    return denied(localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.'))
   }
 
-  return true
+  const isGM = Boolean(globalThis.game?.user?.isGM)
+  if (!isGM) {
+    if (!canEditActor(actor)) {
+      return denied(localize('WOD5E_HUD.Store.NotOwner', 'Only the actor owner can buy.'))
+    }
+    if (transaction.userId !== globalThis.game?.user?.id) {
+      return denied(localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.'))
+    }
+    if (!isWithinUndoWindow(transaction)) {
+      return denied(localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.'))
+    }
+  }
+
+  if (LIFO_TYPES.has(transaction.type)) {
+    const latest = latestActiveTransaction(actor, transaction.type, transaction.key)
+    if (!latest) {
+      return denied(localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.'))
+    }
+    const current = Number(traitValue(actor, transaction)) || 0
+    if (current !== Number(latest.to)) {
+      return denied(
+        localize(
+          'WOD5E_HUD.Store.TraitChangedManual',
+          'The current value no longer matches this purchase; correct the trait manually.'
+        )
+      )
+    }
+    if (latest.id !== transaction.id) {
+      return denied(
+        localize(
+          'WOD5E_HUD.Store.UndoLaterFirst',
+          'Undo the later purchases of this trait first.'
+        ),
+        isGM
+      )
+    }
+    return { allowed: true, canCascade: false, reason: '' }
+  }
+
+  if (FEATURE_DELTA_TYPES.has(transaction.type)) {
+    const item = actor?.items?.get?.(transaction.itemId)
+    if (!item) {
+      return denied(
+        localize('WOD5E_HUD.Store.ItemMissing', 'The item is no longer on the actor.')
+      )
+    }
+    const points = Number(item.system?.points) || 0
+    if (points < featureDelta(transaction)) {
+      return denied(
+        localize(
+          'WOD5E_HUD.Store.TraitChangedManual',
+          'The current value no longer matches this purchase; correct the trait manually.'
+        )
+      )
+    }
+    return { allowed: true, canCascade: false, reason: '' }
+  }
+
+  if (INDEPENDENT_TYPES.has(transaction.type)) {
+    return { allowed: true, canCascade: false, reason: '' }
+  }
+
+  return denied(localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.'))
+}
+
+export function dependentTransactions(actor, transaction) {
+  if (!transaction || !LIFO_TYPES.has(transaction.type)) return []
+  const list = getTransactions(actor)
+  const index = list.findIndex((entry) => entry.id === transaction.id)
+  if (index < 0) return []
+  return list
+    .slice(index)
+    .filter(
+      (entry) =>
+        !entry.refunded &&
+        entry.type === transaction.type &&
+        String(entry.key) === String(transaction.key)
+    )
 }
 
 export function formatUndoWindow() {

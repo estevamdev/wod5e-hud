@@ -187,7 +187,7 @@ async function loadPackData(pack) {
     const documents = await pack.getDocuments()
     const advantages = new Map()
     const rituals = []
-    const formulas = []
+    const ceremonies = []
     const powers = new Map()
     const equipment = { weapon: [], armor: [], gear: [] }
 
@@ -218,8 +218,8 @@ async function loadPackData(pack) {
         rituals.push(item)
       }
 
-      if (item.type === 'power' && system.discipline === 'alchemy') {
-        formulas.push(item)
+      if (item.type === 'power' && system.discipline === 'ceremonies') {
+        ceremonies.push(item)
       }
 
       if (
@@ -240,7 +240,7 @@ async function loadPackData(pack) {
       }
     }
 
-    return { pack, advantages, rituals, formulas, powers, equipment }
+    return { pack, advantages, rituals, ceremonies, powers, equipment }
   })().catch((error) => {
     packCache.delete(key)
     throw error
@@ -635,17 +635,32 @@ function uniqueItems(items, nameFor = (item) => stripRatingPrefix(item.name)) {
 
 function powerItemOption({ actor, context, item, label, type }) {
   const level = Number(item.system?.level) || 0
-  const cost = level * (type === 'ritual' ? COSTS.ritual : COSTS.formula)
+  const cost = type === 'ritual' ? COSTS.ritual : COSTS.ceremony
   const owned = [...(actor.items ?? [])].some(
     (ownedItem) =>
       ownedItem.type === 'power' &&
       normalizeName(stripRatingPrefix(ownedItem.name)) === normalizeName(label)
   )
-  const reason = reasonFor({ ...context, cost, owned })
+  const requiredDiscipline = type === 'ritual' ? 'sorcery' : 'oblivion'
+  const requiredLevel = level
+  const requiredValue = Number(actor.system?.disciplines?.[requiredDiscipline]?.value) || 0
+  const requiredLabel = localize(
+    type === 'ritual' ? 'WOD5E.VTM.BloodSorcery' : 'WOD5E.VTM.Oblivion',
+    requiredDiscipline
+  )
+  const prerequisiteMet = requiredValue >= requiredLevel
+  const reason =
+    reasonFor({ ...context, cost, owned }) ||
+    (!prerequisiteMet
+      ? `${localize(
+          'WOD5E_HUD.Store.RequiresDisciplineLevel',
+          'Requires discipline level'
+        )} ${requiredLabel} ${requiredLevel}.`
+      : '')
   const itemData = cleanItemData(item)
   itemData.name = label
   const typeLabel = localize(
-    type === 'ritual' ? 'WOD5E_HUD.Store.Ritual' : 'WOD5E_HUD.Store.Formula',
+    type === 'ritual' ? 'WOD5E_HUD.Store.Ritual' : 'WOD5E_HUD.Store.Ceremony',
     type
   )
 
@@ -669,6 +684,7 @@ function powerItemOption({ actor, context, item, label, type }) {
     previewMeta: [
       typeLabel,
       `${localize('WOD5E_HUD.Store.Level', 'Level')} ${level}`,
+      `${localize('WOD5E_HUD.Store.Requires', 'Requires')} ${requiredLabel} ${requiredLevel}`,
       item.system?.source?.book
         ? `${item.system.source.book} ${item.system.source.page ?? ''}`.trim()
         : ''
@@ -681,9 +697,13 @@ function powerItemOption({ actor, context, item, label, type }) {
 
 function groupByLevel(options, type) {
   const groups = new Map()
-  const perLevel = type === 'ritual' ? COSTS.ritual : COSTS.formula
+  const perLevel = type === 'ritual' ? COSTS.ritual : COSTS.ceremony
   const countLabel = localize(
-    type === 'ritual' ? 'WOD5E_HUD.Store.Rituals' : 'WOD5E_HUD.Store.Formulas',
+    type === 'ritual' ? 'WOD5E_HUD.Store.Rituals' : 'WOD5E_HUD.Store.Ceremonies',
+    type
+  )
+  const requiredLabel = localize(
+    type === 'ritual' ? 'WOD5E.VTM.BloodSorcery' : 'WOD5E.VTM.Oblivion',
     type
   )
   for (const option of options) {
@@ -703,7 +723,10 @@ function groupByLevel(options, type) {
       const level = Number(group.id.slice(6))
       return {
         ...group,
-        meta: `${group.options.length} ${countLabel} · ${level * perLevel} XP`,
+        meta: `${group.options.length} ${countLabel} · ${perLevel} XP · ${localize(
+          'WOD5E_HUD.Store.Requires',
+          'Requires'
+        )} ${requiredLabel} ${level}`,
         options: group.options.sort((a, b) => a.label.localeCompare(b.label))
       }
     })
@@ -717,12 +740,12 @@ function ritualsGroups(actor, packData, context) {
   return groupByLevel(options, 'ritual')
 }
 
-function formulasGroups(actor, packData, context) {
+function ceremoniesGroups(actor, packData, context) {
   if (!packData) return []
-  const options = uniqueItems(packData.formulas).map(({ item, label }) =>
-    powerItemOption({ actor, context, item, label, type: 'formula' })
+  const options = uniqueItems(packData.ceremonies).map(({ item, label }) =>
+    powerItemOption({ actor, context, item, label, type: 'ceremony' })
   )
-  return groupByLevel(options, 'formula')
+  return groupByLevel(options, 'ceremony')
 }
 
 function equipmentGroups(actor, packData, context, type) {
@@ -900,7 +923,7 @@ export async function buildCatalog(actor) {
   const features = allFeatures.filter((group) => group.id !== 'flaw')
   const flaws = allFeatures.filter((group) => group.id === 'flaw')
   const rituals = ritualsGroups(actor, packData, context)
-  const formulas = formulasGroups(actor, packData, context)
+  const ceremonies = ceremoniesGroups(actor, packData, context)
   const weapons = equipmentGroups(actor, packData, context, 'weapon')
   const armor = equipmentGroups(actor, packData, context, 'armor')
   const gear = equipmentGroups(actor, packData, context, 'gear')
@@ -918,7 +941,7 @@ export async function buildCatalog(actor) {
     features,
     flaws,
     rituals,
-    formulas,
+    ceremonies,
     weapons,
     armor,
     gear,
@@ -932,7 +955,7 @@ export async function buildCatalog(actor) {
       ...flatOptions(features),
       ...flatOptions(flaws),
       ...flatOptions(rituals),
-      ...flatOptions(formulas),
+      ...flatOptions(ceremonies),
       ...flatOptions(weapons),
       ...flatOptions(armor),
       ...flatOptions(gear)

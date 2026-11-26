@@ -58,8 +58,10 @@ removed.
 
 Vampire discipline powers are bought individually; the purchase raises the
 discipline by one level and uses the next dot cost. At maximum level, extra
-powers use the last dot price. Apply the same rule to other splats if their
-power lists work the same way.
+powers use the last dot price. Rituals require Blood Sorcery at the ritual
+level; ceremonies require Oblivion at the ceremony level; both cost a flat
+3 XP. Apply the same rule to other splats if their power lists work the same
+way.
 
 The vampire costs live in `scripts/store/rules.mjs` (`COSTS`). Add the tables
 from the Werewolf and Hunter books before enabling purchases for those splats:
@@ -72,7 +74,7 @@ Do not reuse the vampire discipline table for other splats.
 ## 5. Purchases
 
 `scripts/store/transactions.mjs` handles `attribute`, `skill`, `specialty`,
-`discipline`, `advantage`, `flaw`, `ritual`, `formula`, `weapon`, `armor`,
+`discipline`, `advantage`, `flaw`, `ritual`, `ceremony`, `weapon`, `armor`,
 `gear` and `bloodPotency`. Weapons, armor and gear use the actor's Resources
 level instead of XP; do not deduct Resources automatically. Legacy `boon` and
 `humanity` transactions remain readable for history. New item types need:

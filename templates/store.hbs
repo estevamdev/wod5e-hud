@@ -323,6 +323,9 @@
                   {{#if refundDate}}
                     <small class="wod-store-transaction-refund-date">{{localize "WOD5E_HUD.Store.RefundedAt"}} {{refundDate}}</small>
                   {{/if}}
+                  {{#if refundReason}}
+                    <small class="wod-store-transaction-refund-reason">{{refundReason}}</small>
+                  {{/if}}
                 </div>
                 <span class="wod-store-transaction-cost">{{costLabel}}</span>
                 <span class="wod-store-transaction-user">{{userName}}</span>
@@ -333,6 +336,27 @@
                     class="wod-store-refund"
                     data-store-action="refund"
                     data-transaction-id="{{id}}"
+                  >
+                    {{localize "WOD5E_HUD.Store.Refund"}}
+                  </button>
+                {{else if canCascade}}
+                  <button
+                    type="button"
+                    class="wod-store-refund wod-store-refund--cascade"
+                    data-store-action="cascade-refund"
+                    data-transaction-id="{{id}}"
+                    data-tooltip="{{localize 'WOD5E_HUD.Store.CascadeHint'}}"
+                    title="{{localize 'WOD5E_HUD.Store.CascadeHint'}}"
+                  >
+                    {{localize "WOD5E_HUD.Store.Cascade"}}
+                  </button>
+                {{else if refundReason}}
+                  <button
+                    type="button"
+                    class="wod-store-refund"
+                    disabled
+                    data-tooltip="{{refundReason}}"
+                    title="{{refundReason}}"
                   >
                     {{localize "WOD5E_HUD.Store.Refund"}}
                   </button>

@@ -2479,3 +2479,58 @@ body.wod-hide-hotbar #hotbar {
 .wod-store-wallet--resources small {
   color: #9fc9aa;
 }
+
+.wod-store-refund--cascade {
+  border-color: rgba(200, 170, 110, 0.5);
+  background: rgba(200, 170, 110, 0.12);
+  color: #e7d3a4;
+}
+
+.wod-store-refund--cascade:hover {
+  border-color: rgba(200, 170, 110, 0.8);
+  background: rgba(200, 170, 110, 0.2);
+  color: #fff;
+}
+
+.wod-store-transaction-refund-reason {
+  color: #fca5a5 !important;
+  line-height: 1.25;
+}
+
+.wod-store-cascade ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  margin: 8px 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.wod-store-cascade li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 8px;
+  border: 1px solid rgba(161, 161, 170, 0.18);
+  border-radius: 6px;
+  font-size: 0.75rem;
+}
+
+.wod-store-cascade li strong {
+  color: #c8aa6e;
+}
+
+.wod-store-refund:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.wod-store-refund:disabled:hover {
+  border-color: rgba(220, 38, 38, 0.35);
+  background: rgba(220, 38, 38, 0.12);
+  box-shadow: none;
+  color: #f4f4f5;
+}

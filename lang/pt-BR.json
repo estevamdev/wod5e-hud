@@ -101,7 +101,6 @@
       "Refunded": "Reembolsada",
       "Active": "Ativa",
       "CannotUndo": "Esta compra não pode ser desfeita.",
-      "TraitChanged": "O traço mudou após a compra. Só o mestre pode desfazer agora.",
       "EmptyTransactions": "Nenhuma transação ainda.",
       "NewSpecialty": "Nova especialidade",
       "Skill": "Perícia",
@@ -109,7 +108,6 @@
       "Level": "Nível",
       "Merit": "Mérito",
       "Ritual": "Ritual",
-      "Formula": "Fórmula",
       "BloodPotency": "Potência de Sangue",
       "Humanity": "Humanidade",
       "Physical": "Físicos",
@@ -149,7 +147,8 @@
         "BloodPotency": "Potência de Sangue",
         "Humanity": "Humanidade",
         "Power": "Poder",
-        "Flaw": "Desvantagem"
+        "Flaw": "Desvantagem",
+        "Ceremony": "Cerimônia"
       },
       "SpecialtyOwned": "Esta especialidade já existe.",
       "OpenStore": "Abrir loja de XP",
@@ -162,14 +161,14 @@
         "Powers": "Disciplinas",
         "Disciplines": "Disciplinas",
         "Rituals": "Rituais",
-        "Formulas": "Alquimia Sangue-Ralo",
         "Items": "Itens",
         "Features": "Vantagens",
         "Weapons": "Armas",
         "Armor": "Blindagens",
         "Gear": "Equipamentos",
         "Transactions": "Transações",
-        "Flaws": "Desvantagens"
+        "Flaws": "Desvantagens",
+        "Ceremonies": "Cerimônias"
       },
       "SearchPlaceholder": "Pesquisar...",
       "FilterAll": "Tudo",
@@ -219,7 +218,20 @@
       "Resources": "Recursos",
       "RequiresResources": "Requer Recursos",
       "Rituals": "Rituais",
-      "Formulas": "Fórmulas"
+      "UndoLaterFirst": "Estorne as compras posteriores deste traço primeiro.",
+      "TraitChangedManual": "O valor atual não corresponde mais a esta compra; corrija o traço manualmente.",
+      "ItemMissing": "O item não está mais no ator.",
+      "Cascade": "Em cascata",
+      "CascadeTitle": "Estorno em cascata",
+      "CascadePrompt": "Isto estornará a compra selecionada e todas as compras posteriores do mesmo traço.",
+      "CascadeTotal": "Total reembolsado",
+      "CascadeConfirm": "Estornar todas",
+      "CascadeSuccess": "Estorno em cascata concluído.",
+      "CascadeHint": "Estornar esta compra e todas as posteriores do mesmo traço.",
+      "OnlyGMCascade": "Apenas o mestre pode fazer estornos em cascata.",
+      "Ceremonies": "Cerimônias",
+      "Ceremony": "Cerimônia",
+      "Requires": "Requer"
     },
     "Cancel": "Cancelar"
   }

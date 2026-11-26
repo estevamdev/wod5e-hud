@@ -101,7 +101,6 @@
       "Refunded": "Refunded",
       "Active": "Active",
       "CannotUndo": "This purchase cannot be undone.",
-      "TraitChanged": "The trait changed after this purchase. Only the GM can undo it now.",
       "EmptyTransactions": "No transactions yet.",
       "NewSpecialty": "New specialty",
       "Skill": "Skill",
@@ -109,7 +108,6 @@
       "Level": "Level",
       "Merit": "Merit",
       "Ritual": "Ritual",
-      "Formula": "Formula",
       "BloodPotency": "Blood Potency",
       "Humanity": "Humanity",
       "Physical": "Physical",
@@ -149,7 +147,8 @@
         "BloodPotency": "Blood Potency",
         "Humanity": "Humanity",
         "Power": "Power",
-        "Flaw": "Flaw"
+        "Flaw": "Flaw",
+        "Ceremony": "Ceremony"
       },
       "SpecialtyOwned": "This specialty already exists.",
       "OpenStore": "Open XP store",
@@ -162,14 +161,14 @@
         "Powers": "Disciplines",
         "Disciplines": "Disciplines",
         "Rituals": "Rituals",
-        "Formulas": "Thin-Blood Alchemy",
         "Items": "Items",
         "Features": "Advantages",
         "Weapons": "Weapons",
         "Armor": "Armor",
         "Gear": "Gear",
         "Transactions": "Transactions",
-        "Flaws": "Flaws"
+        "Flaws": "Flaws",
+        "Ceremonies": "Ceremonies"
       },
       "SearchPlaceholder": "Search...",
       "FilterAll": "All",
@@ -219,7 +218,20 @@
       "Resources": "Resources",
       "RequiresResources": "Requires Resources",
       "Rituals": "Rituals",
-      "Formulas": "Formulas"
+      "UndoLaterFirst": "Undo the later purchases of this trait first.",
+      "TraitChangedManual": "The current value no longer matches this purchase; correct the trait manually.",
+      "ItemMissing": "The item is no longer on the actor.",
+      "Cascade": "Cascade",
+      "CascadeTitle": "Cascade refund",
+      "CascadePrompt": "This will refund the selected purchase and every later purchase of the same trait.",
+      "CascadeTotal": "Total refunded",
+      "CascadeConfirm": "Refund all",
+      "CascadeSuccess": "Cascade refund completed.",
+      "CascadeHint": "Refund this purchase and all later purchases of the same trait.",
+      "OnlyGMCascade": "Only the GM can cascade refunds.",
+      "Ceremonies": "Ceremonies",
+      "Ceremony": "Ceremony",
+      "Requires": "Requires"
     },
     "Cancel": "Cancel"
   }

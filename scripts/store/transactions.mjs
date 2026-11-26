@@ -2,8 +2,9 @@ import { localize } from '../core/utils.mjs'
 import {
   COSTS,
   canEditActor,
-  canUndoTransaction,
+  dependentTransactions,
   getTransactions,
+  refundInfo,
   remainingXP
 } from './rules.mjs'
 
@@ -104,6 +105,13 @@ export async function purchase(actor, option, { power = null } = {}) {
     free: cost === 0,
     payment: option.payment ?? 'xp',
     resourceLevel: option.resourceLevel ?? null,
+    delta: ['attribute', 'skill', 'discipline', 'bloodPotency', 'humanity'].includes(
+      option.type
+    )
+      ? Number(option.next) - Number(option.current)
+      : ['advantage', 'flaw'].includes(option.type)
+        ? Number(option.toPoints) - Number(option.fromPoints)
+        : null,
     from: option.current ?? null,
     to: option.next ?? null,
     itemId: null,
@@ -169,7 +177,7 @@ export async function purchase(actor, option, { power = null } = {}) {
     }
   }
 
-  if (['ritual', 'formula', 'weapon', 'armor', 'gear'].includes(option.type)) {
+  if (['ritual', 'ceremony', 'weapon', 'armor', 'gear'].includes(option.type)) {
     createdItem = await createItem(actor, option.itemData)
     transaction.itemId = createdItem.id
   }
@@ -325,9 +333,12 @@ function refundExperience(actor, transaction) {
   return experiences
 }
 
-export async function refund(actor, transaction, { force = false } = {}) {
-  if (!canUndoTransaction(actor, transaction)) {
-    throw new Error(localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.'))
+export async function refund(actor, transaction) {
+  const info = refundInfo(actor, transaction)
+  if (!info.allowed) {
+    throw new Error(
+      info.reason || localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.')
+    )
   }
 
   const updates = {
@@ -345,15 +356,6 @@ export async function refund(actor, transaction, { force = false } = {}) {
       humanity: 'system.humanity.value'
     }[transaction.type]
 
-    const current = Number(getPath(actor, path)) || 0
-    if (current !== Number(transaction.to) && !force) {
-      throw new Error(
-        localize(
-          'WOD5E_HUD.Store.TraitChanged',
-          'The trait changed after this purchase. Only the GM can undo it now.'
-        )
-      )
-    }
     updates[path] = transaction.from
 
     if (transaction.type === 'discipline' && transaction.powerItemId) {
@@ -368,8 +370,6 @@ export async function refund(actor, transaction, { force = false } = {}) {
       .toLowerCase()
     const bonuses = (skill.bonuses ?? []).filter((bonus) => {
       if (bonus.id === transaction.bonusId) return false
-      // The system specialty editor replaces the bonus object and drops unknown
-      // fields, so fall back to a name match when the id is gone.
       return (
         String(bonus.source ?? '')
           .trim()
@@ -381,17 +381,25 @@ export async function refund(actor, transaction, { force = false } = {}) {
 
   if (transaction.type === 'advantage' || transaction.type === 'flaw') {
     const item = actor.items.get(transaction.itemId)
+    const delta =
+      Number(transaction.delta) ||
+      (Number(transaction.toPoints) || 0) - (Number(transaction.fromPoints) || 0) ||
+      1
+    const points = Number(item?.system?.points) || 0
+    const nextPoints = Math.max(0, points - delta)
     if (item) {
-      if (Number(transaction.fromPoints) <= 0) {
-        await actor.deleteEmbeddedDocuments('Item', [transaction.itemId])
+      if (nextPoints <= 0) {
+        await actor.deleteEmbeddedDocuments('Item', [item.id])
       } else {
-        await item.update({ 'system.points': transaction.fromPoints })
+        await item.update({ 'system.points': nextPoints })
       }
     }
   }
 
   if (
-    ['ritual', 'formula', 'boon', 'weapon', 'armor', 'gear', 'power'].includes(transaction.type)
+    ['ritual', 'ceremony', 'formula', 'weapon', 'armor', 'gear', 'power'].includes(
+      transaction.type
+    )
   ) {
     const itemId = transaction.powerItemId ?? transaction.itemId
     const item = actor.items.get(itemId)
@@ -411,6 +419,32 @@ export async function refund(actor, transaction, { force = false } = {}) {
   Object.assign(updates, actorFlags(actor, transactions))
 
   await actor.update(updates)
+}
+
+export async function cascadeRefund(actor, transaction) {
+  if (!globalThis.game?.user?.isGM) {
+    throw new Error(
+      localize('WOD5E_HUD.Store.OnlyGMCascade', 'Only the GM can cascade refunds.')
+    )
+  }
+  const info = refundInfo(actor, transaction)
+  if (!info.canCascade) {
+    throw new Error(
+      info.reason || localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.')
+    )
+  }
+
+  const transactions = dependentTransactions(actor, transaction)
+  if (transactions.length === 0) {
+    throw new Error(localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.'))
+  }
+
+  let total = 0
+  for (const entry of [...transactions].reverse()) {
+    await refund(actor, entry)
+    total += Number(entry.cost) || 0
+  }
+  return { count: transactions.length, total }
 }
 
 export async function clearTransactions(actor, mode = 'refunded') {
