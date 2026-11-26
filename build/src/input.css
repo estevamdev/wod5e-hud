@@ -1250,36 +1250,6 @@ body.wod-hide-hotbar #hotbar {
   letter-spacing: 0.04em;
 }
 
-.wod-store-title p {
-  margin: 2px 0 0;
-  color: #a1a1aa;
-  font-size: 0.7rem;
-}
-
-.wod-store-xp {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  margin-left: auto;
-  padding: 6px 12px;
-  border: 1px solid rgba(200, 170, 110, 0.4);
-  border-radius: 10px;
-  background: rgba(9, 9, 11, 0.65);
-}
-
-.wod-store-xp span {
-  color: #c8aa6e;
-  font-family: 'Cinzel', Georgia, serif;
-  font-size: 1.5rem;
-  line-height: 1;
-}
-
-.wod-store-xp small {
-  color: #a1a1aa;
-  font-size: 0.55rem;
-  letter-spacing: 0.14em;
-}
-
 .wod-store-disabled {
   margin: 10px 18px 0;
   padding: 9px 12px;
@@ -1290,162 +1260,10 @@ body.wod-hide-hotbar #hotbar {
   font-size: 0.72rem;
 }
 
-.wod-store-header,
-.wod-store-tabs {
+.wod-store-header {
   flex: 0 0 auto;
 }
 
-.wod-store-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 8px 12px 0;
-  overflow-x: auto;
-  border-bottom: 1px solid rgba(39, 39, 42, 0.8);
-}
-
-.wod-store-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-  padding: 8px 11px;
-  border: 1px solid transparent;
-  background: transparent;
-  border-bottom: 0;
-  border-radius: 8px 8px 0 0;
-  color: #a1a1aa;
-  font-size: 0.62rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  transition:
-    color 150ms ease,
-    background 150ms ease,
-    border-color 150ms ease;
-}
-
-.wod-store-tab:hover {
-  color: #fff;
-  background: rgba(220, 38, 38, 0.08);
-}
-
-.wod-store-tab.is-active {
-  border-color: rgba(220, 38, 38, 0.45);
-  background: rgba(220, 38, 38, 0.14);
-  color: #fff;
-}
-
-.wod-store-panel {
-  display: none;
-  flex: 1;
-  padding: 14px 18px 20px;
-  overflow-y: auto;
-}
-
-.wod-store-panel.is-active {
-  display: block;
-}
-
-.wod-store-group {
-  margin-bottom: 16px;
-}
-
-.wod-store-group h3 {
-  margin: 0 0 8px;
-  color: #a1a1aa;
-  font-size: 0.6rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.wod-store-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
-}
-
-.wod-store-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid rgba(161, 161, 170, 0.18);
-  border-radius: 10px;
-  background: linear-gradient(180deg, rgba(24, 24, 31, 0.9), rgba(9, 9, 11, 0.92));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
-  transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease,
-    transform 150ms ease;
-}
-
-.wod-store-card:hover {
-  border-color: rgba(220, 38, 38, 0.4);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
-  transform: translateY(-1px);
-}
-
-.wod-store-card.is-locked {
-  opacity: 0.55;
-}
-
-.wod-store-card-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.wod-store-card-head img {
-  width: 30px;
-  height: 30px;
-  border: 1px solid rgba(200, 170, 110, 0.3);
-  border-radius: 6px;
-  object-fit: cover;
-}
-
-.wod-store-card-head > i {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid rgba(200, 170, 110, 0.3);
-  border-radius: 6px;
-  color: #c8aa6e;
-}
-
-.wod-store-card-title h4 {
-  margin: 0;
-  color: #f4f4f5;
-  font-size: 0.75rem;
-  line-height: 1.2;
-}
-
-.wod-store-card-title small {
-  color: #a1a1aa;
-  font-size: 0.58rem;
-}
-
-.wod-store-card-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  color: #a1a1aa;
-  font-size: 0.6rem;
-}
-
-.wod-store-cost {
-  color: #c8aa6e;
-  font-weight: 600;
-}
-
-.wod-store-reason {
-  margin: 0;
-  color: #fca5a5;
-  font-size: 0.58rem;
-}
-
-.wod-store-buy,
-.wod-store-specialty,
 .wod-store-refund {
   display: inline-flex;
   align-items: center;
@@ -1464,19 +1282,11 @@ body.wod-hide-hotbar #hotbar {
     box-shadow 150ms ease;
 }
 
-.wod-store-buy:hover,
-.wod-store-specialty:hover,
 .wod-store-refund:hover {
   border-color: rgba(220, 38, 38, 0.7);
   background: rgba(220, 38, 38, 0.22);
   box-shadow: 0 0 12px rgba(220, 38, 38, 0.2);
   color: #fff;
-}
-
-.wod-store-buy:disabled,
-.wod-store-specialty:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .wod-store-toolbar {
@@ -1485,18 +1295,6 @@ body.wod-hide-hotbar #hotbar {
   gap: 8px;
   margin-bottom: 12px;
   color: #a1a1aa;
-  font-size: 0.65rem;
-}
-
-.wod-store-toolbar select,
-.wod-store-window select,
-.wod-store-window input,
-.wod-store-setting select {
-  padding: 5px 7px;
-  border: 1px solid rgba(161, 161, 170, 0.25);
-  border-radius: 6px;
-  background: rgba(9, 9, 11, 0.8);
-  color: #f4f4f5;
   font-size: 0.65rem;
 }
 
@@ -1552,98 +1350,17 @@ body.wod-hide-hotbar #hotbar {
   font-weight: 600;
 }
 
-.wod-store-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  max-width: 720px;
-}
-
-.wod-store-setting {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 10px 12px;
-  border: 1px solid rgba(161, 161, 170, 0.18);
-  border-radius: 8px;
-  background: rgba(9, 9, 11, 0.55);
-}
-
-.wod-store-setting span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.wod-store-setting strong {
-  color: #f4f4f5;
-  font-size: 0.72rem;
-}
-
-.wod-store-setting small {
-  color: #a1a1aa;
-  font-size: 0.6rem;
-}
-
-.wod-store-toggle {
-  display: inline-flex;
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid rgba(161, 161, 170, 0.25);
-  border-radius: 9999px;
-  background: rgba(9, 9, 11, 0.6);
-}
-
-.wod-store-toggle button {
-  border: 0;
-  background: transparent;
-  padding: 4px 9px;
-  border-radius: 9999px;
-  color: #a1a1aa;
-  font-size: 0.58rem;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.wod-store-toggle button.is-active {
-  background: rgba(220, 38, 38, 0.2);
-  box-shadow: 0 0 10px rgba(220, 38, 38, 0.2);
-  color: #fff;
-}
-
-.wod-store-window {
-  display: flex;
-  gap: 6px;
-}
-
-.wod-store-window input {
-  width: 70px;
-}
-
 .wod-store-confirm p {
   margin: 4px 0;
 }
 
 @media (max-width: 980px) {
-  .wod-store-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 640px) {
-  .wod-store-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .wod-store-transaction {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-auto-rows: auto;
-  }
-
-  .wod-store-setting {
-    align-items: flex-start;
-    flex-direction: column;
   }
 }
 
@@ -1919,10 +1636,7 @@ body.wod-hide-hotbar #hotbar {
 }
 
 .wod-store-row.is-locked .wod-store-row-name,
-.wod-store-row.is-locked .wod-store-dots,
-.wod-store-row.is-locked .wod-store-progress,
-.wod-store-row.is-locked .wod-store-level,
-.wod-store-row.is-locked .wod-store-cost {
+.wod-store-row.is-locked .wod-store-dots {
   opacity: 0.55;
 }
 
@@ -1972,22 +1686,6 @@ body.wod-hide-hotbar #hotbar {
 .wod-store-dots i.is-full {
   border-color: #c8aa6e;
   background: #c8aa6e;
-}
-
-.wod-store-level,
-.wod-store-progress {
-  color: #a1a1aa;
-  font-size: 0.62rem;
-  white-space: nowrap;
-}
-
-.wod-store-cost {
-  min-width: 44px;
-  color: #c8aa6e;
-  font-size: 0.62rem;
-  font-weight: 600;
-  text-align: right;
-  white-space: nowrap;
 }
 
 .wod-store-icon-btn {
@@ -2166,34 +1864,6 @@ body.wod-hide-hotbar #hotbar {
   margin: 0 0 8px;
 }
 
-.wod-store-preview-power {
-  margin-bottom: 4px;
-  padding: 4px 7px;
-  border: 1px solid rgba(161, 161, 170, 0.18);
-  border-radius: 6px;
-}
-
-.wod-store-preview-power summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-
-.wod-store-preview-power summary span {
-  color: #c8aa6e;
-  font-size: 0.62rem;
-  text-transform: uppercase;
-}
-
-.wod-store-preview-power > div {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(161, 161, 170, 0.16);
-  font-size: 0.72rem;
-}
-
 .wod-settings-subhead {
   display: flex;
   flex-direction: column;
@@ -2294,18 +1964,6 @@ body.wod-hide-hotbar #hotbar {
 
 .wod-store-header h2 {
   font-size: 1.3rem;
-}
-
-.wod-store-title p {
-  font-size: 0.78rem;
-}
-
-.wod-store-xp span {
-  font-size: 1.65rem;
-}
-
-.wod-store-xp small {
-  font-size: 0.62rem;
 }
 
 .wod-store-nav-item {

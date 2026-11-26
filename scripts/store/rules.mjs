@@ -42,7 +42,7 @@ const CLAN_DISCIPLINES = {
   ventrue: ['dominate', 'fortitude', 'presence']
 }
 
-export function normalize(value) {
+function normalize(value) {
   return String(value ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -50,7 +50,7 @@ export function normalize(value) {
     .replace(/[^a-z0-9]+/g, '')
 }
 
-export function actorClanItem(actor) {
+function actorClanItem(actor) {
   return actor?.items?.find?.((item) => item.type === 'clan') ?? null
 }
 
@@ -61,7 +61,7 @@ export function actorIsThinBlood(actor) {
   )
 }
 
-export function actorIsCaitiff(actor) {
+function actorIsCaitiff(actor) {
   const name = normalize(actorClanItem(actor)?.name)
   return name.includes('caitiff') || name.includes('caitife') || actorIsThinBlood(actor)
 }
@@ -118,14 +118,14 @@ export function bloodPotencyMax(actor) {
   return 10
 }
 
-export function undoWindowMs() {
+function undoWindowMs() {
   const value = Math.max(0, Number(getSetting('undoWindowValue', 24)) || 0)
   const unit = getSetting('undoWindowUnit', 'hours')
   const multiplier = WINDOW_UNITS[unit] ?? WINDOW_UNITS.hours
   return value * multiplier
 }
 
-export function isWithinUndoWindow(transaction) {
+function isWithinUndoWindow(transaction) {
   if (!transaction?.timestamp) return false
   return Date.now() - Number(transaction.timestamp) <= undoWindowMs()
 }
@@ -135,7 +135,7 @@ export function getTransactions(actor) {
   return Array.isArray(list) ? list : []
 }
 
-export function latestActiveTransaction(actor, type, key) {
+function latestActiveTransaction(actor, type, key) {
   return (
     getTransactions(actor)
       .filter(
@@ -179,7 +179,7 @@ export function formatUndoWindow() {
   return `${value} ${labels[unit] ?? labels.hours}`
 }
 
-export function clanDisciplineKeys(actor) {
+function clanDisciplineKeys(actor) {
   const clan = actorClanItem(actor)
   if (!clan) return []
 

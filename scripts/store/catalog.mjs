@@ -406,12 +406,11 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
       path: `system.disciplines.${key}.value`,
       category: null
     })
-    option.clan = clanKeys.includes(key)
-    option.costPerLevel = perLevel
-    option.subtitle = option.clan
+    const isClan = clanKeys.includes(key)
+    option.subtitle = isClan
       ? localize('WOD5E_HUD.Store.ClanDiscipline', 'Clan')
       : localize('WOD5E_HUD.Store.OtherDisciplines', 'Other')
-    option.filterType = option.clan ? 'clan' : 'other'
+    option.filterType = isClan ? 'clan' : 'other'
     option.searchText = normalizeName(option.label)
     option.preview = false
 
@@ -458,11 +457,8 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
         type: 'disciplinePower',
         key,
         disciplineKey: key,
-        disciplineLabel: option.label,
         disciplineOptionId: option.id,
-        disciplineCurrent: current,
         disciplineNext: next,
-        disciplineMax: MAX_TRAIT,
         raisesDiscipline: !maxed,
         label: power.name,
         level: power.level,
@@ -472,13 +468,11 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
         free: false,
         dots: null,
         maxed: false,
-        owned,
         filterType: option.filterType,
         filterCategory: null,
         searchText: normalizeName(`${option.label} ${power.name} ${power.level}`),
         rowMeta: `${levelLabel} · ${suffix}`,
         preview: true,
-        previewKind: 'item',
         previewCost: maxed
           ? `${lastCost} XP`
           : canRaisePower
@@ -502,7 +496,6 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
     })
 
     option.powers = powers
-    option.buyable = powers.some((power) => power.available)
     options.push(option)
   }
 
@@ -604,7 +597,6 @@ function featureGroups(actor, packData, context) {
         ? `${subtitle} · ${localize('WOD5E_HUD.Store.MaxShort', 'Max.')}`
         : subtitle,
       preview: true,
-      previewKind: 'item',
       previewDescription: first?.description ?? referenceDoc.system?.description ?? '',
       source: referenceDoc.system?.source?.book
         ? `${referenceDoc.system.source.book} ${referenceDoc.system.source.page ?? ''}`.trim()
@@ -641,9 +633,9 @@ function uniqueItems(items, nameFor = (item) => stripRatingPrefix(item.name)) {
   return unique
 }
 
-function powerItemOption({ actor, context, item, label, type, free = false }) {
+function powerItemOption({ actor, context, item, label, type }) {
   const level = Number(item.system?.level) || 0
-  const cost = free ? 0 : level * (type === 'ritual' ? COSTS.ritual : COSTS.formula)
+  const cost = level * (type === 'ritual' ? COSTS.ritual : COSTS.formula)
   const owned = [...(actor.items ?? [])].some(
     (ownedItem) =>
       ownedItem.type === 'power' &&
@@ -666,14 +658,13 @@ function powerItemOption({ actor, context, item, label, type, free = false }) {
     img: item.img,
     level,
     cost,
-    free,
+    free: false,
     maxed: false,
     filterType: `level:${level}`,
     filterCategory: null,
     searchText: normalizeName(`${label} ${typeLabel}`),
     rowMeta: `${typeLabel} · ${cost} XP`,
     preview: true,
-    previewKind: 'item',
     previewDescription: item.system?.description ?? '',
     previewMeta: [
       typeLabel,
@@ -814,7 +805,6 @@ function equipmentGroups(actor, packData, context, type) {
         `${label} ${category} ${folder} ${weaponTypeLabel} ${armorValue}`
       ),
       preview: true,
-      previewKind: 'item',
       previewCost: resourceLabel,
       previewDescription: item.system?.description ?? '',
       previewMeta: meta,
@@ -948,10 +938,6 @@ export async function buildCatalog(actor) {
       ...flatOptions(gear)
     ]
   }
-}
-
-export function powersFor(catalog, discipline, level) {
-  return catalog?.powers?.get(`${discipline}:${level}`) ?? []
 }
 
 export function invalidateCatalogCache() {

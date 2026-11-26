@@ -22,7 +22,6 @@ const TYPE_KEYS = {
   skill: 'WOD5E_HUD.Store.Type.Skill',
   specialty: 'WOD5E_HUD.Store.Type.Specialty',
   discipline: 'WOD5E_HUD.Store.Type.Discipline',
-  disciplinePower: 'WOD5E_HUD.Store.Type.Power',
   power: 'WOD5E_HUD.Store.Type.Power',
   advantage: 'WOD5E_HUD.Store.Type.Advantage',
   flaw: 'WOD5E_HUD.Store.Type.Flaw',
@@ -891,7 +890,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       window: {
         title: localize('WOD5E_HUD.Store.ClearHistoryTitle', 'Clear transaction history')
       },
-      classes: ['wod5e', 'wod-store-clear-dialog'],
+      classes: ['wod5e'],
       content: `
         <div class="wod-store-clear">
           <p>${localize(
