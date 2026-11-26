@@ -231,7 +231,8 @@
       "OnlyGMCascade": "Apenas o mestre pode fazer estornos em cascata.",
       "Ceremonies": "Cerimônias",
       "Ceremony": "Cerimônia",
-      "Requires": "Requer"
+      "Requires": "Requer",
+      "AddSpecialty": "Adicionar especialidade"
     },
     "Cancel": "Cancelar"
   }

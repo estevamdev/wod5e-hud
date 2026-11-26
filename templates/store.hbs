@@ -49,6 +49,20 @@
         {{#each dots}}<i class="{{#if this}}is-full{{/if}}"></i>{{/each}}
       </span>
     {{/if}}
+    {{#if specialty}}
+      <button
+        type="button"
+        class="wod-store-icon-btn wod-store-specialty-btn"
+        data-store-action="specialty"
+        data-skill-id="{{key}}"
+        data-tooltip="{{specialtyTooltip}}"
+        title="{{specialtyTooltip}}"
+        aria-label="{{specialtyTooltip}}"
+        {{#unless specialtyAvailable}}disabled{{/unless}}
+      >
+        <i class="fa-solid fa-plus"></i>
+      </button>
+    {{/if}}
     {{#if preview}}
       <button
         type="button"
@@ -216,18 +230,7 @@
           </section>
 
           <section class="wod-store-block" data-store-block>
-            <div class="wod-store-block-head">
-              <h3>{{localize "WOD5E_HUD.Store.Nav.Skills"}}</h3>
-              <button
-                type="button"
-                class="wod-store-add-specialty"
-                data-store-action="specialty"
-                {{#unless canBuySpecialty}}disabled{{/unless}}
-              >
-                <i class="fa-solid fa-plus"></i>
-                {{localize "WOD5E_HUD.Store.NewSpecialty"}} · {{specialtyCost}} XP
-              </button>
-            </div>
+            <h3>{{localize "WOD5E_HUD.Store.Nav.Skills"}}</h3>
             <div class="wod-store-columns">
               {{#each traits.skills}}
                 <section class="wod-store-column" data-store-section>

@@ -231,7 +231,8 @@
       "OnlyGMCascade": "Only the GM can cascade refunds.",
       "Ceremonies": "Ceremonies",
       "Ceremony": "Ceremony",
-      "Requires": "Requires"
+      "Requires": "Requires",
+      "AddSpecialty": "Add specialty"
     },
     "Cancel": "Cancel"
   }

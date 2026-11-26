@@ -1576,18 +1576,6 @@ body.wod-hide-hotbar #hotbar {
   text-transform: uppercase;
 }
 
-.wod-store-block-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-
-.wod-store-block-head h3 {
-  margin: 0;
-}
-
 .wod-store-columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1721,33 +1709,6 @@ body.wod-hide-hotbar #hotbar {
   border-color: transparent;
   background: transparent;
   color: #a1a1aa;
-}
-
-.wod-store-add-specialty {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 8px;
-  border: 1px solid rgba(220, 38, 38, 0.35);
-  border-radius: 6px;
-  background: rgba(220, 38, 38, 0.12);
-  color: #f4f4f5;
-  font-family: inherit;
-  font-size: 0.62rem;
-  cursor: pointer;
-  transition:
-    background 150ms ease,
-    border-color 150ms ease;
-}
-
-.wod-store-add-specialty:hover {
-  border-color: rgba(220, 38, 38, 0.65);
-  background: rgba(220, 38, 38, 0.22);
-}
-
-.wod-store-add-specialty:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .wod-store-refresh {
@@ -2008,10 +1969,6 @@ body.wod-hide-hotbar #hotbar {
   width: 28px;
   height: 28px;
   font-size: 0.8rem;
-}
-
-.wod-store-add-specialty {
-  font-size: 0.7rem;
 }
 
 .wod-store-hint {
@@ -2824,4 +2781,47 @@ body.wod-hide-hotbar #hotbar {
   :is(.wod-store-dialog, .wod-store-preview-dialog) {
     animation: none;
   }
+}
+
+.wod-store-specialty-btn {
+  border-color: transparent;
+  background: transparent;
+  color: #a1a1aa;
+  opacity: 0.45;
+}
+
+.wod-store-specialty-btn:hover {
+  border-color: rgba(200, 170, 110, 0.45);
+  background: rgba(200, 170, 110, 0.12);
+  color: #e7d3a4;
+  opacity: 1;
+}
+
+.wod-store-specialty-btn:disabled {
+  opacity: 0.25;
+}
+
+.wod-store-specialty-btn:disabled:hover {
+  border-color: transparent;
+  background: transparent;
+  color: #a1a1aa;
+}
+
+.wod-store-skill-name {
+  padding: 5px 8px;
+  border: 1px solid rgba(200, 170, 110, 0.25);
+  border-radius: 6px;
+  background: rgba(9, 9, 11, 0.8);
+  color: #e7d3a4;
+  font-size: 0.78rem;
+}
+
+.wod-store-dialog-cost {
+  margin: 8px 0 0 !important;
+  color: #c8aa6e !important;
+  font-size: 0.75rem;
+}
+
+.wod-store-dialog-cost strong {
+  color: #e7d3a4;
 }

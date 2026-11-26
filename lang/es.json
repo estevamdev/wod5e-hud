@@ -231,7 +231,8 @@
       "OnlyGMCascade": "Solo el Director de Juego puede hacer reembolsos en cascada.",
       "Ceremonies": "Ceremonias",
       "Ceremony": "Ceremonia",
-      "Requires": "Requiere"
+      "Requires": "Requiere",
+      "AddSpecialty": "Añadir especialidad"
     },
     "Cancel": "Cancelar"
   }

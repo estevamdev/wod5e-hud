@@ -376,6 +376,20 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       }
     }
 
+    const canBuySpecialty = Boolean(
+      catalog.owner && storeEnabled && catalog.xp >= COSTS.specialty
+    )
+    for (const group of catalog.traits.skills) {
+      for (const option of group.options) {
+        option.specialty = true
+        option.specialtyAvailable = canBuySpecialty
+        option.specialtyTooltip = `${localize(
+          'WOD5E_HUD.Store.AddSpecialty',
+          'Add specialty'
+        )} · ${COSTS.specialty} XP`
+      }
+    }
+
     if (!navTabs(this.activeNav).some((tab) => tab.id === this.activeSub)) {
       this.activeSub = navTabs(this.activeNav)[0]?.id ?? null
     }
@@ -511,8 +525,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       currentGroups: panel.kind === 'rows' || panel.kind === 'cardGroups' ? panel.groups : [],
       transactions,
       undoWindow: formatUndoWindow(),
-      canBuySpecialty: Boolean(catalog.owner && storeEnabled && catalog.xp >= COSTS.specialty),
-      specialtyCost: COSTS.specialty,
       hasPack: Boolean(catalog.pack),
       showPackNotice: !catalog.pack && ['powers', 'items'].includes(this.activeNav)
     }
@@ -556,7 +568,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         if (button.disabled) return
         const action = button.dataset.storeAction
         if (action === 'buy') await this.#buy(button.dataset.optionId)
-        if (action === 'specialty') await this.#buySpecialty()
+        if (action === 'specialty') await this.#buySpecialty(button.dataset.skillId)
         if (action === 'preview') await this.#preview(button.dataset.optionId)
         if (action === 'refund') await this.#refund(button.dataset.transactionId)
         if (action === 'cascade-refund') {
@@ -1066,28 +1078,29 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  async #buySpecialty() {
-    if (this._busy) return
+  async #buySpecialty(skillKey) {
+    if (!skillKey || this._busy) return
     const DialogV2 = foundry.applications?.api?.DialogV2
     if (!DialogV2?.input) return
 
     const skills = globalThis.WOD5E?.Skills?.getList?.({}) ?? {}
-    const options = Object.entries(skills)
-      .map(([key, definition]) => {
-        const label = definition.displayName ?? localize(definition.label, key)
-        return `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`
-      })
-      .join('')
+    const definition = skills[skillKey]
+    if (!definition) return
+    const skillLabel = definition.displayName ?? localize(definition.label, skillKey)
 
     const content = `
       <div class="form-group">
         <label>${localize('WOD5E_HUD.Store.Skill', 'Skill')}</label>
-        <select name="skill" id="skill">${options}</select>
+        <div class="wod-store-skill-name">${escapeHtml(skillLabel)}</div>
       </div>
       <div class="form-group">
         <label>${localize('WOD5E_HUD.Store.SpecialtyName', 'Specialty name')}</label>
-        <input name="name" id="name" type="text" />
-      </div>`
+        <input name="name" id="name" type="text" autofocus />
+      </div>
+      <p class="wod-store-dialog-cost">${localize(
+        'WOD5E_HUD.Store.Cost',
+        'Cost'
+      )}: <strong>${COSTS.specialty} XP</strong></p>`
 
     const result = await DialogV2.input({
       classes: STORE_DIALOG_CLASSES,
@@ -1103,11 +1116,11 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       ]
     })
 
-    if (result === 'cancel' || !result?.skill || !result?.name?.trim()) return
+    if (result === 'cancel' || !result?.name?.trim()) return
 
     this._busy = true
     try {
-      await purchaseSpecialty(this.actor, result.skill, result.name.trim())
+      await purchaseSpecialty(this.actor, skillKey, result.name.trim())
       ui.notifications?.info?.(
         localize('WOD5E_HUD.Store.PurchaseSuccess', 'Purchase completed.')
       )
