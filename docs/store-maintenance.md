@@ -28,14 +28,17 @@ Files:
 ## External sheet changes
 
 The store ledger uses the transaction history, not only the current sheet
-value. If the GM changes an attribute, skill, discipline or feature outside the
-store, the next refund records an **External change** transaction with cost `0`.
-The refund removes only the purchased delta and preserves the external change.
+value. If an attribute, skill, discipline or feature changes outside the store,
+`updateActor` reconciles the ledger immediately and writes an **External
+change** transaction with cost `0`. If the sheet returns to the value expected
+by the history, the external entry is removed. The refund removes only the
+purchased delta and preserves any external change.
 
-- `scripts/store/rules.mjs` builds the trait/feature ledger and marks the
-  external delta.
-- `scripts/store/transactions.mjs` writes the zero-cost adjustment and refunds
-  the purchased delta.
+- `scripts/store/external-watch.mjs` listens to non-store actor updates.
+- `scripts/store/rules.mjs` builds the trait/feature ledger, records the external
+  delta and removes reverted entries.
+- `scripts/store/transactions.mjs` reconciles before and after refunds and
+  refunds only the purchased delta.
 - External entries are excluded from cascade refunds and cannot be refunded.
 
 ## Filters and feature rows
@@ -44,6 +47,21 @@ Discipline filters evaluate the card first only for the clan facet. All other
 facets apply to each power row, so **Available** and **Owned** do not hide every
 discipline card.
 
-Advantages and flaws are rendered as discipline-like cards. Each catalog level
-is its own row with static dots, so there is no level selector. The filter set
-includes type, category/source, level, availability and ownership.
+Advantages and flaws are grouped by level and rendered as discipline-like
+cards. Each level card lists every feature at that level in a single row with
+static dots, so there is no level selector. The filter set includes type,
+category/source, level, availability and ownership.
+
+## Sheet lock
+
+`lockPlayerSheet` blocks every actor update that is not in the narrative
+whitelist in `scripts/store/sheet-lock.mjs`. The whitelist covers concept,
+chronicle, ambition, desire, tenets, touchstones, equipment notes, age and
+biographical dates, biography history, appearance, public notes and private
+notes. Display-only `system.settings` fields stay editable.
+
+The visual lock disables native fields, prose mirrors, dot counters, item
+editing and image editing. The `preUpdateActor` and `preUpdateActorDelta`
+hooks enforce the same rule, so changing a field through the console or another
+form is still rejected. System rolls and store purchases use their own bypass
+options.

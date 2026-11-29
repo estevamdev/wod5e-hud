@@ -146,14 +146,17 @@ export function getTransactions(actor) {
   return Array.isArray(list) ? list : []
 }
 
-function activeTransactions(actor, type, key) {
+function historyTransactions(actor, type, key) {
   return getTransactions(actor).filter(
     (transaction) =>
-      !transaction.refunded &&
       !transaction.external &&
       transaction.type === type &&
       String(transaction.key) === String(key)
   )
+}
+
+function activeTransactions(actor, type, key) {
+  return historyTransactions(actor, type, key).filter((transaction) => !transaction.refunded)
 }
 
 const LIFO_TYPES = new Set(['attribute', 'skill', 'discipline', 'bloodPotency', 'humanity'])
@@ -213,61 +216,66 @@ function featureDelta(transaction) {
 }
 
 function traitLedger(actor, transaction) {
-  const list = activeTransactions(actor, transaction.type, transaction.key)
-  const first = list[0]
+  const history = historyTransactions(actor, transaction.type, transaction.key)
+  const list = history.filter((entry) => !entry.refunded)
+  const first = history[0]
   const base = Number(first?.from) || 0
   const purchases = list.reduce((sum, entry) => sum + transactionDelta(entry), 0)
-  const start = Number(first?.timestamp) || 0
-  const externalEntries = getTransactions(actor).filter(
-    (entry) =>
-      !entry.refunded &&
-      entry.external &&
-      entry.type === transaction.type &&
-      String(entry.key) === String(transaction.key) &&
-      Number(entry.timestamp) >= start
-  )
-  const external = externalEntries.reduce((sum, entry) => sum + transactionDelta(entry), 0)
+  const externalEntry =
+    getTransactions(actor)
+      .filter(
+        (entry) =>
+          !entry.refunded &&
+          entry.external &&
+          entry.type === transaction.type &&
+          String(entry.key) === String(transaction.key)
+      )
+      .at(-1) ?? null
   const current = Number(traitValue(actor, transaction)) || 0
-  const expected = base + purchases + external
+  const expected = base + purchases
 
   return {
     current,
     expected,
     externalDelta: current - expected,
+    externalEntry,
     latest: list.at(-1) ?? null
   }
 }
 
 function featureLedger(actor, transaction) {
-  const list = activeTransactions(actor, transaction.type, transaction.key)
-  const first = list[0]
+  const history = historyTransactions(actor, transaction.type, transaction.key)
+  const list = history.filter((entry) => !entry.refunded)
+  const first = history[0]
   const base = Number(first?.fromPoints) || 0
   const purchases = list.reduce((sum, entry) => sum + featureDelta(entry), 0)
-  const start = Number(first?.timestamp) || 0
-  const externalEntries = getTransactions(actor).filter(
-    (entry) =>
-      !entry.refunded &&
-      entry.external &&
-      entry.type === transaction.type &&
-      String(entry.key) === String(transaction.key) &&
-      Number(entry.timestamp) >= start
-  )
-  const external = externalEntries.reduce((sum, entry) => sum + featureDelta(entry), 0)
+  const externalEntry =
+    getTransactions(actor)
+      .filter(
+        (entry) =>
+          !entry.refunded &&
+          entry.external &&
+          entry.type === transaction.type &&
+          String(entry.key) === String(transaction.key)
+      )
+      .at(-1) ?? null
   const item = actor?.items?.get?.(transaction.itemId)
   const current = Math.max(0, Number(item?.system?.points) || 0)
-  const expected = base + purchases + external
+  const expected = base + purchases
 
   return {
     current,
     expected,
-    externalDelta: current - expected
+    externalDelta: current - expected,
+    externalEntry
   }
 }
 
 function externalChange(ledger) {
-  if (!ledger?.externalDelta) return null
+  if (!ledger) return null
+  if (!ledger.externalDelta && !ledger.externalEntry) return null
   return {
-    delta: ledger.externalDelta,
+    delta: ledger.externalDelta || Number(ledger.externalEntry?.delta) || 0,
     from: ledger.expected,
     to: ledger.current
   }
@@ -279,6 +287,135 @@ function externalHint(external) {
     'WOD5E_HUD.Store.ExternalChangeRefundHint',
     'The sheet changed outside the store. The refund keeps that change and records it as a zero-cost entry.'
   )
+}
+
+function externalKey(transaction) {
+  return `${transaction.type}:${transaction.key}`
+}
+
+function externalTransactionId() {
+  return globalThis.foundry?.utils?.randomID?.(16) ?? `${Date.now()}${Math.random()}`
+}
+
+function externalEntry({ ledger, transaction, previous }) {
+  const isFeature = FEATURE_DELTA_TYPES.has(transaction.type)
+  const deltaChanged = !previous || Number(previous.delta) !== ledger.externalDelta
+  const now = Date.now()
+  const timestamp = deltaChanged ? now : (previous?.timestamp ?? now)
+  return {
+    id: previous?.id ?? externalTransactionId(),
+    type: transaction.type,
+    key: transaction.key,
+    label:
+      previous?.label ??
+      `${localize('WOD5E_HUD.Store.ExternalChange', 'External change')}: ${
+        ledger.latest?.label ?? transaction.label
+      }`,
+    cost: 0,
+    free: true,
+    payment: 'external',
+    external: true,
+    delta: ledger.externalDelta,
+    from: isFeature ? null : ledger.expected,
+    to: isFeature ? null : ledger.current,
+    fromPoints: isFeature ? ledger.expected : null,
+    toPoints: isFeature ? ledger.current : null,
+    itemId: transaction.itemId ?? null,
+    userId: globalThis.game?.user?.id ?? null,
+    userName: globalThis.game?.user?.name ?? '',
+    timestamp,
+    externalAt: deltaChanged ? now : (previous?.externalAt ?? timestamp),
+    refunded: false
+  }
+}
+
+function sameExternalEntry(previous, next) {
+  if (!previous) return false
+  return [
+    'type',
+    'key',
+    'label',
+    'delta',
+    'from',
+    'to',
+    'fromPoints',
+    'toPoints',
+    'itemId'
+  ].every((key) => previous[key] === next[key])
+}
+
+export async function reconcileExternalChanges(actor) {
+  const all = getTransactions(actor)
+  if (all.length === 0) return false
+
+  const groups = new Map()
+  for (const transaction of all) {
+    if (!LIFO_TYPES.has(transaction.type) && !FEATURE_DELTA_TYPES.has(transaction.type)) {
+      continue
+    }
+    const key = externalKey(transaction)
+    if (!groups.has(key)) groups.set(key, transaction)
+  }
+
+  let transactions = [...all]
+  let changed = false
+
+  for (const [key, transaction] of groups) {
+    const ledger = LIFO_TYPES.has(transaction.type)
+      ? traitLedger(actor, transaction)
+      : featureLedger(actor, transaction)
+    if (!ledger) continue
+
+    const existing = transactions.filter(
+      (entry) => entry.external && !entry.refunded && externalKey(entry) === key
+    )
+
+    if (!ledger.externalDelta) {
+      if (existing.length) {
+        transactions = transactions.filter(
+          (entry) => !(entry.external && externalKey(entry) === key)
+        )
+        changed = true
+      }
+      continue
+    }
+
+    const next = externalEntry({
+      ledger,
+      transaction,
+      previous: existing.at(-1) ?? null
+    })
+    const unchanged = existing.length === 1 && sameExternalEntry(existing[0], next)
+    if (unchanged) continue
+
+    const output = []
+    let inserted = false
+    for (const entry of transactions) {
+      if (entry.external && externalKey(entry) === key) {
+        if (!inserted) {
+          output.push(next)
+          inserted = true
+        }
+        continue
+      }
+      output.push(entry)
+    }
+    if (!inserted) output.push(next)
+    transactions = output
+    changed = true
+  }
+
+  if (!changed) return false
+  try {
+    await actor.update(
+      { 'flags.wod5e-hud.transactions': transactions },
+      { [STORE_UPDATE]: true }
+    )
+  } catch (error) {
+    console.warn('WOD5E HUD | failed to reconcile external changes', error)
+    return false
+  }
+  return true
 }
 
 export function refundInfo(actor, transaction) {

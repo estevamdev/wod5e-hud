@@ -27,6 +27,43 @@ const RESOURCE_PATHS = [
 ]
 const RESOURCE_KEYS = new Set(['health', 'crinosHealth', 'willpower', 'hunger'])
 
+// These paths are updated by the system's own rolls. Keep them allowed so
+// Hunger, Health and Willpower rolls continue to work while the sheet is locked.
+const SYSTEM_RESOURCE_PATHS = [
+  'system.health',
+  'system.crinosHealth',
+  'system.willpower',
+  'system.hunger',
+  'system.humanity',
+  'system.rage',
+  'system.balance',
+  'system.desperation'
+]
+
+const SYSTEM_ROLL_STACKS = [
+  'systems/wod5e/system/scripts/rolls/',
+  'systems/wod5e/system/actor/vtm/scripts/rouse.js',
+  'systems/wod5e/system/actor/actor.js'
+]
+
+const EDIT_ACTIONS = [
+  'createItem',
+  'deleteItem',
+  'editItem',
+  'sortItem',
+  'editImage',
+  'toggleLock',
+  'dotCounterChange',
+  'dotCounterEmpty',
+  'editSkill',
+  'addExperience',
+  'removeExperience',
+  'editExperience',
+  'toggleConditionSuppression',
+  'addDiscipline',
+  'removeDiscipline'
+]
+
 let lastWarning = 0
 
 function warn(message) {
@@ -37,7 +74,8 @@ function warn(message) {
 }
 
 function isAllowedSheetField(path) {
-  return SHEET_FIELDS.has(path)
+  if (SHEET_FIELDS.has(path)) return true
+  return path.startsWith('system.settings.') || path === 'system.bio.history'
 }
 
 function isResourcePath(path) {
@@ -149,8 +187,15 @@ function applySheetLocks(app, html) {
       }
     }
 
+    const actionSelectors = EDIT_ACTIONS.map((action) => `[data-action="${action}"]`)
     const itemActions = root.querySelectorAll(
-      '[data-action="createItem"], [data-action="deleteItem"], [data-action="editItem"], [data-action="sortItem"], [data-action="editImage"], [data-action="toggleLimited"], [data-action="toggleLock"], .item-control.item-create, .item-control.item-delete, .item-control.item-edit, .lock-btn'
+      [
+        ...actionSelectors,
+        '.item-control.item-create',
+        '.item-control.item-delete',
+        '.item-control.item-edit',
+        '.lock-btn'
+      ].join(', ')
     )
     for (const element of itemActions) {
       element.classList.add('wod-sheet-field-locked')
@@ -160,6 +205,12 @@ function applySheetLocks(app, html) {
 
     for (const element of root.querySelectorAll('.item-list .item[draggable="true"]')) {
       element.setAttribute('draggable', 'false')
+    }
+
+    for (const editable of root.querySelectorAll('[contenteditable="true"]')) {
+      const host = editable.closest('prose-mirror[name]')
+      if (host && isAllowedSheetField(host.getAttribute('name') ?? '')) continue
+      editable.setAttribute('contenteditable', 'false')
     }
   }
 

@@ -5,6 +5,7 @@ import {
   canEditActor,
   dependentTransactions,
   getTransactions,
+  reconcileExternalChanges,
   refundInfo,
   remainingXP,
   transactionDelta
@@ -351,31 +352,6 @@ function refundExperience(actor, transaction) {
   return experiences
 }
 
-function externalTransaction(transaction, external) {
-  if (!external?.delta) return null
-  const isFeature = ['advantage', 'flaw'].includes(transaction.type)
-  return {
-    id: transactionId(),
-    type: transaction.type,
-    key: transaction.key,
-    label: `${localize('WOD5E_HUD.Store.ExternalChange', 'External change')}: ${transaction.label}`,
-    cost: 0,
-    free: true,
-    payment: 'external',
-    external: true,
-    delta: external.delta,
-    from: isFeature ? null : external.from,
-    to: isFeature ? null : external.to,
-    fromPoints: isFeature ? external.from : null,
-    toPoints: isFeature ? external.to : null,
-    itemId: transaction.itemId ?? null,
-    userId: globalThis.game?.user?.id ?? null,
-    userName: globalThis.game?.user?.name ?? '',
-    timestamp: Date.now(),
-    refunded: false
-  }
-}
-
 export async function refund(actor, transaction) {
   const info = refundInfo(actor, transaction)
   if (!info.allowed) {
@@ -383,6 +359,8 @@ export async function refund(actor, transaction) {
       info.reason || localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.')
     )
   }
+
+  await reconcileExternalChanges(actor)
 
   const updates = {
     'system.experiences': refundExperience(actor, transaction)
@@ -463,12 +441,19 @@ export async function refund(actor, transaction) {
         }
       : entry
   )
-  const external = externalTransaction(transaction, info.external)
-  if (external) transactions.push(external)
   Object.assign(updates, actorFlags(actor, transactions))
 
   await actor.update(updates, { [STORE_UPDATE]: true })
-  return { external: Boolean(external) }
+  await reconcileExternalChanges(actor)
+
+  const external = getTransactions(actor).some(
+    (entry) =>
+      entry.external &&
+      !entry.refunded &&
+      entry.type === transaction.type &&
+      String(entry.key) === String(transaction.key)
+  )
+  return { external }
 }
 
 export async function cascadeRefund(actor, transaction) {

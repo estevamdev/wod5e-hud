@@ -569,20 +569,9 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
 }
 
 function featureGroups(actor, packData, context) {
-  const groups = {
-    merit: {
-      id: 'merit',
-      label: localize('WOD5E_HUD.Store.Merit', 'Merit'),
-      options: []
-    },
-    flaw: {
-      id: 'flaw',
-      label: localize('WOD5E_HUD.Store.Flaws', 'Flaws'),
-      options: []
-    }
-  }
-  if (!packData) return Object.values(groups)
+  if (!packData) return []
 
+  const groups = new Map()
   const actorFeatures = [...(actor.items ?? [])].filter(
     (item) => item.type === 'feature' && ['merit', 'flaw'].includes(item.system?.featuretype)
   )
@@ -619,8 +608,18 @@ function featureGroups(actor, packData, context) {
         ? `${doc.system.source.book} ${doc.system.source.page ?? ''}`.trim()
         : ''
       const category = source || subtitle
+      const groupId = `${group.featuretype}-level-${level}`
+      if (!groups.has(groupId)) {
+        groups.set(groupId, {
+          id: groupId,
+          featuretype: group.featuretype,
+          level,
+          label: levelLabel,
+          options: []
+        })
+      }
 
-      groups[group.featuretype]?.options.push({
+      groups.get(groupId).options.push({
         id: `${isFlaw ? 'flaw' : 'advantage'}:${group.featuretype}:${group.key}:${level}`,
         type: isFlaw ? 'flaw' : 'advantage',
         key: group.key,
@@ -659,12 +658,14 @@ function featureGroups(actor, packData, context) {
     }
   }
 
-  for (const group of Object.values(groups)) {
-    group.options.sort(
-      (a, b) => a.label.localeCompare(b.label) || Number(a.level) - Number(b.level)
-    )
+  for (const group of groups.values()) {
+    group.options.sort((a, b) => a.label.localeCompare(b.label))
   }
-  return Object.values(groups).filter((group) => group.options.length)
+  return [...groups.values()].sort(
+    (a, b) =>
+      (a.featuretype === 'merit' ? 0 : 1) - (b.featuretype === 'merit' ? 0 : 1) ||
+      Number(a.level) - Number(b.level)
+  )
 }
 
 function uniqueItems(items, nameFor = (item) => stripRatingPrefix(item.name)) {
@@ -1009,8 +1010,8 @@ export async function buildCatalog(actor) {
   const skills = skillsCatalog(actor, context)
   const disciplines = disciplinesCatalog(actor, context, clanInfo.keys, packData)
   const allFeatures = featureGroups(actor, packData, context)
-  const features = allFeatures.filter((group) => group.id !== 'flaw')
-  const flaws = allFeatures.filter((group) => group.id === 'flaw')
+  const features = allFeatures.filter((group) => group.featuretype === 'merit')
+  const flaws = allFeatures.filter((group) => group.featuretype === 'flaw')
   const rituals = ritualsGroups(actor, packData, context)
   const ceremonies = ceremoniesGroups(actor, packData, context)
   const weapons = equipmentGroups(actor, packData, context, 'weapon')

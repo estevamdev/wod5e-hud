@@ -135,8 +135,9 @@ the system Resist/Give in dialog.
   **Approve** and **Reject** actions, without requiring the store to be open.
 - If the store is disabled, the XP button and the XP indicator are hidden. The
   GM can still open the store from the settings window.
-- When a sheet value changes outside the store, the refund keeps that external
-  change and records a zero-cost **External change** entry in the history.
+- When a sheet value changes outside the store, a zero-cost **External change**
+  entry is recorded immediately. If the value returns to the expected history,
+  that entry is removed. Refunds keep any external change that remains.
 - Other splats are documented in
   [`docs/store-other-splats.md`](docs/store-other-splats.md). Store internals,
   filters, notifications and the external-change ledger are documented in
