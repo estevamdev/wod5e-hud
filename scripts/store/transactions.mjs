@@ -82,12 +82,17 @@ function sanitizeItemData(data) {
 }
 
 async function createItem(actor, data) {
-  const [item] = await actor.createEmbeddedDocuments('Item', [sanitizeItemData(data)])
+  const [item] = await actor.createEmbeddedDocuments('Item', [sanitizeItemData(data)], {
+    wod5eHudStore: true
+  })
   return item
 }
 
 async function rollbackItem(actor, item) {
-  if (item) await actor.deleteEmbeddedDocuments('Item', [item.id]).catch(() => {})
+  if (item)
+    await actor
+      .deleteEmbeddedDocuments('Item', [item.id], { wod5eHudStore: true })
+      .catch(() => {})
 }
 
 export async function purchase(actor, option, { power = null, requester = null } = {}) {
@@ -168,7 +173,10 @@ export async function purchase(actor, option, { power = null, requester = null }
         )
       }
       previousItem = { item, points: currentPoints, name: item.name }
-      await item.update({ 'system.points': option.toPoints, name: option.label })
+      await item.update(
+        { 'system.points': option.toPoints, name: option.label },
+        { wod5eHudStore: true }
+      )
       transaction.itemId = item.id
     } else {
       const data = sanitizeItemData(option.itemData)
@@ -190,12 +198,15 @@ export async function purchase(actor, option, { power = null, requester = null }
   Object.assign(actorUpdates, actorFlags(actor, pushTransaction(actor, transaction)))
 
   try {
-    await actor.update(actorUpdates)
+    await actor.update(actorUpdates, { wod5eHudStore: true })
   } catch (error) {
     if (createdItem) await rollbackItem(actor, createdItem)
     if (previousItem) {
       await previousItem.item
-        .update({ 'system.points': previousItem.points, name: previousItem.name })
+        .update(
+          { 'system.points': previousItem.points, name: previousItem.name },
+          { wod5eHudStore: true }
+        )
         .catch(() => {})
     }
     throw error
@@ -241,7 +252,7 @@ export async function purchasePower(actor, option, { requester = null } = {}) {
   Object.assign(updates, actorFlags(actor, pushTransaction(actor, transaction)))
 
   try {
-    await actor.update(updates)
+    await actor.update(updates, { wod5eHudStore: true })
   } catch (error) {
     await rollbackItem(actor, item)
     throw error
@@ -316,7 +327,7 @@ export async function purchaseSpecialty(actor, skillKey, name, { requester = nul
   }
   Object.assign(updates, actorFlags(actor, pushTransaction(actor, transaction)))
 
-  await actor.update(updates)
+  await actor.update(updates, { wod5eHudStore: true })
   return transaction
 }
 
@@ -364,7 +375,11 @@ export async function refund(actor, transaction) {
     updates[path] = transaction.from
 
     if (transaction.type === 'discipline' && transaction.powerItemId) {
-      await actor.deleteEmbeddedDocuments('Item', [transaction.powerItemId]).catch(() => {})
+      await actor
+        .deleteEmbeddedDocuments('Item', [transaction.powerItemId], {
+          wod5eHudStore: true
+        })
+        .catch(() => {})
     }
   }
 
@@ -394,9 +409,9 @@ export async function refund(actor, transaction) {
     const nextPoints = Math.max(0, points - delta)
     if (item) {
       if (nextPoints <= 0) {
-        await actor.deleteEmbeddedDocuments('Item', [item.id])
+        await actor.deleteEmbeddedDocuments('Item', [item.id], { wod5eHudStore: true })
       } else {
-        await item.update({ 'system.points': nextPoints })
+        await item.update({ 'system.points': nextPoints }, { wod5eHudStore: true })
       }
     }
   }
@@ -408,7 +423,9 @@ export async function refund(actor, transaction) {
   ) {
     const itemId = transaction.powerItemId ?? transaction.itemId
     const item = actor.items.get(itemId)
-    if (item) await actor.deleteEmbeddedDocuments('Item', [itemId])
+    if (item) {
+      await actor.deleteEmbeddedDocuments('Item', [itemId], { wod5eHudStore: true })
+    }
   }
 
   const transactions = getTransactions(actor).map((entry) =>
@@ -423,7 +440,7 @@ export async function refund(actor, transaction) {
   )
   Object.assign(updates, actorFlags(actor, transactions))
 
-  await actor.update(updates)
+  await actor.update(updates, { wod5eHudStore: true })
 }
 
 export async function cascadeRefund(actor, transaction) {
@@ -461,6 +478,6 @@ export async function clearTransactions(actor, mode = 'refunded') {
 
   const current = getTransactions(actor)
   const transactions = mode === 'all' ? [] : current.filter((entry) => !entry.refunded)
-  await actor.update({ 'flags.wod5e-hud.transactions': transactions })
+  await actor.update({ 'flags.wod5e-hud.transactions': transactions }, { wod5eHudStore: true })
   return transactions.length
 }

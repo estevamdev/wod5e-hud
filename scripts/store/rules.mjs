@@ -366,7 +366,10 @@ export function storeClanInfo(actor) {
 
   if (!same && canEditActor(actor)) {
     actor
-      .update({ 'flags.wod5e-hud.clanDisciplines': info }, { render: false })
+      .update(
+        { 'flags.wod5e-hud.clanDisciplines': info },
+        { render: false, wod5eHudStore: true }
+      )
       .catch((error) => {
         console.warn('WOD5E HUD | failed to cache clan disciplines', error)
       })

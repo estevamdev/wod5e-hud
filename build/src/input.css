@@ -3476,3 +3476,13 @@ body.wod-hide-hotbar #hotbar {
   background: rgba(220, 38, 38, 0.12);
   color: #fca5a5;
 }
+
+/* Actor sheet locks controlled by the store settings */
+.wod-sheet-field-locked {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+}
+
+.wod-sheet-locked .item-list .item {
+  cursor: default;
+}

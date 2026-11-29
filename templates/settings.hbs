@@ -230,6 +230,64 @@
 
       <div class="wod-settings-row wod-settings-row--static">
         <span class="wod-settings-copy">
+          <strong>{{localize "WOD5E_HUD.Store.LockSheet"}}</strong>
+          <small>{{localize "WOD5E_HUD.Store.LockSheetHint"}}</small>
+        </span>
+        <div
+          class="wod-segmented"
+          role="group"
+          aria-label="{{localize 'WOD5E_HUD.Store.LockSheet'}}"
+        >
+          <button
+            type="button"
+            class="wod-segmented-option {{#if lockPlayerSheet}}is-active{{/if}}"
+            data-world-setting-value="lockPlayerSheet"
+            data-value="true"
+          >
+            {{localize "WOD5E_HUD.Settings.StateEnabled"}}
+          </button>
+          <button
+            type="button"
+            class="wod-segmented-option {{#unless lockPlayerSheet}}is-active{{/unless}}"
+            data-world-setting-value="lockPlayerSheet"
+            data-value="false"
+          >
+            {{localize "WOD5E_HUD.Settings.StateDisabled"}}
+          </button>
+        </div>
+      </div>
+
+      <div class="wod-settings-row wod-settings-row--static">
+        <span class="wod-settings-copy">
+          <strong>{{localize "WOD5E_HUD.Store.LockResources"}}</strong>
+          <small>{{localize "WOD5E_HUD.Store.LockResourcesHint"}}</small>
+        </span>
+        <div
+          class="wod-segmented"
+          role="group"
+          aria-label="{{localize 'WOD5E_HUD.Store.LockResources'}}"
+        >
+          <button
+            type="button"
+            class="wod-segmented-option {{#if lockPlayerResources}}is-active{{/if}}"
+            data-world-setting-value="lockPlayerResources"
+            data-value="true"
+          >
+            {{localize "WOD5E_HUD.Settings.StateEnabled"}}
+          </button>
+          <button
+            type="button"
+            class="wod-segmented-option {{#unless lockPlayerResources}}is-active{{/unless}}"
+            data-world-setting-value="lockPlayerResources"
+            data-value="false"
+          >
+            {{localize "WOD5E_HUD.Settings.StateDisabled"}}
+          </button>
+        </div>
+      </div>
+
+      <div class="wod-settings-row wod-settings-row--static">
+        <span class="wod-settings-copy">
           <strong>{{localize "WOD5E_HUD.Store.UndoWindow"}}</strong>
           <small>{{localize "WOD5E_HUD.Settings.UndoWindowHint"}}</small>
         </span>

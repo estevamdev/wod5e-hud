@@ -109,6 +109,13 @@ the system Resist/Give in dialog.
   applies the purchase and records the requesting player in the transaction.
   XP purchases are applied immediately. GM purchases are also immediate.
 - The GM can clear the history, removing only refunded entries or everything.
+- In **Settings → Game Master → Store**, the GM can lock player sheet editing.
+  Players may still edit concept, chronicle, ambition, desire, tenets,
+  touchstones/convictions, equipment notes, age, apparent age, birth/death dates,
+  biography, appearance, public notes and private notes; item drag and item
+  editing are blocked. The GM can always edit everything.
+- A separate store setting locks **Health**, **Hunger** and **Willpower** for
+  players without locking the rest of the sheet.
 - GM-only controls carry a standard **GM** crown badge. The GM-only
   **Inconsistencies** page audits the store catalog only when the GM presses
   **Verify**, then highlights inconsistent items in the normal lists, with an

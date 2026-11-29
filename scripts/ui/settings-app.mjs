@@ -95,6 +95,8 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
       ],
       allowCombatToggle,
       storeEnabled: Boolean(getSetting('storeEnabled', true)),
+      lockPlayerSheet: Boolean(getSetting('lockPlayerSheet', false)),
+      lockPlayerResources: Boolean(getSetting('lockPlayerResources', false)),
       undoWindowValue,
       undoWindowUnit,
       unitOptions,

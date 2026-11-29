@@ -85,6 +85,20 @@ export function registerSettings() {
     default: ''
   })
 
+  game.settings.register(MODULE_ID, 'lockPlayerSheet', {
+    scope: 'world',
+    config: false,
+    type: Boolean,
+    default: false
+  })
+
+  game.settings.register(MODULE_ID, 'lockPlayerResources', {
+    scope: 'world',
+    config: false,
+    type: Boolean,
+    default: false
+  })
+
   game.settings.register(MODULE_ID, 'storeRequests', {
     scope: 'world',
     config: false,

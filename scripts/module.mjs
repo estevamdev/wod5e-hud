@@ -2,6 +2,7 @@ import { MODULE_ID, MODULE_TITLE } from './core/constants.mjs'
 import { registerSettings } from './core/settings.mjs'
 import { Wod5eHud } from './ui/hud.mjs'
 import { registerStoreRequests } from './store/requests.mjs'
+import { registerSheetLocks } from './store/sheet-lock.mjs'
 
 let activeHud = null
 let api = null
@@ -51,6 +52,7 @@ Hooks.once('ready', async () => {
     const hud = new Wod5eHud()
     activeHud = hud
     registerStoreRequests()
+    registerSheetLocks()
     await hud.init()
     for (const delay of [250, 750, 1500]) {
       setTimeout(() => hud.positionCombat(), delay)
