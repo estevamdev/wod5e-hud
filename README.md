@@ -49,16 +49,17 @@ the system Resist/Give in dialog.
 ### XP Store
 
 - The **XP button** in the combat bar opens the store (vampires only).
-- Left menu: **Basic**, **Disciplines**, **Items** and **Transactions**.
-- Sub-tabs: **Disciplines / Rituals / Thin-Blood Alchemy** under Disciplines,
-  and **Advantages / Flaws / Weapons / Armor / Gear** under Items.
+- Left menu: **Basic**, **Disciplines**, **Advantages**, **Flaws**, **Items**
+  and **Transactions**.
+- Sub-tabs: **Disciplines / Rituals / Ceremonies** under Disciplines. Advantages,
+  Flaws and Items are top-level menu entries without sub-tabs.
 - Attributes and Skills use the sheet layout: Physical, Social and Mental in
   three columns, with the current dots, the next level and the cost. **Blood
   Potency** lives in Basic; Humanity is not purchasable.
-- Item lists use compact three-column rows. Rituals and Thin-Blood Alchemy are
-  grouped by level in cards, like the discipline cards.
-- A real-time search box, a category filter and, for weapons, a level filter
-  narrow the visible entries.
+- Item lists use compact three-column rows. Weapons, armor and gear share the
+  **Items** list, filtered by **Weapons / Armor / Gear**. Rituals and ceremonies
+  are grouped by level in cards, like the discipline cards.
+- A real-time search box and a category filter narrow the visible entries.
 - Every catalog item has an eye button that opens a read-only preview with its
   description. The preview uses a fixed width and auto height.
 - Costs follow the V5 experience table: attributes 5 × new level, skills 3 × new
@@ -68,10 +69,12 @@ the system Resist/Give in dialog.
 - Rituals and ceremonies cost a flat **3 XP** each. A ritual of level N requires
   Blood Sorcery N; a ceremony of level N requires Oblivion N.
 - Advantages and flaws have a level selector, so the desired level can be
-  bought directly when it exists in the compendium. **Flaws are added without
-  spending XP.** Backgrounds are not sold in Advantages.
+  chosen. When the first available level is above 1, the earlier dots appear
+  blocked in gold with a slash, marking the required starting level. Advantages
+  are bought directly when they exist in the compendium. **Flaws are added
+  without spending XP.** Backgrounds are not sold in Advantages.
 - Weapons are grouped by Arsenal category (melee weapons, firearms, artillery,
-  explosives and so on) and filtered by weapon type and level.
+  explosives and so on).
 - Weapons, armor and gear are acquired with **Resources**, not XP: the actor's
   Resources level must be at least the item's level. Resources is shown in the
   header and is **not reduced automatically**.

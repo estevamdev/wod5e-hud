@@ -27,6 +27,7 @@
                   class="wod-store-level-dot
                     {{~#if owned}} is-owned{{/if}}
                     {{~#if pending}} is-pending{{/if}}
+                    {{~#if locked}} is-locked{{/if}}
                     {{~#if selected}} is-selected{{/if}}
                     {{~#unless available}} is-unavailable{{/unless}}"
                   data-store-level-dot
@@ -193,16 +194,6 @@
               <i class="fa-solid fa-filter"></i>
               <select data-store-filter>
                 {{#each filterOptions}}
-                  <option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-                {{/each}}
-              </select>
-            </label>
-          {{/if}}
-          {{#if showLevelFilter}}
-            <label class="wod-store-filter">
-              <i class="fa-solid fa-layer-group"></i>
-              <select data-store-level-filter>
-                {{#each levelOptions}}
                   <option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>
                 {{/each}}
               </select>

@@ -59,16 +59,19 @@ const NAVIGATION = [
     ]
   },
   {
+    id: 'advantages',
+    label: 'WOD5E_HUD.Store.Nav.Features',
+    icon: 'fa-solid fa-gem'
+  },
+  {
+    id: 'flaws',
+    label: 'WOD5E_HUD.Store.Nav.Flaws',
+    icon: 'fa-solid fa-heart-crack'
+  },
+  {
     id: 'items',
     label: 'WOD5E_HUD.Store.Nav.Items',
-    icon: 'fa-solid fa-box-open',
-    tabs: [
-      { id: 'features', label: 'WOD5E_HUD.Store.Nav.Features', icon: 'fa-solid fa-gem' },
-      { id: 'flaws', label: 'WOD5E_HUD.Store.Nav.Flaws', icon: 'fa-solid fa-heart-crack' },
-      { id: 'weapons', label: 'WOD5E_HUD.Store.Nav.Weapons', icon: 'fa-solid fa-gun' },
-      { id: 'armor', label: 'WOD5E_HUD.Store.Nav.Armor', icon: 'fa-solid fa-shield' },
-      { id: 'gear', label: 'WOD5E_HUD.Store.Nav.Gear', icon: 'fa-solid fa-toolbox' }
-    ]
+    icon: 'fa-solid fa-box-open'
   },
   {
     id: 'transactions',
@@ -77,10 +80,10 @@ const NAVIGATION = [
   }
 ]
 
-const WEAPON_TYPE_OPTIONS = [
-  { id: 'melee', label: 'WOD5E.EquipmentList.Melee' },
-  { id: 'ranged', label: 'WOD5E.EquipmentList.Ranged' },
-  { id: 'supernatural', label: 'WOD5E.EquipmentList.Supernatural' }
+const EQUIPMENT_TYPE_OPTIONS = [
+  { id: 'weapon', label: 'WOD5E_HUD.Store.Nav.Weapons' },
+  { id: 'armor', label: 'WOD5E_HUD.Store.Nav.Armor' },
+  { id: 'gear', label: 'WOD5E_HUD.Store.Nav.Gear' }
 ]
 
 const STORE_DIALOG_CLASSES = ['wod5e', 'wod-store-dialog']
@@ -202,7 +205,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.activeNav = 'traits'
     this.activeSub = null
     this.activeFilter = 'all'
-    this.activeLevelFilter = 'all'
     this.searchText = ''
     this._catalog = null
     this._options = new Map()
@@ -232,15 +234,13 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       if (sub === 'rituals') return { kind: 'cardGroups', groups: catalog.rituals }
       return { kind: 'cardGroups', groups: catalog.ceremonies }
     }
+    if (nav === 'advantages') return { kind: 'rows', groups: catalog.features }
+    if (nav === 'flaws') return { kind: 'rows', groups: catalog.flaws }
     if (nav === 'items') {
-      const groups = {
-        features: catalog.features,
-        flaws: catalog.flaws,
-        weapons: catalog.weapons,
-        armor: catalog.armor,
-        gear: catalog.gear
-      }[sub]
-      return { kind: 'rows', groups: groups ?? [] }
+      return {
+        kind: 'rows',
+        groups: [...catalog.weapons, ...catalog.armor, ...catalog.gear]
+      }
     }
     return { kind: 'transactions' }
   }
@@ -297,15 +297,15 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         }
       ]
     }
-    if (this.activeNav === 'items' && this.activeSub === 'weapons') {
+    if (this.activeNav === 'items') {
       const present = new Set(
         (this._catalog?.options ?? [])
-          .filter((option) => option.type === 'weapon')
-          .map((option) => option.filterType)
+          .filter((option) => ['weapon', 'armor', 'gear'].includes(option.type))
+          .map((option) => option.type)
       )
       return [
         all,
-        ...WEAPON_TYPE_OPTIONS.filter((type) => present.has(type.id)).map((type) => ({
+        ...EQUIPMENT_TYPE_OPTIONS.filter((type) => present.has(type.id)).map((type) => ({
           id: type.id,
           label: localize(type.label, type.id)
         }))
@@ -445,35 +445,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       }
     })
 
-    let levelOptions = [
-      {
-        id: 'all',
-        label: localize('WOD5E_HUD.Store.AllLevels', 'All levels'),
-        selected: this.activeLevelFilter === 'all'
-      }
-    ]
-    const showLevelFilter = this.activeNav === 'items' && this.activeSub === 'weapons'
-    if (showLevelFilter) {
-      const levels = [
-        ...new Set(
-          (catalog.options ?? [])
-            .filter((option) => option.type === 'weapon')
-            .map((option) => Number(option.level) || 0)
-        )
-      ].sort((a, b) => a - b)
-      for (const level of levels) {
-        levelOptions.push({
-          id: String(level),
-          label: `${localize('WOD5E_HUD.Store.Level', 'Level')} ${level}`,
-          selected: this.activeLevelFilter === String(level)
-        })
-      }
-      if (!levelOptions.some((option) => option.selected)) {
-        this.activeLevelFilter = 'all'
-        levelOptions[0].selected = true
-      }
-    }
-
     const generation =
       actor.system?.headers?.generation ?? actor.system?.blood?.generation ?? ''
     const potency = Number(actor.system?.blood?.potency) || 0
@@ -516,9 +487,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       showFilter: filterOptions.length > 1,
       filterOptions,
       activeFilter: this.activeFilter,
-      showLevelFilter,
-      levelOptions,
-      activeLevelFilter: this.activeLevelFilter,
       searchText: this.searchText,
       traits: catalog.traits,
       bloodPotency: catalog.bloodPotency,
@@ -526,7 +494,8 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       transactions,
       undoWindow: formatUndoWindow(),
       hasPack: Boolean(catalog.pack),
-      showPackNotice: !catalog.pack && ['powers', 'items'].includes(this.activeNav)
+      showPackNotice:
+        !catalog.pack && ['powers', 'items', 'advantages', 'flaws'].includes(this.activeNav)
     }
   }
 
@@ -543,7 +512,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         this.activeNav = id
         this.activeSub = navTabs(id)[0]?.id ?? null
         this.activeFilter = 'all'
-        this.activeLevelFilter = 'all'
         this.searchText = ''
         await this.render(true)
       })
@@ -556,7 +524,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         if (id === this.activeSub) return
         this.activeSub = id
         this.activeFilter = 'all'
-        this.activeLevelFilter = 'all'
         this.searchText = ''
         await this.render(true)
       })
@@ -600,12 +567,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const filter = element.querySelector('[data-store-filter]')
     filter?.addEventListener('change', () => {
       this.activeFilter = filter.value
-      this.#applyListFilter()
-    })
-
-    const levelFilter = element.querySelector('[data-store-level-filter]')
-    levelFilter?.addEventListener('change', () => {
-      this.activeLevelFilter = levelFilter.value
       this.#applyListFilter()
     })
 
@@ -686,7 +647,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     const rows = [...body.querySelectorAll('[data-store-row]')]
-    const levelFilter = this.activeLevelFilter || 'all'
     let visible = 0
 
     for (const row of rows) {
@@ -695,9 +655,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         filter === 'all' ||
         row.dataset.filterType === filter ||
         row.dataset.filterCategory === filter
-      const matchesLevel =
-        levelFilter === 'all' || String(row.dataset.level ?? '') === levelFilter
-      const show = matchesText && matchesFilter && matchesLevel
+      const show = matchesText && matchesFilter
       row.classList.toggle('is-hidden', !show)
       if (show) visible += 1
     }

@@ -564,27 +564,33 @@ function featureGroups(actor, packData, context) {
     const reason = reasonFor({ ...context, cost, maxed })
     const selectedLevel = levels.find((entry) => entry.selected)
     const selectedLevelValue = selectedLevel?.level ?? null
+    const minimumLevel = levels[0]?.level ?? null
     const track = Array.from({ length: MAX_TRAIT }, (_, index) => {
       const level = index + 1
       const levelData = levels.find((entry) => entry.level === level)
       const owned = level <= current
+      const locked = !owned && minimumLevel != null && level < minimumLevel
+      const levelLabel = `${localize('WOD5E_HUD.Store.Level', 'Level')} ${level}`
       return {
         level,
         owned,
         available: Boolean(levelData),
+        locked,
         pending: !owned && selectedLevelValue != null && level <= selectedLevelValue,
         selected: level === selectedLevelValue,
         cost: levelData?.cost ?? 0,
         free: Boolean(levelData?.free),
-        label: `${localize('WOD5E_HUD.Store.Level', 'Level')} ${level}${
-          levelData
-            ? ` · ${
-                levelData.free
-                  ? localize('WOD5E_HUD.Store.Free', 'Free')
-                  : `${levelData.cost} XP`
-              }`
-            : ''
-        }`
+        label: locked
+          ? `${levelLabel} · ${localize('WOD5E_HUD.Store.Locked', 'Locked')}`
+          : `${levelLabel}${
+              levelData
+                ? ` · ${
+                    levelData.free
+                      ? localize('WOD5E_HUD.Store.Free', 'Free')
+                      : `${levelData.cost} XP`
+                  }`
+                : ''
+            }`
       }
     })
     const selectedCostLabel = selectedLevel
@@ -799,8 +805,9 @@ function equipmentGroups(actor, packData, context, type) {
       type === 'armor' && Number(item.system?.armorvalue) > 0
         ? `${localize('WOD5E_HUD.Store.ArmorValue', 'Armor')} ${item.system.armorvalue}`
         : ''
-    const filterType = type === 'weapon' ? weaponType : normalizeName(folder) || type
-    const groupKey = type === 'weapon' ? normalizeName(category) || typeLabel : filterType
+    const filterType = type
+    const filterCategory = type === 'weapon' ? weaponType : normalizeName(folder) || type
+    const groupKey = type === 'weapon' ? normalizeName(category) || typeLabel : filterCategory
     const groupLabel = type === 'weapon' ? category : folder || typeLabel
     const subtitle =
       type === 'weapon'
@@ -848,7 +855,7 @@ function equipmentGroups(actor, packData, context, type) {
       resourceLevel,
       maxed: false,
       filterType,
-      filterCategory: null,
+      filterCategory,
       groupKey,
       groupLabel,
       rowMeta,

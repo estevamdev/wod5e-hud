@@ -38,8 +38,10 @@ The left menu and its sub-tabs are declared in `NAVIGATION`
 | Left menu    | Sub-tabs                                    |
 | ------------ | ------------------------------------------- |
 | Basic        | none                                        |
-| Disciplines  | Disciplines / Rituals / Thin-Blood Alchemy  |
-| Items        | Advantages / Flaws / Weapons / Armor / Gear |
+| Disciplines  | Disciplines / Rituals / Ceremonies          |
+| Advantages   | none — level selector                       |
+| Flaws        | none — level selector                       |
+| Items        | none — filter by Weapons / Armor / Gear     |
 | Transactions | none                                        |
 
 For other splats, change the **Disciplines** sub-tabs:
