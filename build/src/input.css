@@ -631,6 +631,8 @@ body.wod-hide-hotbar #hotbar {
   color: #c8aa6e;
   font-size: 0.56rem;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   opacity: 0.85;
   transition:
     opacity 150ms ease,
