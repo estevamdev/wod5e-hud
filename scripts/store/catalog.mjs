@@ -5,6 +5,7 @@ import {
   actorIsThinBlood,
   actorResources,
   advantageCost,
+  bloodPotencyCost,
   bloodPotencyMax,
   canEditActor,
   disciplineCost,
@@ -13,8 +14,7 @@ import {
   storeClanInfo
 } from './rules.mjs'
 
-const DEFAULT_PACK = 'coteries-of-new-orleans-items.coteries-items'
-const packCache = new Map()
+const sourceCache = new Map()
 
 const WEAPON_TYPE_KEYS = {
   melee: 'WOD5E.EquipmentList.Melee',
@@ -63,22 +63,25 @@ function cleanItemData(item) {
   return data
 }
 
-function folderPath(pack, folderId) {
+function folderList(folders) {
+  return folders ? [...folders] : []
+}
+
+function folderPath(folders, folderId) {
   const names = []
-  const folderList = pack?.folders ? [...pack.folders] : []
-  const folderMap = new Map(folderList.map((folder) => [folder.id, folder]))
-  let current = folderId
+  const folderMap = new Map(folderList(folders).map((folder) => [folder.id, folder]))
+  let current = folderId?.id ?? folderId
   while (current) {
     const folder = folderMap.get(current)
     if (!folder) break
     names.unshift(folder.name)
-    current = folder.folder
+    current = folder.folder?.id ?? folder.folder
   }
   return names
 }
 
-function folderSplat(pack, folderId) {
-  return folderPath(pack, folderId).join(' > ')
+function folderSplat(folders, folderId) {
+  return folderPath(folders, folderId).join(' > ')
 }
 
 function cleanFolderName(name) {
@@ -87,20 +90,21 @@ function cleanFolderName(name) {
     .trim()
 }
 
-function folderLabel(pack, folderId, fallback = '') {
-  const names = folderPath(pack, folderId)
+function folderLabel(folders, folderId, fallback = '') {
+  const names = folderPath(folders, folderId)
   return cleanFolderName(names.at(-1)) || fallback
 }
 
-function arsenalCategory(pack, folderId, fallback) {
-  const names = folderPath(pack, folderId).map(cleanFolderName)
-  const index = names.findIndex((name) => normalizeName(name).includes('arsenal'))
-  if (index >= 0) return names[index + 1] ?? fallback
+function equipmentCategory(folders, folderId, fallback) {
+  const names = folderPath(folders, folderId).map(cleanFolderName)
   return names.at(-1) ?? fallback
 }
 
-function weaponTypeFor(pack, item) {
-  const path = normalizeName(folderSplat(pack, item.folder))
+function weaponTypeFor(folders, item) {
+  const raw = String(item.system?.weaponType ?? '')
+  if (['melee', 'ranged', 'supernatural'].includes(raw)) return raw
+
+  const path = normalizeName(folderSplat(folders, item.folder))
   if (
     path.includes('armasdefogo') ||
     path.includes('artilharia') ||
@@ -110,9 +114,7 @@ function weaponTypeFor(pack, item) {
   }
   if (path.includes('armasbrancas')) return 'melee'
   if (path.includes('reliquias') || path.includes('sobrenatural')) return 'supernatural'
-
-  const raw = String(item.system?.weaponType ?? '')
-  return ['melee', 'ranged', 'supernatural'].includes(raw) ? raw : 'melee'
+  return 'melee'
 }
 
 function disciplineLastCost(actor, key, perLevel) {
@@ -125,8 +127,8 @@ function disciplineLastCost(actor, key, perLevel) {
   return Number(transaction?.cost) || MAX_TRAIT * perLevel
 }
 
-function itemSplat(pack, item) {
-  const text = normalizeName(folderSplat(pack, item.folder))
+function itemSplat(folders, item) {
+  const text = normalizeName(folderSplat(folders, item.folder))
   if (text.includes('vampiro') || text.includes('vampire')) return 'vampire'
   if (text.includes('lobisomem') || text.includes('werewolf') || text.includes('garou')) {
     return 'werewolf'
@@ -137,7 +139,9 @@ function itemSplat(pack, item) {
   if (['gift', 'talisman', 'tribe', 'auspice', 'guidingspirit'].includes(type)) {
     return 'werewolf'
   }
-  if (['perk', 'edgepool', 'creed', 'drive'].includes(type)) return 'hunter'
+  // `drive` is used both by hunters (Drive) and by vehicles in equipment
+  // compendiums, so only the folder can disambiguate it.
+  if (['perk', 'edgepool', 'creed'].includes(type)) return 'hunter'
   if (['power', 'clan', 'predatorType', 'resonance', 'boon'].includes(type)) {
     return 'vampire'
   }
@@ -148,105 +152,136 @@ function usableForVampire(splat) {
   return splat === 'vampire' || splat === 'generic'
 }
 
-function selectPack() {
+function selectSource() {
   const configured = getSetting('storeCompendium', '')
   if (configured) {
     const pack = globalThis.game?.packs?.get?.(configured)
-    if (pack) return pack
+    if (pack?.documentName === 'Item') {
+      return { kind: 'pack', pack, folders: pack.folders, items: null }
+    }
   }
 
-  const preferred = globalThis.game?.packs?.get?.(DEFAULT_PACK)
-  if (preferred) return preferred
-
-  return (
-    [...(globalThis.game?.packs ?? [])].find(
-      (pack) => pack.documentName === 'Item' && pack.metadata?.system === 'wod5e'
-    ) ?? null
-  )
+  return {
+    kind: 'world',
+    pack: null,
+    folders: globalThis.game?.folders ?? [],
+    items: [...(globalThis.game?.items ?? [])]
+  }
 }
 
 export function storePackOptions() {
   const packs = [...(globalThis.game?.packs ?? [])]
-    .filter((pack) => pack.documentName === 'Item' && pack.metadata?.system === 'wod5e')
-    .map((pack) => ({
-      id: pack.collection,
-      label: pack.metadata?.label ?? pack.collection
-    }))
+    .filter((pack) => pack.documentName === 'Item')
+    .map((pack) => {
+      const label = pack.metadata?.label ?? pack.collection
+      const owner = pack.metadata?.packageName ?? pack.collection.split('.')[0]
+      return { id: pack.collection, label: `${label} — ${owner}` }
+    })
     .sort((a, b) => a.label.localeCompare(b.label))
 
-  return [{ id: '', label: localize('WOD5E_HUD.Store.PackAuto', 'Automatic') }, ...packs]
+  return [
+    {
+      id: '',
+      label: localize('WOD5E_HUD.Store.PackImported', 'Imported items')
+    },
+    ...packs
+  ]
 }
 
-async function loadPackData(pack) {
-  if (!pack) return null
+function buildSourceData(source, documents) {
+  const advantages = new Map()
+  const rituals = []
+  const ceremonies = []
+  const powers = new Map()
+  const equipment = { weapon: [], armor: [], gear: [] }
+  const storeDocuments = []
 
-  const key = pack.collection
-  if (packCache.has(key)) return packCache.get(key)
+  for (const item of documents) {
+    const splat = itemSplat(source.folders, item)
+    if (!usableForVampire(splat)) continue
 
-  const promise = (async () => {
-    const documents = await pack.getDocuments()
-    const advantages = new Map()
-    const rituals = []
-    const ceremonies = []
-    const powers = new Map()
-    const equipment = { weapon: [], armor: [], gear: [] }
+    const system = item.system ?? {}
+    const storeItem =
+      (item.type === 'feature' &&
+        ['merit', 'flaw'].includes(system.featuretype) &&
+        Number(system.points) > 0) ||
+      (item.type === 'power' && system.discipline) ||
+      ['weapon', 'armor', 'gear', 'drive'].includes(item.type)
+    if (storeItem) storeDocuments.push(item)
+    if (item.type === 'feature' && ['merit', 'flaw'].includes(system.featuretype)) {
+      const base = stripRatingPrefix(item.name)
+      if (!base) continue
+      const points = Number(system.points) || 0
+      if (points <= 0) continue
 
-    for (const item of documents) {
-      const splat = itemSplat(pack, item)
-      if (!usableForVampire(splat)) continue
-
-      const system = item.system ?? {}
-      if (item.type === 'feature' && ['merit', 'flaw'].includes(system.featuretype)) {
-        const base = stripRatingPrefix(item.name)
-        if (!base) continue
-        const points = Number(system.points) || 0
-        if (points <= 0) continue
-
-        const groupKey = `${system.featuretype}:${normalizeName(base)}`
-        if (!advantages.has(groupKey)) {
-          advantages.set(groupKey, {
-            key: normalizeName(base),
-            base,
-            featuretype: system.featuretype,
-            docs: new Map()
-          })
-        }
-        advantages.get(groupKey).docs.set(points, item)
+      const groupKey = `${system.featuretype}:${normalizeName(base)}`
+      if (!advantages.has(groupKey)) {
+        advantages.set(groupKey, {
+          key: normalizeName(base),
+          base,
+          featuretype: system.featuretype,
+          docs: new Map()
+        })
       }
+      advantages.get(groupKey).docs.set(points, item)
+    }
 
-      if (item.type === 'power' && system.discipline === 'rituals') {
-        rituals.push(item)
-      }
+    if (item.type === 'power' && system.discipline === 'rituals') {
+      rituals.push(item)
+    }
 
-      if (item.type === 'power' && system.discipline === 'ceremonies') {
-        ceremonies.push(item)
-      }
+    if (item.type === 'power' && system.discipline === 'ceremonies') {
+      ceremonies.push(item)
+    }
 
-      if (
-        item.type === 'power' &&
-        system.discipline &&
-        !['rituals', 'alchemy', 'ceremonies'].includes(system.discipline)
-      ) {
-        const level = Number(system.level) || 0
-        if (level > 0) {
-          const powerKey = `${system.discipline}:${level}`
-          if (!powers.has(powerKey)) powers.set(powerKey, [])
-          powers.get(powerKey).push(item)
-        }
-      }
-
-      if (['weapon', 'armor', 'gear'].includes(item.type)) {
-        equipment[item.type].push(item)
+    if (
+      item.type === 'power' &&
+      system.discipline &&
+      !['rituals', 'alchemy', 'ceremonies'].includes(system.discipline)
+    ) {
+      const level = Number(system.level) || 0
+      if (level > 0) {
+        const powerKey = `${system.discipline}:${level}`
+        if (!powers.has(powerKey)) powers.set(powerKey, [])
+        powers.get(powerKey).push(item)
       }
     }
 
-    return { pack, advantages, rituals, ceremonies, powers, equipment }
-  })().catch((error) => {
-    packCache.delete(key)
-    throw error
-  })
+    if (['weapon', 'armor', 'gear'].includes(item.type)) {
+      equipment[item.type].push(item)
+    } else if (item.type === 'drive') {
+      // Vehicles are equipment, not hunter Drives.
+      equipment.gear.push(item)
+    }
+  }
 
-  packCache.set(key, promise)
+  return {
+    ...source,
+    advantages,
+    rituals,
+    ceremonies,
+    powers,
+    equipment,
+    documents: storeDocuments
+  }
+}
+
+async function loadSourceData(source) {
+  if (!source) return null
+  if (source.kind === 'world') return buildSourceData(source, source.items ?? [])
+
+  const key = source.pack.collection
+  if (sourceCache.has(key)) return sourceCache.get(key)
+
+  const promise = source.pack
+    .getDocuments()
+    .then((documents) => buildSourceData(source, documents))
+    .catch((error) => {
+      sourceCache.delete(key)
+      throw error
+    })
+
+  sourceCache.set(key, promise)
   return promise
 }
 
@@ -463,9 +498,11 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
         label: power.name,
         level: power.level,
         img: power.img,
+        sourceId: power.id,
         itemData: power.data,
         cost: powerCost,
         free: false,
+        owned,
         dots: null,
         maxed: false,
         filterType: option.filterType,
@@ -496,6 +533,24 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
     })
 
     option.powers = powers
+    const levelLabel = localize('WOD5E_HUD.Store.Level', 'Level')
+    option.powerGroups = [
+      {
+        id: 'levels-1-2',
+        label: `${levelLabel} 1–2`,
+        powers: powers.filter((power) => power.level <= 2)
+      },
+      {
+        id: 'levels-3-4',
+        label: `${levelLabel} 3–4`,
+        powers: powers.filter((power) => power.level >= 3 && power.level <= 4)
+      },
+      {
+        id: 'level-5',
+        label: `${levelLabel} 5`,
+        powers: powers.filter((power) => power.level >= 5)
+      }
+    ]
     options.push(option)
   }
 
@@ -623,6 +678,8 @@ function featureGroups(actor, packData, context) {
       fromPoints: current,
       toPoints: first?.level ?? current,
       existingItemId: existing?.id ?? null,
+      sourceId: referenceDoc.id,
+      sourceIds: [...group.docs.values()].map((doc) => doc.id),
       itemData: data,
       filterType: group.featuretype,
       filterCategory: null,
@@ -702,6 +759,7 @@ function powerItemOption({ actor, context, item, label, type }) {
     id: `${type}:${item.id}`,
     type,
     key: item.id,
+    sourceId: item.id,
     label,
     subtitle: typeLabel,
     img: item.img,
@@ -792,12 +850,12 @@ function equipmentGroups(actor, packData, context, type) {
     const resourceLevel = dots
     const itemData = cleanItemData(item)
     itemData.name = label
-    const folder = folderLabel(packData.pack, item.folder, typeLabel)
+    const folder = folderLabel(packData.folders, item.folder, typeLabel)
     const category =
       type === 'weapon'
-        ? arsenalCategory(packData.pack, item.folder, typeLabel)
+        ? equipmentCategory(packData.folders, item.folder, typeLabel)
         : folder || typeLabel
-    const weaponType = type === 'weapon' ? weaponTypeFor(packData.pack, item) : ''
+    const weaponType = type === 'weapon' ? weaponTypeFor(packData.folders, item) : ''
     const weaponTypeLabel = weaponType
       ? localize(WEAPON_TYPE_KEYS[weaponType] ?? weaponType, weaponType)
       : ''
@@ -844,6 +902,7 @@ function equipmentGroups(actor, packData, context, type) {
       id: `${type}:${item.id}`,
       type,
       key: item.id,
+      sourceId: item.id,
       label,
       subtitle,
       img: item.img,
@@ -894,34 +953,72 @@ function equipmentGroups(actor, packData, context, type) {
 }
 
 function bloodPotencyOption(actor, context) {
-  const potency = Number(actor.system?.blood?.potency) || 0
-  const potencyMax = bloodPotencyMax(actor)
-  const potencyNext = Math.min(potency + 1, potencyMax)
-  const potencyCost = potencyNext * COSTS.bloodPotency
-  const potencyReason = reasonFor({
-    ...context,
-    cost: potencyCost,
-    maxed: potency >= potencyMax
+  const potency = Math.max(0, Number(actor.system?.blood?.potency) || 0)
+  const potencyMax = Math.max(0, bloodPotencyMax(actor))
+  const canBuy = potency < potencyMax
+  const selectedTarget = canBuy ? Math.min(potency + 1, potencyMax) : potency
+  const selectedCost = bloodPotencyCost(potency, selectedTarget)
+  const reason = reasonFor({ ...context, cost: selectedCost, maxed: !canBuy })
+
+  const levels = []
+  for (let level = potency + 1; level <= potencyMax; level += 1) {
+    levels.push({
+      level,
+      cost: bloodPotencyCost(potency, level),
+      free: false,
+      data: null
+    })
+  }
+
+  const trackMax = Math.max(potencyMax, potency)
+  const levelLabel = (level) => `${localize('WOD5E_HUD.Store.Level', 'Level')} ${level}`
+  const track = Array.from({ length: trackMax }, (_, index) => {
+    const level = index + 1
+    const owned = level <= potency
+    const available = !owned && level <= potencyMax
+    const levelCost = bloodPotencyCost(potency, level)
+    return {
+      level,
+      owned,
+      available,
+      locked: false,
+      pending: !owned && canBuy && level <= selectedTarget,
+      selected: !owned && level === selectedTarget,
+      cost: levelCost,
+      free: false,
+      label: owned
+        ? `${levelLabel(level)} · ${localize('WOD5E_HUD.Store.Owned', 'Already owned.')}`
+        : available
+          ? `${levelLabel(level)} · ${levelCost} XP`
+          : levelLabel(level)
+    }
   })
+
+  const selectedLevel = levels.find((entry) => entry.level === selectedTarget)
   return {
     id: 'bloodPotency',
     type: 'bloodPotency',
     key: 'bloodPotency',
     label: localize('WOD5E_HUD.Store.BloodPotency', 'Blood Potency'),
     current: potency,
-    next: potencyNext,
+    next: selectedTarget,
     max: potencyMax,
-    maxed: potency >= potencyMax,
-    progressLabel: `${potency} → ${potencyNext} / ${potencyMax}`,
-    cost: potencyCost,
+    maxed: !canBuy,
+    levels,
+    track,
+    selectedCostLabel: selectedLevel ? `${selectedLevel.cost} XP` : '',
+    progressLabel: canBuy
+      ? `${potency} → ${selectedTarget} / ${potencyMax}`
+      : `${localize('WOD5E_HUD.Store.MaxShort', 'Max.')} ${potency}/${potencyMax}`,
+    cost: selectedCost,
     free: false,
     path: 'system.blood.potency',
     filterType: 'bloodPotency',
     filterCategory: null,
     searchText: normalizeName(localize('WOD5E_HUD.Store.BloodPotency', 'Blood Potency')),
     preview: false,
-    available: !potencyReason,
-    reason: potencyReason
+    available: !reason,
+    reason
   }
 }
 
@@ -934,7 +1031,7 @@ export async function buildCatalog(actor) {
   const owner = canEditActor(actor)
   const clanInfo = storeClanInfo(actor)
   const context = { owner, xp, resources: actorResources(actor) }
-  const packData = await loadPackData(selectPack())
+  const packData = await loadSourceData(selectSource())
 
   const powers = new Map()
   if (packData) {
@@ -970,6 +1067,9 @@ export async function buildCatalog(actor) {
     owner,
     clan: clanInfo,
     pack: packData?.pack ?? null,
+    sourceKind: packData?.kind ?? 'world',
+    sourceItems: packData?.documents ?? [],
+    sourceFolders: packData?.folders ?? [],
     traits: { attributes, skills },
     bloodPotency,
     disciplines,
@@ -999,5 +1099,5 @@ export async function buildCatalog(actor) {
 }
 
 export function invalidateCatalogCache() {
-  packCache.clear()
+  sourceCache.clear()
 }

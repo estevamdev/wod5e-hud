@@ -1,3 +1,13 @@
+{{#*inline "gmBadge"}}
+  <span
+    class="wod-store-gm-badge"
+    data-tooltip="{{localize 'WOD5E_HUD.Store.GMOnly'}}"
+    aria-label="{{localize 'WOD5E_HUD.Store.GMOnly'}}"
+  >
+    <i class="fa-solid fa-crown"></i><span>GM</span>
+  </span>
+{{/inline}}
+
 <div class="wod-settings">
   <header class="wod-settings-header">
     <h2>{{localize "WOD5E_HUD.Settings.Title"}}</h2>
@@ -131,7 +141,7 @@
 
   {{#if isGM}}
     <section class="wod-settings-panel" data-tab-panel="gm">
-      <p class="wod-settings-note">{{localize "WOD5E_HUD.Settings.GMHint"}}</p>
+      <p class="wod-settings-note">{{localize "WOD5E_HUD.Settings.GMHint"}} {{> gmBadge}}</p>
 
       <div class="wod-settings-row wod-settings-row--static">
         <span class="wod-settings-copy">
@@ -185,7 +195,7 @@
       </div>
 
       <div class="wod-settings-subhead">
-        <strong>{{localize "WOD5E_HUD.Store.Title"}}</strong>
+        <strong>{{localize "WOD5E_HUD.Store.Title"}}</strong> {{> gmBadge}}
         <small>{{localize "WOD5E_HUD.Settings.StoreHint"}}</small>
       </div>
 

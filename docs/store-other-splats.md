@@ -5,7 +5,9 @@ what must change when werewolves, hunters and other splats are enabled.
 
 ## 1. Splat detection
 
-The catalog already reads the top-level folder of each compendium item:
+The catalog reads the top-level folder of each catalog item, whether it comes
+from the world Items tab (the default source) or from a compendium selected by
+the GM:
 
 - `1.0 - Vampiro` → `vampire`
 - `3.0 - Lobisomem` → `werewolf`

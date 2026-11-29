@@ -1,6 +1,6 @@
 {{#*inline "storeRow"}}
   <article
-    class="wod-store-row {{#unless available}}is-locked{{/unless}}"
+    class="wod-store-row {{#unless available}}is-locked{{/unless}}{{#if issueCount}} is-inconsistent is-{{issueSeverity}}{{/if}}"
     data-store-row
     data-option-id="{{id}}"
     data-search="{{searchText}}"
@@ -14,6 +14,15 @@
     {{/if}}
     <div class="wod-store-row-name">
       <strong>{{label}}</strong>
+      {{#if issueCount}}
+        <span
+          class="wod-store-row-issue"
+          data-tooltip="{{issueTooltip}}"
+          title="{{issueTooltip}}"
+        >
+          <i class="fa-solid fa-triangle-exclamation"></i>{{issueCount}}
+        </span>
+      {{/if}}
       <div class="wod-store-row-sub">
         {{#unless track}}
           {{#if rowMeta}}<small>{{rowMeta}}</small>{{/if}}
@@ -92,6 +101,16 @@
   </article>
 {{/inline}}
 
+{{#*inline "gmBadge"}}
+  <span
+    class="wod-store-gm-badge"
+    data-tooltip="{{localize 'WOD5E_HUD.Store.GMOnly'}}"
+    aria-label="{{localize 'WOD5E_HUD.Store.GMOnly'}}"
+  >
+    <i class="fa-solid fa-crown"></i><span>GM</span>
+  </span>
+{{/inline}}
+
 <div class="wod-store">
   <header class="wod-store-header">
     <i class="fa-solid fa-store wod-store-watermark" aria-hidden="true"></i>
@@ -130,6 +149,7 @@
         aria-label="{{localize 'WOD5E_HUD.Store.Refresh'}}"
       >
         <i class="fa-solid fa-rotate"></i>
+        {{> gmBadge}}
       </button>
     {{/if}}
   </header>
@@ -145,6 +165,7 @@
           >
             <i class="{{icon}}"></i>
             <span>{{localize label}}</span>
+            {{#if gmOnly}}{{> gmBadge}}{{/if}}
           </button>
         {{/each}}
       </nav>
@@ -190,20 +211,43 @@
             />
           </label>
           {{#if showFilter}}
-            <label class="wod-store-filter">
+            <button type="button" class="wod-store-filter-toggle" data-store-filter-toggle>
               <i class="fa-solid fa-filter"></i>
-              <select data-store-filter>
-                {{#each filterOptions}}
-                  <option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-                {{/each}}
-              </select>
-            </label>
+              <span>{{localize "WOD5E_HUD.Store.Filters"}}</span>
+              {{#if activeFilterCount}}<strong data-store-filter-count>{{activeFilterCount}}</strong>{{/if}}
+            </button>
           {{/if}}
+          <span class="wod-store-result-count" data-store-result-count>{{resultCount}}</span>
         </div>
-      {{/if}}
-
-      {{#if showPackNotice}}
-        <p class="wod-store-empty">{{localize "WOD5E_HUD.Store.NoPack"}}</p>
+        {{#if showFilter}}
+          <div class="wod-store-filter-panel" data-store-filter-panel hidden>
+            {{#each filterFacets}}
+              <section class="wod-store-facet" data-store-facet-group="{{id}}">
+                <h5>{{label}}</h5>
+                <div class="wod-store-facet-options">
+                  {{#each options}}
+                    <label class="wod-store-facet-option">
+                      <input
+                        type="checkbox"
+                        data-store-facet="{{../id}}"
+                        value="{{value}}"
+                        {{#if checked}}checked{{/if}}
+                      />
+                      <span>{{label}}</span>
+                      <em>{{count}}</em>
+                    </label>
+                  {{/each}}
+                </div>
+              </section>
+            {{/each}}
+            <div class="wod-store-filter-actions">
+              <button type="button" data-store-clear-filters>
+                {{localize "WOD5E_HUD.Store.ClearFilters"}}
+              </button>
+            </div>
+          </div>
+          <div class="wod-store-active-filters" data-store-active-filters></div>
+        {{/if}}
       {{/if}}
 
       <div class="wod-store-panel-body" data-store-panel-body>
@@ -243,9 +287,9 @@
         {{/if}}
 
         {{#if showDisciplines}}
-          <div class="wod-store-disciplines">
+          <div class="wod-store-disciplines wod-store-disciplines--single">
             {{#each disciplines}}
-              <article class="wod-store-discipline" data-discipline-card>
+              <article class="wod-store-discipline" data-discipline-card data-option-id="{{id}}">
                 <header
                   class="wod-store-discipline-head"
                   data-discipline-head
@@ -264,13 +308,24 @@
                   {{/if}}
                 </header>
                 {{#if hint}}<p class="wod-store-discipline-hint">{{hint}}</p>{{/if}}
-                <div class="wod-store-discipline-powers">
-                  {{#if powers.length}}
-                    {{#each powers}}{{> storeRow this}}{{/each}}
-                  {{else}}
-                    <p class="wod-store-empty">{{localize "WOD5E_HUD.Store.NoPowers"}}</p>
-                  {{/if}}
-                </div>
+                {{#if powers.length}}
+                  <div class="wod-store-discipline-groups">
+                    {{#each powerGroups}}
+                      <section class="wod-store-discipline-group" data-discipline-group>
+                        <h5>{{label}}</h5>
+                        {{#if powers.length}}
+                          <div class="wod-store-discipline-powers">
+                            {{#each powers}}{{> storeRow this}}{{/each}}
+                          </div>
+                        {{else}}
+                          <p class="wod-store-empty">{{localize "WOD5E_HUD.Store.NoPowers"}}</p>
+                        {{/if}}
+                      </section>
+                    {{/each}}
+                  </div>
+                {{else}}
+                  <p class="wod-store-empty">{{localize "WOD5E_HUD.Store.NoPowers"}}</p>
+                {{/if}}
               </article>
             {{/each}}
           </div>
@@ -315,6 +370,7 @@
               >
                 <i class="fa-solid fa-broom"></i>
                 {{localize "WOD5E_HUD.Store.ClearHistory"}}
+                {{> gmBadge}}
               </button>
             </div>
           {{/if}}
@@ -325,7 +381,13 @@
 
           <div class="wod-store-transactions">
             {{#each transactions}}
-              <article class="wod-store-transaction {{#if refunded}}is-refunded{{/if}}">
+              <article
+                class="wod-store-transaction {{#if refunded}}is-refunded{{/if}}"
+                data-search="{{label}} {{userName}}"
+                data-filter-type="{{type}}"
+                data-filter-status="{{#if refunded}}refunded{{else}}active{{/if}}"
+                data-filter-user="{{userName}}"
+              >
                 <div class="wod-store-transaction-main">
                   <strong>{{label}}</strong>
                   {{#if levelLabel}}
@@ -378,6 +440,60 @@
               <p class="wod-store-empty">
                 {{localize "WOD5E_HUD.Store.EmptyTransactions"}}
               </p>
+            {{/each}}
+          </div>
+        {{/if}}
+
+        {{#if showInconsistencies}}
+          <div class="wod-store-issues-head">
+            <h3>{{localize "WOD5E_HUD.Store.Nav.Inconsistencies"}}</h3>
+            {{> gmBadge}}
+            <span>{{issueCount}}</span>
+          </div>
+          <div class="wod-store-issues">
+            {{#each issueGroups}}
+              <article
+                class="wod-store-issue is-{{severity}}"
+                data-store-issue
+                data-severity="{{severity}}"
+                data-code="{{codes}}"
+                data-filter-type="{{itemType}}"
+                data-search="{{itemName}} {{codes}}"
+              >
+                <header class="wod-store-issue-head">
+                  {{#if img}}
+                    <img class="wod-store-issue-img" src="{{img}}" alt="" />
+                  {{else}}
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                  {{/if}}
+                  <div class="wod-store-issue-title">
+                    <strong>{{itemName}}</strong>
+                    <small>{{typeLabel}} · {{count}}</small>
+                  </div>
+                  <span class="wod-store-issue-severity is-{{severity}}">
+                    {{severityLabel}}
+                  </span>
+                  {{> gmBadge}}
+                </header>
+                <ul class="wod-store-issue-list">
+                  {{#each issues}}
+                    <li class="is-{{severity}}">{{message}}</li>
+                  {{/each}}
+                </ul>
+                {{#if itemId}}
+                  <button
+                    type="button"
+                    class="wod-store-issue-open"
+                    data-store-action="open-item"
+                    data-item-id="{{itemId}}"
+                  >
+                    <i class="fa-solid fa-up-right-from-square"></i>
+                    {{localize "WOD5E_HUD.Store.OpenItem"}}
+                  </button>
+                {{/if}}
+              </article>
+            {{else}}
+              <p class="wod-store-empty">{{localize "WOD5E_HUD.Store.NoIssues"}}</p>
             {{/each}}
           </div>
         {{/if}}

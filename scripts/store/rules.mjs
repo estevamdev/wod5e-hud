@@ -95,6 +95,16 @@ export function advantageCost(points = 1) {
   return COSTS.advantage * points
 }
 
+export function bloodPotencyCost(from, to) {
+  const start = Math.max(0, Number(from) || 0)
+  const end = Math.max(start, Number(to) || 0)
+  let total = 0
+  for (let level = start + 1; level <= end; level += 1) {
+    total += level * COSTS.bloodPotency
+  }
+  return total
+}
+
 export function bloodPotencyMax(actor) {
   const raw =
     actor?.system?.headers?.generation ??

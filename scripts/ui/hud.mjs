@@ -471,6 +471,18 @@ export class Wod5eHud {
       return
     }
 
+    const configuredSource = getSetting('storeCompendium', '')
+    const sourcePack = configuredSource ? game.packs?.get?.(configuredSource) : null
+    if (!sourcePack && (game.items?.size ?? 0) === 0) {
+      ui.notifications?.warn?.(
+        localize(
+          'WOD5E_HUD.Store.NoItems',
+          'No items imported. Import items from a compendium into the Items tab.'
+        )
+      )
+      return
+    }
+
     try {
       if (this.storeApp && this.storeApp.actor?.id !== actor.id) {
         this.storeApp.close?.()

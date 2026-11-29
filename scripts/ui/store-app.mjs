@@ -1,5 +1,6 @@
 import { getSetting, localize } from '../core/utils.mjs'
 import { buildCatalog, invalidateCatalogCache } from '../store/catalog.mjs'
+import { auditCatalog } from '../store/audit.mjs'
 import {
   COSTS,
   dependentTransactions,
@@ -86,6 +87,13 @@ const EQUIPMENT_TYPE_OPTIONS = [
   { id: 'gear', label: 'WOD5E_HUD.Store.Nav.Gear' }
 ]
 
+const INCONSISTENCIES_NAV = {
+  id: 'inconsistencies',
+  label: 'WOD5E_HUD.Store.Nav.Inconsistencies',
+  icon: 'fa-solid fa-triangle-exclamation',
+  gmOnly: true
+}
+
 const STORE_DIALOG_CLASSES = ['wod5e', 'wod-store-dialog']
 const PREVIEW_DIALOG_CLASSES = [...STORE_DIALOG_CLASSES, 'wod-store-preview-dialog']
 
@@ -154,6 +162,15 @@ function navTabs(id) {
   return navEntry(id).tabs ?? []
 }
 
+function storeTypeLabel(type) {
+  if (type === 'weapon') return localize('WOD5E_HUD.Store.Nav.Weapons', 'Weapons')
+  if (type === 'armor') return localize('WOD5E_HUD.Store.Nav.Armor', 'Armor')
+  if (type === 'gear') return localize('WOD5E_HUD.Store.Nav.Gear', 'Gear')
+  if (type === 'drive') return localize('WOD5E_HUD.Store.Type.Vehicle', 'Vehicle')
+  if (type === 'feature') return localize('WOD5E_HUD.Store.Type.Feature', 'Feature')
+  return localize(TYPE_KEYS[type] ?? type, type)
+}
+
 function emptyCatalog(actor) {
   return {
     xp: remainingXP(actor),
@@ -204,8 +221,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.onChange = onChange ?? (() => {})
     this.activeNav = 'traits'
     this.activeSub = null
-    this.activeFilter = 'all'
-    this.searchText = ''
+    this.filterStates = new Map()
     this._catalog = null
     this._options = new Map()
     this._busy = false
@@ -242,85 +258,244 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         groups: [...catalog.weapons, ...catalog.armor, ...catalog.gear]
       }
     }
+    if (nav === 'inconsistencies') return { kind: 'inconsistencies' }
     return { kind: 'transactions' }
   }
 
-  #filterOptions(panel) {
-    const all = {
-      id: 'all',
-      label: localize('WOD5E_HUD.Store.FilterAll', 'All')
+  #filterKey() {
+    return `${this.activeNav}:${this.activeSub ?? ''}`
+  }
+
+  #filterState() {
+    const key = this.#filterKey()
+    if (!this.filterStates.has(key)) {
+      this.filterStates.set(key, { search: '', facets: {} })
     }
-    if (panel.kind === 'transactions') return [all]
-    if (this.activeNav === 'traits') {
+    return this.filterStates.get(key)
+  }
+
+  #panelOptions(panel) {
+    if (panel.kind === 'inconsistencies') return []
+    if (panel.kind === 'sheet') {
       return [
-        all,
-        {
-          id: 'attribute',
-          label: localize('WOD5E_HUD.Store.Nav.Attributes', 'Attributes')
-        },
-        {
-          id: 'skill',
-          label: localize('WOD5E_HUD.Store.Nav.Skills', 'Skills')
-        },
-        {
-          id: 'physical',
-          label: localize('WOD5E_HUD.Store.Physical', 'Physical')
-        },
-        {
-          id: 'social',
-          label: localize('WOD5E_HUD.Store.Social', 'Social')
-        },
-        {
-          id: 'mental',
-          label: localize('WOD5E_HUD.Store.Mental', 'Mental')
-        },
-        {
-          id: 'bloodPotency',
-          label: localize('WOD5E_HUD.Store.BloodPotency', 'Blood Potency')
-        }
-      ]
+        ...panel.attributes.flatMap((group) => group.options),
+        ...panel.skills.flatMap((group) => group.options),
+        panel.bloodPotency
+      ].filter(Boolean)
     }
-    if (this.activeNav === 'powers' && this.activeSub === 'disciplines') {
-      return [
-        all,
-        {
-          id: 'clan',
-          label: localize('WOD5E_HUD.Store.Clan', 'Clan')
-        },
-        {
-          id: 'other',
-          label: localize('WOD5E_HUD.Store.OtherDisciplines', 'Other')
-        },
-        {
-          id: 'buyable',
-          label: localize('WOD5E_HUD.Store.BuyableOnly', 'Only buyable')
-        }
-      ]
+    if (panel.kind === 'disciplines') {
+      return panel.disciplines.flatMap((discipline) => discipline.powers ?? [])
     }
-    if (this.activeNav === 'items') {
-      const present = new Set(
-        (this._catalog?.options ?? [])
-          .filter((option) => ['weapon', 'armor', 'gear'].includes(option.type))
-          .map((option) => option.type)
+    if (panel.kind === 'rows' || panel.kind === 'cardGroups') {
+      return panel.groups.flatMap((group) => group.options)
+    }
+    return []
+  }
+
+  #facetValue(option, facetId) {
+    if (!option) return ''
+    if (facetId === 'type') return option.type ?? ''
+    if (facetId === 'category') return option.groupLabel || option.filterCategory || ''
+    if (facetId === 'level') {
+      return option.level ?? option.fromPoints ?? option.current ?? ''
+    }
+    if (facetId === 'resources') return option.resourceLevel ?? ''
+    if (facetId === 'available') return option.available ? 'yes' : 'no'
+    if (facetId === 'owned') {
+      return option.owned ||
+        Number(option.current) > 0 ||
+        Number(option.fromPoints) > 0 ||
+        option.maxed
+        ? 'yes'
+        : 'no'
+    }
+    if (facetId === 'clan') return option.filterType ?? ''
+    return ''
+  }
+
+  #facetLabel(facetId, value, option) {
+    if (facetId === 'type') return storeTypeLabel(value)
+    if (facetId === 'category') {
+      if (value === 'physical') return localize('WOD5E_HUD.Store.Physical', 'Physical')
+      if (value === 'social') return localize('WOD5E_HUD.Store.Social', 'Social')
+      if (value === 'mental') return localize('WOD5E_HUD.Store.Mental', 'Mental')
+      return option?.groupLabel || option?.filterCategory || value
+    }
+    if (facetId === 'level') return `${localize('WOD5E_HUD.Store.Level', 'Level')} ${value}`
+    if (facetId === 'resources') {
+      return `${localize('WOD5E_HUD.Store.Resources', 'Resources')} ${value}`
+    }
+    if (facetId === 'available') {
+      return value === 'yes'
+        ? localize('WOD5E_HUD.Store.Available', 'Available')
+        : localize('WOD5E_HUD.Store.NotAvailable', 'Unavailable')
+    }
+    if (facetId === 'owned') {
+      return value === 'yes'
+        ? localize('WOD5E_HUD.Store.OwnedYes', 'Owned')
+        : localize('WOD5E_HUD.Store.NotOwned', 'Not owned')
+    }
+    if (facetId === 'clan') {
+      return value === 'clan'
+        ? localize('WOD5E_HUD.Store.ClanDiscipline', 'Clan')
+        : localize('WOD5E_HUD.Store.OtherDisciplines', 'Other')
+    }
+    if (facetId === 'status') {
+      return value === 'refunded'
+        ? localize('WOD5E_HUD.Store.Refunded', 'Refunded')
+        : localize('WOD5E_HUD.Store.Active', 'Active')
+    }
+    return String(value)
+  }
+
+  #buildFilterFacets(panel) {
+    const state = this.#filterState()
+    const facets = new Map()
+
+    const add = (id, value, label) => {
+      if (value === null || value === undefined || value === '') return
+      const key = String(value)
+      if (!facets.has(id)) facets.set(id, new Map())
+      const options = facets.get(id)
+      if (!options.has(key)) options.set(key, { value: key, label: String(label), count: 0 })
+      options.get(key).count += 1
+    }
+
+    const ids =
+      panel.kind === 'sheet'
+        ? ['type', 'category', 'level', 'available', 'owned']
+        : panel.kind === 'disciplines'
+          ? ['level', 'available', 'owned']
+          : panel.kind === 'rows'
+            ? ['advantages', 'flaws'].includes(this.activeNav)
+              ? ['available', 'owned']
+              : ['type', 'category', 'level', 'resources', 'available', 'owned']
+            : panel.kind === 'cardGroups'
+              ? ['level', 'available', 'owned']
+              : []
+
+    for (const option of this.#panelOptions(panel)) {
+      for (const id of ids) {
+        const value = this.#facetValue(option, id)
+        add(id, value, this.#facetLabel(id, value, option))
+      }
+    }
+
+    if (panel.kind === 'disciplines') {
+      for (const discipline of panel.disciplines) {
+        add(
+          'clan',
+          discipline.filterType,
+          this.#facetLabel('clan', discipline.filterType, discipline)
+        )
+      }
+    }
+
+    if (panel.kind === 'inconsistencies') {
+      for (const entry of this._issues ?? []) {
+        add(
+          'severity',
+          entry.severity,
+          localize(`WOD5E_HUD.Store.Severity.${entry.severity}`, entry.severity)
+        )
+        add('code', entry.code, entry.codeLabel ?? entry.code)
+        add('type', entry.itemType, storeTypeLabel(entry.itemType))
+      }
+    }
+
+    if (panel.kind === 'transactions') {
+      for (const transaction of this._transactions ?? []) {
+        add(
+          'status',
+          transaction.refunded ? 'refunded' : 'active',
+          this.#facetLabel('status', transaction.refunded ? 'refunded' : 'active')
+        )
+        add('type', transaction.type, storeTypeLabel(transaction.type))
+        add('user', transaction.userName, transaction.userName)
+      }
+    }
+
+    for (const [id, selected] of Object.entries(state.facets)) {
+      const facet = facets.get(id)
+      if (!facet) {
+        delete state.facets[id]
+        continue
+      }
+      for (const value of [...selected]) {
+        if (!facet.has(value)) selected.delete(value)
+      }
+      if (!selected.size) delete state.facets[id]
+    }
+
+    const labels = {
+      type: 'WOD5E_HUD.Store.FilterType',
+      category: 'WOD5E_HUD.Store.FilterCategory',
+      level: 'WOD5E_HUD.Store.Level',
+      resources: 'WOD5E_HUD.Store.Resources',
+      available: 'WOD5E_HUD.Store.FilterAvailability',
+      owned: 'WOD5E_HUD.Store.FilterOwned',
+      clan: 'WOD5E_HUD.Store.FilterCategory',
+      status: 'WOD5E_HUD.Store.FilterStatus',
+      user: 'WOD5E_HUD.Store.FilterUser',
+      severity: 'WOD5E_HUD.Store.FilterSeverity',
+      code: 'WOD5E_HUD.Store.FilterIssue'
+    }
+
+    return [...facets.entries()]
+      .map(([id, options]) => ({
+        id,
+        label: localize(labels[id] ?? id, id),
+        options: [...options.values()]
+          .sort((a, b) =>
+            id === 'level' ? Number(a.value) - Number(b.value) : a.label.localeCompare(b.label)
+          )
+          .map((option) => ({
+            ...option,
+            checked: state.facets[id]?.has(option.value) ?? false
+          }))
+      }))
+      .filter((facet) => facet.options.length > 1)
+  }
+
+  #matchesFacetValues(values, facets) {
+    for (const [id, selected] of Object.entries(facets)) {
+      if (!selected?.size) continue
+      if (!selected.has(String(values[id] ?? ''))) return false
+    }
+    return true
+  }
+
+  #matchesOption(option, text, facets) {
+    if (!option) return false
+    if (text && !(option.searchText ?? '').includes(text)) return false
+    return this.#matchesFacetValues(
+      Object.fromEntries(
+        ['type', 'category', 'level', 'available', 'owned', 'clan'].map((id) => [
+          id,
+          this.#facetValue(option, id)
+        ])
+      ),
+      facets
+    )
+  }
+
+  #panelResultCount(panel) {
+    if (panel.kind === 'inconsistencies') return this._issues?.length ?? 0
+    if (panel.kind === 'disciplines') {
+      return panel.disciplines.reduce(
+        (total, discipline) => total + (discipline.powers?.length ?? 0),
+        0
       )
-      return [
-        all,
-        ...EQUIPMENT_TYPE_OPTIONS.filter((type) => present.has(type.id)).map((type) => ({
-          id: type.id,
-          label: localize(type.label, type.id)
-        }))
-      ]
     }
-    if ((panel.kind === 'rows' || panel.kind === 'cardGroups') && panel.groups.length > 1) {
-      return [all, ...panel.groups.map((group) => ({ id: group.id, label: group.label }))]
-    }
-    return [all]
+    if (panel.kind === 'transactions') return this._transactions?.length ?? 0
+    return this.#panelOptions(panel).length
   }
 
   async _prepareContext() {
     const data = await super._prepareContext()
     const actor = this.actor
     if (!actor) return { ...data, empty: true }
+    const isGM = Boolean(game.user?.isGM)
 
     let catalog
     let catalogError = false
@@ -333,6 +508,13 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     this._catalog = catalog
+    const issues = isGM ? auditCatalog(catalog) : []
+    this._issues = issues
+    const issuesByItem = new Map()
+    for (const entry of issues) {
+      if (!issuesByItem.has(entry.itemId)) issuesByItem.set(entry.itemId, [])
+      issuesByItem.get(entry.itemId).push(entry)
+    }
     this._options.clear()
     for (const option of catalog.options) {
       if (!option.rowMeta) {
@@ -363,10 +545,23 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
               }`
             : option.reason || localize('WOD5E_HUD.Store.Unavailable', 'Unavailable.')
       }
+      const sourceIds = option.sourceIds ?? (option.sourceId ? [option.sourceId] : [])
+      const itemIssues = sourceIds.flatMap((id) => issuesByItem.get(id) ?? [])
+      if (itemIssues.length) {
+        option.issueCount = itemIssues.length
+        option.issueSeverity = itemIssues.some((entry) => entry.severity === 'error')
+          ? 'error'
+          : itemIssues.some((entry) => entry.severity === 'warning')
+            ? 'warning'
+            : 'info'
+        option.issueTooltip = `${itemIssues.length} ${localize(
+          'WOD5E_HUD.Store.Inconsistencies',
+          'inconsistencies'
+        )}`
+      }
       this._options.set(option.id, option)
     }
 
-    const isGM = Boolean(game.user?.isGM)
     const storeEnabled = Boolean(getSetting('storeEnabled', true))
     if (!storeEnabled) {
       for (const option of catalog.options) {
@@ -397,17 +592,53 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       ...tab,
       active: tab.id === this.activeSub
     }))
-    const navigation = NAVIGATION.map((entry) => ({
+    const navigationEntries = isGM ? [...NAVIGATION, INCONSISTENCIES_NAV] : NAVIGATION
+    const navigation = navigationEntries.map((entry) => ({
       ...entry,
       active: entry.id === this.activeNav
     }))
 
-    const panel = this.#panelFor(catalog)
-    const filterOptions = this.#filterOptions(panel)
-    if (!filterOptions.some((option) => option.id === this.activeFilter)) {
-      this.activeFilter = 'all'
+    const issueGroups = []
+    const issueGroupsMap = new Map()
+    for (const entry of issues) {
+      const key = entry.itemId || `${entry.itemName}:${entry.itemType}`
+      if (!issueGroupsMap.has(key)) {
+        issueGroupsMap.set(key, {
+          itemId: entry.itemId,
+          itemName: entry.itemName,
+          itemType: entry.itemType,
+          img: entry.img,
+          typeLabel: storeTypeLabel(entry.itemType),
+          severity: 'info',
+          severityLabel: localize('WOD5E_HUD.Store.Severity.info', 'Info'),
+          codes: new Set(),
+          issues: []
+        })
+      }
+      const group = issueGroupsMap.get(key)
+      group.issues.push(entry)
+      group.codes.add(entry.code)
+      if (entry.severity === 'error') {
+        group.severity = 'error'
+        group.severityLabel = localize('WOD5E_HUD.Store.Severity.error', 'Error')
+      } else if (entry.severity === 'warning' && group.severity !== 'error') {
+        group.severity = 'warning'
+        group.severityLabel = localize('WOD5E_HUD.Store.Severity.warning', 'Warning')
+      }
     }
-    for (const option of filterOptions) option.selected = option.id === this.activeFilter
+    for (const group of issueGroupsMap.values()) {
+      group.codes = [...group.codes].join(' ')
+      group.count = group.issues.length
+      group.code = group.issues[0]?.code ?? ''
+      issueGroups.push(group)
+    }
+    issueGroups.sort(
+      (a, b) =>
+        ({ error: 0, warning: 1, info: 2 })[a.severity] -
+          { error: 0, warning: 1, info: 2 }[b.severity] || a.itemName.localeCompare(b.itemName)
+    )
+
+    const panel = this.#panelFor(catalog)
 
     const transactions = getTransactions(actor).map((transaction) => {
       const cost = Number(transaction.cost) || 0
@@ -444,6 +675,17 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
             : info.reason
       }
     })
+
+    this._transactions = transactions
+    this._panel = panel
+    this._panelKind = panel.kind
+    const filterState = this.#filterState()
+    const filterFacets = this.#buildFilterFacets(panel)
+    this._facetDefinitions = filterFacets
+    const activeFilterCount = Object.values(filterState.facets).reduce(
+      (total, selected) => total + (selected?.size ?? 0),
+      0
+    )
 
     const generation =
       actor.system?.headers?.generation ?? actor.system?.blood?.generation ?? ''
@@ -482,20 +724,21 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       showGroups,
       showCardGroups,
       showTransactions,
+      showInconsistencies: panel.kind === 'inconsistencies',
+      issueGroups,
+      issueCount: issues.length,
       disciplines: catalog.disciplines,
-      showSearch: !showTransactions,
-      showFilter: filterOptions.length > 1,
-      filterOptions,
-      activeFilter: this.activeFilter,
-      searchText: this.searchText,
+      showSearch: true,
+      showFilter: filterFacets.length > 0,
+      filterFacets,
+      activeFilterCount,
+      resultCount: this.#panelResultCount(panel),
+      searchText: filterState.search,
       traits: catalog.traits,
       bloodPotency: catalog.bloodPotency,
       currentGroups: panel.kind === 'rows' || panel.kind === 'cardGroups' ? panel.groups : [],
       transactions,
-      undoWindow: formatUndoWindow(),
-      hasPack: Boolean(catalog.pack),
-      showPackNotice:
-        !catalog.pack && ['powers', 'items', 'advantages', 'flaws'].includes(this.activeNav)
+      undoWindow: formatUndoWindow()
     }
   }
 
@@ -511,8 +754,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         if (id === this.activeNav) return
         this.activeNav = id
         this.activeSub = navTabs(id)[0]?.id ?? null
-        this.activeFilter = 'all'
-        this.searchText = ''
         await this.render(true)
       })
     })
@@ -523,8 +764,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         const id = button.dataset.storeSubtab
         if (id === this.activeSub) return
         this.activeSub = id
-        this.activeFilter = 'all'
-        this.searchText = ''
         await this.render(true)
       })
     })
@@ -542,6 +781,17 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
           await this.#cascadeRefund(button.dataset.transactionId)
         }
         if (action === 'clear-transactions') await this.#clearTransactions()
+        if (action === 'open-item') {
+          const itemId = button.dataset.itemId
+          let item = game.items?.get?.(itemId) ?? null
+          if (!item) {
+            const pack = [...(game.packs ?? [])].find(
+              (candidate) => candidate.documentName === 'Item' && candidate.index?.has(itemId)
+            )
+            item = pack ? await pack.getDocument(itemId) : null
+          }
+          item?.sheet?.render(true)
+        }
         if (action === 'refresh') {
           invalidateCatalogCache()
           await this.render(true)
@@ -557,20 +807,263 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       })
     })
 
+    const state = this.#filterState()
     const search = element.querySelector('[data-store-search]')
-    search?.addEventListener('input', () => {
-      this.searchText = search.value
-      clearTimeout(this._filterTimer)
-      this._filterTimer = setTimeout(() => this.#applyListFilter(), 80)
+    if (search) {
+      search.value = state.search
+      search.addEventListener('input', () => {
+        state.search = search.value
+        clearTimeout(this._filterTimer)
+        this._filterTimer = setTimeout(() => this.#applyFilters(), 40)
+      })
+    }
+
+    const filterToggle = element.querySelector('[data-store-filter-toggle]')
+    const filterPanel = element.querySelector('[data-store-filter-panel]')
+    filterToggle?.addEventListener('click', (event) => {
+      event.preventDefault()
+      if (!filterPanel) return
+      filterPanel.hidden = !filterPanel.hidden
+      filterToggle.classList.toggle('is-open', !filterPanel.hidden)
     })
 
-    const filter = element.querySelector('[data-store-filter]')
-    filter?.addEventListener('change', () => {
-      this.activeFilter = filter.value
-      this.#applyListFilter()
+    element.querySelectorAll('[data-store-facet]').forEach((input) => {
+      input.addEventListener('change', () => {
+        const id = input.dataset.storeFacet
+        const value = input.value
+        const selected = state.facets[id] ?? new Set()
+        if (input.checked) selected.add(value)
+        else selected.delete(value)
+        if (selected.size) state.facets[id] = selected
+        else delete state.facets[id]
+        this.#applyFilters()
+      })
     })
 
-    this.#applyListFilter()
+    element.querySelector('[data-store-clear-filters]')?.addEventListener('click', (event) => {
+      event.preventDefault()
+      this.#clearFilters()
+    })
+
+    element.querySelector('[data-store-active-filters]')?.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-store-remove-facet]')
+      if (!button) return
+      event.preventDefault()
+      const id = button.dataset.storeRemoveFacet
+      const value = button.dataset.value
+      const selected = state.facets[id]
+      if (selected) {
+        selected.delete(value)
+        if (!selected.size) delete state.facets[id]
+      }
+      const input = [...element.querySelectorAll('[data-store-facet]')].find(
+        (candidate) => candidate.dataset.storeFacet === id && candidate.value === value
+      )
+      if (input) input.checked = false
+      this.#applyFilters()
+    })
+
+    this.#cacheFilterData()
+    this.#applyFilters()
+  }
+
+  #clearFilters() {
+    const state = this.#filterState()
+    state.search = ''
+    state.facets = {}
+    const search = this.element?.querySelector('[data-store-search]')
+    if (search) search.value = ''
+    this.element
+      ?.querySelectorAll('[data-store-facet]')
+      .forEach((input) => (input.checked = false))
+    this.#applyFilters()
+  }
+
+  #cacheFilterData() {
+    const body = this.element?.querySelector('[data-store-panel-body]')
+    if (!body) return
+
+    this._filterRows = [...body.querySelectorAll('[data-store-row]')].map((row) => ({
+      el: row,
+      option: this._options.get(row.dataset.optionId) ?? null,
+      search: row.dataset.search ?? ''
+    }))
+
+    this._filterCards = [...body.querySelectorAll('[data-discipline-card]')].map((card) => ({
+      el: card,
+      option: this._options.get(card.dataset.optionId) ?? null,
+      head: card.querySelector('[data-discipline-head]'),
+      powers: [...card.querySelectorAll('[data-store-row]')].map((row) => ({
+        el: row,
+        option: this._options.get(row.dataset.optionId) ?? null,
+        search: row.dataset.search ?? ''
+      }))
+    }))
+
+    this._filterTransactions = [...body.querySelectorAll('.wod-store-transaction')].map(
+      (transaction) => ({
+        el: transaction,
+        search: transaction.dataset.search ?? '',
+        type: transaction.dataset.filterType ?? '',
+        status: transaction.dataset.filterStatus ?? '',
+        user: transaction.dataset.filterUser ?? ''
+      })
+    )
+
+    this._filterIssues = [...body.querySelectorAll('[data-store-issue]')].map((entry) => ({
+      el: entry,
+      search: entry.dataset.search ?? '',
+      severity: entry.dataset.severity ?? '',
+      codes: (entry.dataset.code ?? '').split(/\s+/).filter(Boolean),
+      type: entry.dataset.filterType ?? ''
+    }))
+  }
+
+  #applyFilters() {
+    const body = this.element?.querySelector('[data-store-panel-body]')
+    if (!body) return
+
+    const state = this.#filterState()
+    const text = normalizeText(state.search)
+    let visible = 0
+
+    if (this._panelKind === 'disciplines') {
+      for (const card of this._filterCards ?? []) {
+        const cardMatches =
+          card.option &&
+          this.#matchesFacetValues({ clan: card.option.filterType }, state.facets)
+        const headText = normalizeText(card.option?.searchText ?? '')
+        const headMatchesSearch = !text || headText.includes(text)
+        let visiblePowers = 0
+
+        for (const power of card.powers) {
+          const show =
+            cardMatches &&
+            this.#matchesOption(power.option, headMatchesSearch ? '' : text, state.facets)
+          power.el.classList.toggle('is-hidden', !show)
+          if (show) visiblePowers += 1
+        }
+
+        const filtering =
+          Boolean(text) || Object.values(state.facets).some((selected) => selected?.size)
+        for (const group of card.el.querySelectorAll('[data-discipline-group]')) {
+          const hasVisible = [...group.querySelectorAll('[data-store-row]')].some(
+            (row) => !row.classList.contains('is-hidden')
+          )
+          group.classList.toggle('is-hidden', filtering && !hasVisible)
+        }
+
+        const showCard = Boolean(cardMatches && (headMatchesSearch || visiblePowers > 0))
+        card.el.classList.toggle('is-hidden', !showCard)
+        visible += visiblePowers
+      }
+    } else if (this._panelKind === 'inconsistencies') {
+      for (const entry of this._filterIssues ?? []) {
+        const matchesText = !text || normalizeText(entry.search).includes(text)
+        const selectedCodes = state.facets.code
+        const codeMatches =
+          !selectedCodes?.size || entry.codes.some((code) => selectedCodes.has(code))
+        const show =
+          matchesText &&
+          codeMatches &&
+          this.#matchesFacetValues(
+            {
+              severity: entry.severity,
+              type: entry.type
+            },
+            state.facets
+          )
+        entry.el.classList.toggle('is-hidden', !show)
+        if (show) visible += 1
+      }
+    } else if (this._panelKind === 'transactions') {
+      for (const transaction of this._filterTransactions ?? []) {
+        const matchesText = !text || normalizeText(transaction.search).includes(text)
+        const show =
+          matchesText &&
+          this.#matchesFacetValues(
+            {
+              status: transaction.status,
+              type: transaction.type,
+              user: transaction.user
+            },
+            state.facets
+          )
+        transaction.el.classList.toggle('is-hidden', !show)
+        if (show) visible += 1
+      }
+    } else {
+      for (const row of this._filterRows ?? []) {
+        const show = this.#matchesOption(row.option, text, state.facets)
+        row.el.classList.toggle('is-hidden', !show)
+        if (show) visible += 1
+      }
+
+      for (const section of body.querySelectorAll('[data-store-section]')) {
+        const hasVisible = [...section.querySelectorAll('[data-store-row]')].some(
+          (row) => !row.classList.contains('is-hidden')
+        )
+        section.classList.toggle('is-hidden', !hasVisible)
+      }
+
+      for (const block of body.querySelectorAll('[data-store-block]')) {
+        const hasVisible = [...block.querySelectorAll('[data-store-row]')].some(
+          (row) => !row.classList.contains('is-hidden')
+        )
+        block.classList.toggle('is-hidden', !hasVisible)
+      }
+    }
+
+    this.#updateFilterChrome(visible)
+  }
+
+  #updateFilterChrome(visible) {
+    const state = this.#filterState()
+    const count = this.element?.querySelector('[data-store-result-count]')
+    if (count) count.textContent = String(visible)
+
+    const toggle = this.element?.querySelector('[data-store-filter-toggle]')
+    if (toggle) {
+      const total = Object.values(state.facets).reduce(
+        (sum, selected) => sum + (selected?.size ?? 0),
+        0
+      )
+      let badge = toggle.querySelector('[data-store-filter-count]')
+      if (total > 0) {
+        if (!badge) {
+          badge = document.createElement('strong')
+          badge.dataset.storeFilterCount = ''
+          toggle.append(badge)
+        }
+        badge.textContent = String(total)
+      } else {
+        badge?.remove()
+      }
+    }
+
+    const chips = this.element?.querySelector('[data-store-active-filters]')
+    if (!chips) return
+    chips.replaceChildren()
+
+    for (const facet of this._facetDefinitions ?? []) {
+      const selected = state.facets[facet.id]
+      if (!selected?.size) continue
+      for (const value of selected) {
+        const option = facet.options.find((entry) => entry.value === value)
+        const chip = document.createElement('span')
+        chip.className = 'wod-store-active-filter'
+        const label = document.createElement('span')
+        label.textContent = option?.label ?? value
+        const remove = document.createElement('button')
+        remove.type = 'button'
+        remove.textContent = '×'
+        remove.dataset.storeRemoveFacet = facet.id
+        remove.dataset.value = value
+        remove.setAttribute('aria-label', `Remove ${label.textContent}`)
+        chip.append(label, remove)
+        chips.append(chip)
+      }
+    }
   }
 
   #updateOptionLevel(control) {
@@ -584,11 +1077,13 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     option.toPoints = level
     option.cost = levelData.cost
     option.free = levelData.free
-    option.itemData = levelData.data
+    if (levelData.data) option.itemData = levelData.data
     option.selectedCostLabel = levelData.free
       ? localize('WOD5E_HUD.Store.Free', 'Free')
       : `${levelData.cost} XP`
-    option.previewDescription = levelData.description
+    if (levelData.description !== undefined) {
+      option.previewDescription = levelData.description
+    }
     option.previewMeta = [
       option.subtitle,
       `${localize('WOD5E_HUD.Store.Target', 'Target')}: ${level}`,
@@ -631,111 +1126,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const price = row.querySelector('[data-store-level-price]')
       if (price) price.textContent = option.selectedCostLabel
     }
-  }
-
-  #applyListFilter() {
-    if (!this.element?.querySelector('[data-store-search]')) return
-    const body = this.element.querySelector('[data-store-panel-body]')
-    if (!body) return
-
-    const text = normalizeText(this.searchText)
-    const filter = this.activeFilter || 'all'
-    const cards = [...body.querySelectorAll('[data-discipline-card]')]
-    if (cards.length > 0) {
-      this.#applyDisciplineFilter(body, cards, text, filter)
-      return
-    }
-
-    const rows = [...body.querySelectorAll('[data-store-row]')]
-    let visible = 0
-
-    for (const row of rows) {
-      const matchesText = !text || (row.dataset.search ?? '').includes(text)
-      const matchesFilter =
-        filter === 'all' ||
-        row.dataset.filterType === filter ||
-        row.dataset.filterCategory === filter
-      const show = matchesText && matchesFilter
-      row.classList.toggle('is-hidden', !show)
-      if (show) visible += 1
-    }
-
-    for (const section of body.querySelectorAll('[data-store-section]')) {
-      const hasVisible = [...section.querySelectorAll('[data-store-row]')].some(
-        (row) => !row.classList.contains('is-hidden')
-      )
-      section.classList.toggle('is-hidden', !hasVisible)
-    }
-
-    for (const block of body.querySelectorAll('[data-store-block]')) {
-      const hasVisible = [...block.querySelectorAll('[data-store-row]')].some(
-        (row) => !row.classList.contains('is-hidden')
-      )
-      block.classList.toggle('is-hidden', !hasVisible)
-    }
-
-    const empty = body.querySelector('[data-store-no-results]')
-    if (empty) empty.classList.toggle('is-hidden', visible > 0)
-  }
-
-  #applyDisciplineFilter(body, cards, text, filter) {
-    let visible = 0
-
-    for (const card of cards) {
-      const head = card.querySelector('[data-discipline-head]')
-      const powers = [...card.querySelectorAll('[data-store-row]')]
-      if (!head) continue
-
-      const headSearch = head.dataset.search ?? ''
-      const headFilter = head.dataset.filterType ?? ''
-      const headMatchesText = !text || headSearch.includes(text)
-      const headMatchesFilter =
-        filter === 'all' || filter === 'buyable' || headFilter === filter
-
-      if (filter === 'buyable') {
-        const buyablePowers = powers.filter(
-          (power) =>
-            power.dataset.buyable === 'true' &&
-            (!text || (power.dataset.search ?? '').includes(text))
-        )
-        if (buyablePowers.length === 0) {
-          card.classList.add('is-hidden')
-          continue
-        }
-
-        card.classList.remove('is-hidden')
-        head.classList.remove('is-hidden')
-        for (const power of powers) {
-          power.classList.toggle('is-hidden', !buyablePowers.includes(power))
-        }
-        visible += 1
-        continue
-      }
-
-      if (!headMatchesFilter) {
-        card.classList.add('is-hidden')
-        continue
-      }
-
-      let visiblePowers = 0
-      for (const power of powers) {
-        const matches = headMatchesText || !text || (power.dataset.search ?? '').includes(text)
-        power.classList.toggle('is-hidden', !matches)
-        if (matches) visiblePowers += 1
-      }
-
-      if (!headMatchesText && visiblePowers === 0) {
-        card.classList.add('is-hidden')
-        continue
-      }
-
-      card.classList.remove('is-hidden')
-      head.classList.remove('is-hidden')
-      visible += 1
-    }
-
-    const empty = body.querySelector('[data-store-no-results]')
-    if (empty) empty.classList.toggle('is-hidden', visible > 0)
   }
 
   async #enrich(html) {

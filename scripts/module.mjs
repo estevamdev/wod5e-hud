@@ -74,6 +74,13 @@ Hooks.once('ready', async () => {
       if (hud.isActiveActor(actor)) hud.scheduleStatusUpdate()
     })
 
+    const refreshStoreForItem = (item) => {
+      if (!item?.parent) hud.refreshStoreApp()
+    }
+    Hooks.on('createItem', refreshStoreForItem)
+    Hooks.on('updateItem', refreshStoreForItem)
+    Hooks.on('deleteItem', refreshStoreForItem)
+
     Hooks.on('updateToken', (document, changes) => {
       if (!hud.isActiveToken(document)) return
       if (
