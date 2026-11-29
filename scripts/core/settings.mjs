@@ -92,7 +92,23 @@ export function registerSettings() {
     default: false
   })
 
+  // Legacy setting. Kept registered so the inverse allow setting can be
+  // migrated once from existing worlds.
   game.settings.register(MODULE_ID, 'lockPlayerResources', {
+    scope: 'world',
+    config: false,
+    type: Boolean,
+    default: false
+  })
+
+  game.settings.register(MODULE_ID, 'allowPlayerResources', {
+    scope: 'world',
+    config: false,
+    type: Boolean,
+    default: false
+  })
+
+  game.settings.register(MODULE_ID, 'resourceLockMigrated', {
     scope: 'world',
     config: false,
     type: Boolean,
@@ -126,4 +142,15 @@ export function registerSettings() {
     type: String,
     default: 'trained'
   })
+}
+
+export async function migrateResourceLockSetting() {
+  try {
+    if (game.settings.get(MODULE_ID, 'resourceLockMigrated')) return
+    const legacyLocked = Boolean(game.settings.get(MODULE_ID, 'lockPlayerResources'))
+    await game.settings.set(MODULE_ID, 'allowPlayerResources', !legacyLocked)
+    await game.settings.set(MODULE_ID, 'resourceLockMigrated', true)
+  } catch (error) {
+    console.warn('WOD5E HUD | failed to migrate resource lock setting', error)
+  }
 }

@@ -300,31 +300,31 @@
         </div>
       </div>
 
-      <div class="wod-settings-row wod-settings-row--static {{#unless lockResourcesAvailable}}is-locked{{/unless}}">
+      <div class="wod-settings-row wod-settings-row--static {{#unless allowResourcesAvailable}}is-locked{{/unless}}">
         <span class="wod-settings-copy">
-          <strong>{{localize "WOD5E_HUD.Store.LockResources"}}</strong>
-          <small>{{localize "WOD5E_HUD.Store.LockResourcesHint"}}</small>
+          <strong>{{localize "WOD5E_HUD.Store.AllowResources"}}</strong>
+          <small>{{localize "WOD5E_HUD.Store.AllowResourcesHint"}}</small>
         </span>
         <div
           class="wod-segmented"
           role="group"
-          aria-label="{{localize 'WOD5E_HUD.Store.LockResources'}}"
+          aria-label="{{localize 'WOD5E_HUD.Store.AllowResources'}}"
         >
           <button
             type="button"
-            class="wod-segmented-option {{#if lockPlayerResources}}is-active{{/if}}"
-            data-world-setting-value="lockPlayerResources"
+            class="wod-segmented-option {{#if allowPlayerResources}}is-active{{/if}}"
+            data-world-setting-value="allowPlayerResources"
             data-value="true"
-            {{#unless lockResourcesAvailable}}disabled{{/unless}}
+            {{#unless allowResourcesAvailable}}disabled{{/unless}}
           >
             {{localize "WOD5E_HUD.Settings.StateEnabled"}}
           </button>
           <button
             type="button"
-            class="wod-segmented-option {{#unless lockPlayerResources}}is-active{{/unless}}"
-            data-world-setting-value="lockPlayerResources"
+            class="wod-segmented-option {{#unless allowPlayerResources}}is-active{{/unless}}"
+            data-world-setting-value="allowPlayerResources"
             data-value="false"
-            {{#unless lockResourcesAvailable}}disabled{{/unless}}
+            {{#unless allowResourcesAvailable}}disabled{{/unless}}
           >
             {{localize "WOD5E_HUD.Settings.StateDisabled"}}
           </button>

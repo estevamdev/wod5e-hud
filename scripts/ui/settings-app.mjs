@@ -57,8 +57,8 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const selectedPack = getSetting('storeCompendium', '')
     for (const option of packOptions) option.selected = option.id === selectedPack
     const lockPlayerSheet = Boolean(getSetting('lockPlayerSheet', false))
-    const lockPlayerResources =
-      lockPlayerSheet && Boolean(getSetting('lockPlayerResources', false))
+    const allowPlayerResources =
+      lockPlayerSheet && Boolean(getSetting('allowPlayerResources', false))
     const tabs = [
       {
         id: 'player',
@@ -111,8 +111,8 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
       allowCombatToggle,
       storeEnabled: Boolean(getSetting('storeEnabled', true)),
       lockPlayerSheet,
-      lockPlayerResources,
-      lockResourcesAvailable: lockPlayerSheet,
+      allowPlayerResources,
+      allowResourcesAvailable: lockPlayerSheet,
       undoWindowValue,
       undoWindowUnit,
       unitOptions,
@@ -199,9 +199,6 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
         const key = button.dataset.worldSettingValue
         const value = button.dataset.value === 'true'
         await setSetting(key, value)
-        if (key === 'lockPlayerSheet') {
-          await setSetting('lockPlayerResources', value)
-        }
         await this.onChange()
         this.render(true)
       })

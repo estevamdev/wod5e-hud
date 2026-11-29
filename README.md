@@ -123,9 +123,9 @@ the system Resist/Give in dialog.
   touchstones/convictions, equipment notes, age, apparent age, birth/death dates,
   biography, appearance, public notes and private notes; item drag and item
   editing are blocked. The GM can always edit everything.
-- A separate store setting locks **Health**, **Hunger**, **Willpower** and
-  **Humanity** for players. It is available only while the full sheet lock is
-  enabled. System rolls and store
+- A separate setting allows players to edit **Health**, **Hunger**,
+  **Willpower** and **Humanity** while the sheet lock is enabled. It is
+  available only while the full sheet lock is active. System rolls and store
   purchases still update the actor; manual edits do not.
 - GM-only controls carry a standard **GM** crown badge. The GM-only
   **Inconsistencies** page audits the store catalog only when the GM presses

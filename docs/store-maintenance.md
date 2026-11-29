@@ -6,7 +6,7 @@ The GM settings are split into top-level tabs:
 
 - **Table** — combat HUD availability and player toggle permission.
 - **Store** — store enablement, undo window, item source and the store shortcut.
-- **Locks** — player sheet lock and Health/Hunger/Willpower/Humanity lock.
+- **Locks** — player sheet lock and permission to edit Health/Hunger/Willpower/Humanity.
 
 Add new GM options to the smallest matching panel in `templates/settings.hbs`
 and declare the tab in `scripts/ui/settings-app.mjs`.
@@ -71,9 +71,10 @@ chronicle, ambition, desire, tenets, touchstones, sire, generation, equipment
 notes, age and biographical dates, biography history, appearance, public notes
 and private notes. Predator Type items can be dragged onto a locked sheet. Display-only `system.settings` fields stay editable.
 
-The resource lock is available only while the full sheet lock is enabled. With
-the full lock on and the resource lock off, players may still edit Health,
-Hunger, Willpower and Humanity. The visual lock disables native fields, prose
+The resource permission is available only while the full sheet lock is enabled.
+With the full lock on and the permission off, players cannot edit Health, Hunger,
+Willpower or Humanity. With the permission on, those four resources stay
+editable while the rest of the sheet remains locked. The visual lock disables native fields, prose
 mirrors, dot counters, item editing and image editing. The `preUpdateActor` and `preUpdateActorDelta`
 hooks enforce the same rule, so changing a field through the console or another
 form is still rejected. Runtime resource-only updates from system rolls are

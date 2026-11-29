@@ -1,5 +1,5 @@
 import { MODULE_ID, MODULE_TITLE } from './core/constants.mjs'
-import { registerSettings } from './core/settings.mjs'
+import { migrateResourceLockSetting, registerSettings } from './core/settings.mjs'
 import { Wod5eHud } from './ui/hud.mjs'
 import { registerStoreRequests } from './store/requests.mjs'
 import { invalidateCatalogCache } from './store/catalog.mjs'
@@ -53,6 +53,7 @@ Hooks.once('ready', async () => {
   }
 
   try {
+    await migrateResourceLockSetting()
     const hud = new Wod5eHud()
     activeHud = hud
     registerStoreRequests()
@@ -144,7 +145,7 @@ Hooks.once('ready', async () => {
         'undoWindowUnit',
         'storeCompendium',
         'lockPlayerSheet',
-        'lockPlayerResources'
+        'allowPlayerResources'
       ]
       if (!keys.includes(key)) return
 
@@ -161,7 +162,7 @@ Hooks.once('ready', async () => {
         hud.refreshStoreApp({ resetVerification: true })
       }
 
-      if (['lockPlayerSheet', 'lockPlayerResources', 'storeEnabled'].includes(key)) {
+      if (['lockPlayerSheet', 'allowPlayerResources', 'storeEnabled'].includes(key)) {
         const apps = new Set(Object.values(ui.windows ?? {}))
         const instances = foundry.applications?.instances
         if (instances instanceof Map || typeof instances?.values === 'function') {

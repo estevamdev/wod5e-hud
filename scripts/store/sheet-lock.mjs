@@ -160,7 +160,7 @@ function setPath(target, path, value) {
   current[parts.at(-1)] = value
 }
 
-function filterActorChanges(changes, lockSheet, lockResources, allowSystemResources = false) {
+function filterActorChanges(changes, lockSheet, allowResources, allowSystemResources = false) {
   const entries = flatten(changes)
   const allowed = {}
   for (const [path, value] of entries) {
@@ -168,14 +168,10 @@ function filterActorChanges(changes, lockSheet, lockResources, allowSystemResour
       setPath(allowed, path, value)
       continue
     }
-    if (lockSheet) {
-      if (!isAllowedSheetField(path)) {
-        if (isResourcePath(path) && !lockResources) {
-          setPath(allowed, path, value)
-        }
-        continue
+    if (lockSheet && !isAllowedSheetField(path)) {
+      if (isResourcePath(path) && allowResources) {
+        setPath(allowed, path, value)
       }
-    } else if (lockResources && isResourcePath(path)) {
       continue
     }
     setPath(allowed, path, value)
@@ -190,8 +186,9 @@ function applySheetLocks(app, html) {
   const actor = app?.actor ?? app?.document
   if (globalThis.game?.user?.isGM || actor?.documentName !== 'Actor') return
   const lockSheet = Boolean(getSetting('lockPlayerSheet', false))
-  const lockResources = lockSheet && Boolean(getSetting('lockPlayerResources', false))
-  if (!lockSheet && !lockResources) return
+  const allowResources = lockSheet && Boolean(getSetting('allowPlayerResources', false))
+  const lockResources = lockSheet && !allowResources
+  if (!lockSheet) return
 
   const root = html instanceof HTMLElement ? html : (html?.[0] ?? app.element)
   if (!root) return
@@ -208,7 +205,7 @@ function applySheetLocks(app, html) {
     for (const element of root.querySelectorAll('input, select, textarea')) {
       const name = element.getAttribute('name')
       if (!name || isAllowedSheetField(name)) continue
-      if (isResourcePath(name) && !lockResources) continue
+      if (isResourcePath(name) && allowResources) continue
       lockField(element)
     }
 
@@ -274,34 +271,25 @@ function applySheetLocks(app, html) {
 function guardActorUpdate(actor, changes, options) {
   if (globalThis.game?.user?.isGM || options?.[STORE_UPDATE]) return
   const lockSheet = Boolean(getSetting('lockPlayerSheet', false))
-  const lockResources = lockSheet && Boolean(getSetting('lockPlayerResources', false))
-  if (!lockSheet && !lockResources) return
+  const allowResources = lockSheet && Boolean(getSetting('allowPlayerResources', false))
+  if (!lockSheet) return
 
   const systemRoll = isSystemRollUpdate(changes)
-  if (!systemRoll && lockResources && hasResourceChange(actor, changes)) {
+  if (!systemRoll && !allowResources && hasResourceChange(actor, changes)) {
     warn(
       localize(
-        lockSheet ? 'WOD5E_HUD.Store.SheetLocked' : 'WOD5E_HUD.Store.ResourceLocked',
-        lockSheet
-          ? 'Sheet changes are locked by the GM.'
-          : 'Health, Hunger and Willpower are locked by the GM.'
+        'WOD5E_HUD.Store.ResourceLocked',
+        'Health, Hunger, Willpower and Humanity are locked by the GM.'
       )
     )
     setTimeout(() => refreshOpenSheet(actor), 0)
     return false
   }
 
-  const allowed = filterActorChanges(changes, lockSheet, lockResources, systemRoll)
+  const allowed = filterActorChanges(changes, lockSheet, allowResources, systemRoll)
   if (allowed) return
 
-  warn(
-    localize(
-      lockSheet ? 'WOD5E_HUD.Store.SheetLocked' : 'WOD5E_HUD.Store.ResourceLocked',
-      lockSheet
-        ? 'Sheet changes are locked by the GM.'
-        : 'Health, Hunger and Willpower are locked by the GM.'
-    )
-  )
+  warn(localize('WOD5E_HUD.Store.SheetLocked', 'Sheet changes are locked by the GM.'))
   setTimeout(() => refreshOpenSheet(actor), 0)
   return false
 }
