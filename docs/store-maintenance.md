@@ -59,6 +59,13 @@ to a store transaction are shown in the transaction history as **Manual entry**.
 Reverting one removes that entry from the sheet XP record. With the sheet lock
 enabled, only the GM can revert manual entries.
 
+## Purchase confirmation
+
+`confirmContentHtml` in `scripts/ui/store-app.mjs` renders the purchase dialog
+from the option data. It shows the icon or a type fallback, title, subtitle,
+description, current and target levels when applicable, and the final XP or
+Resources cost.
+
 ## Filters and feature rows
 
 Discipline filters evaluate the card first only for the clan facet. All other

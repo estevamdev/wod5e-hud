@@ -186,6 +186,116 @@ function manualXPTransactions(actor, linkedIds) {
     }))
 }
 
+const CONFIRM_ICONS = {
+  attribute: 'fa-hand-fist',
+  skill: 'fa-dice-d20',
+  discipline: 'fa-droplet',
+  disciplinePower: 'fa-wand-sparkles',
+  advantage: 'fa-gem',
+  flaw: 'fa-heart-crack',
+  ritual: 'fa-scroll',
+  ceremony: 'fa-skull',
+  weapon: 'fa-gun',
+  armor: 'fa-shield-halved',
+  gear: 'fa-box-open',
+  bloodPotency: 'fa-droplet',
+  humanity: 'fa-heart-pulse',
+  manual: 'fa-pen'
+}
+
+function confirmIconHtml(option) {
+  if (option.img) {
+    return `<img class="wod-store-confirm-icon-img" src="${escapeHtml(option.img)}" alt="" />`
+  }
+  const icon = CONFIRM_ICONS[option.type] ?? 'fa-bag-shopping'
+  return `<i class="fa-solid ${icon}"></i>`
+}
+
+function confirmLevelParts(option, discipline = null) {
+  const parts = []
+  const isFeature = ['advantage', 'flaw'].includes(option.type)
+  const current = discipline
+    ? discipline.current
+    : isFeature
+      ? (option.fromPoints ?? option.current)
+      : option.current
+  const target = discipline
+    ? discipline.next
+    : isFeature
+      ? (option.toPoints ?? option.next)
+      : option.next
+  const level = option.level
+
+  if (current != null && target != null && Number(current) !== Number(target)) {
+    parts.push({
+      label: localize('WOD5E_HUD.Store.CurrentLevel', 'Current level'),
+      value: current
+    })
+    parts.push({
+      label: localize('WOD5E_HUD.Store.NewLevel', 'New level'),
+      value: target
+    })
+  } else if (target != null) {
+    parts.push({ label: localize('WOD5E_HUD.Store.Level', 'Level'), value: target })
+  } else if (level != null) {
+    parts.push({ label: localize('WOD5E_HUD.Store.Level', 'Level'), value: level })
+  }
+
+  if (discipline && level != null) {
+    parts.push({
+      label: localize('WOD5E_HUD.Store.PowerLevel', 'Power level'),
+      value: level
+    })
+  }
+  return parts
+}
+
+function confirmCostLabel(option) {
+  if (option.payment === 'resources') {
+    return `${localize('WOD5E_HUD.Store.Resources', 'Resources')} ${option.resourceLevel ?? 0}`
+  }
+  if (option.free) return localize('WOD5E_HUD.Store.Free', 'Free')
+  return `${Number(option.cost) || 0} XP`
+}
+
+function confirmContentHtml(option, { discipline = null, subtitle = null } = {}) {
+  const description =
+    option.previewDescription ||
+    option.description ||
+    option.itemData?.system?.description ||
+    ''
+  const levels = confirmLevelParts(option, discipline)
+  const subtitleText = subtitle ?? option.subtitle ?? ''
+
+  return `
+    <div class="wod-store-confirm">
+      <div class="wod-store-confirm-head">
+        <span class="wod-store-confirm-icon">${confirmIconHtml(option)}</span>
+        <div class="wod-store-confirm-title">
+          <strong>${escapeHtml(option.label)}</strong>
+          ${subtitleText ? `<small>${escapeHtml(subtitleText)}</small>` : ''}
+        </div>
+      </div>
+      ${
+        levels.length
+          ? `<div class="wod-store-confirm-levels">${levels
+              .map(
+                (entry) =>
+                  `<span><small>${escapeHtml(entry.label)}</small><strong>${escapeHtml(
+                    entry.value
+                  )}</strong></span>`
+              )
+              .join('')}</div>`
+          : ''
+      }
+      ${description ? `<div class="wod-store-confirm-description">${description}</div>` : ''}
+      <div class="wod-store-confirm-cost">
+        <span>${localize('WOD5E_HUD.Store.Cost', 'Cost')}</span>
+        <strong>${escapeHtml(confirmCostLabel(option))}</strong>
+      </div>
+    </div>`
+}
+
 function navEntry(id) {
   return NAVIGATION.find((entry) => entry.id === id) ?? NAVIGATION[0]
 }
@@ -1449,25 +1559,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const DialogV2 = foundry.applications?.api?.DialogV2
     if (!DialogV2?.confirm) return true
 
-    const label = escapeHtml(option.label)
-    const progress =
-      option.current != null && option.next != null
-        ? `<p>${escapeHtml(option.current)} → ${escapeHtml(option.next)}</p>`
-        : option.level
-          ? `<p>${localize('WOD5E_HUD.Store.Level', 'Level')} ${escapeHtml(option.level)}</p>`
-          : ''
-    const cost =
-      option.payment === 'resources'
-        ? `${localize('WOD5E_HUD.Store.Resources', 'Resources')} ${option.resourceLevel ?? 0}`
-        : option.free
-          ? localize('WOD5E_HUD.Store.Free', 'Free')
-          : `${option.cost} XP`
-    const content = `
-      <div class="wod-store-confirm">
-        <p><strong>${label}</strong></p>
-        ${progress}
-        <p>${localize('WOD5E_HUD.Store.Cost', 'Cost')}: <strong>${cost}</strong></p>
-      </div>`
+    const content = confirmContentHtml(option)
 
     return Boolean(
       await DialogV2.confirm({
@@ -1492,12 +1584,10 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const DialogV2 = foundry.applications?.api?.DialogV2
     if (!DialogV2?.confirm) return true
 
-    const content = `
-      <div class="wod-store-confirm">
-        <p><strong>${escapeHtml(power.label)}</strong></p>
-        <p>${escapeHtml(discipline.label)}: ${discipline.current} → ${discipline.next}</p>
-        <p>${localize('WOD5E_HUD.Store.Cost', 'Cost')}: <strong>${power.cost} XP</strong></p>
-      </div>`
+    const content = confirmContentHtml(power, {
+      discipline,
+      subtitle: discipline.label
+    })
 
     return Boolean(
       await DialogV2.confirm({

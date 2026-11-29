@@ -1374,8 +1374,124 @@ body.wod-hide-hotbar #hotbar {
   font-weight: 600;
 }
 
+.wod-store-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .wod-store-confirm p {
   margin: 4px 0;
+}
+
+.wod-store-confirm-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wod-store-confirm-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid rgba(200, 170, 110, 0.42);
+  border-radius: 9px;
+  background: rgba(9, 9, 11, 0.72);
+  color: #c8aa6e;
+  font-size: 1.2rem;
+}
+
+.wod-store-confirm-icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wod-store-confirm-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.wod-store-confirm-title strong {
+  color: #f4f4f5;
+  font-size: 0.92rem;
+  line-height: 1.25;
+}
+
+.wod-store-confirm-title small {
+  color: #a1a1aa;
+  font-size: 0.64rem;
+}
+
+.wod-store-confirm-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.wod-store-confirm-levels span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid rgba(161, 161, 170, 0.22);
+  border-radius: 9999px;
+  background: rgba(20, 20, 26, 0.55);
+}
+
+.wod-store-confirm-levels small {
+  color: #a1a1aa;
+  font-size: 0.58rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.wod-store-confirm-levels strong {
+  color: #e7d3a4;
+  font-size: 0.68rem;
+}
+
+.wod-store-confirm-description {
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  border: 1px solid rgba(161, 161, 170, 0.16);
+  border-radius: 8px;
+  background: rgba(9, 9, 11, 0.5);
+  color: #d4d4d8;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.wod-store-confirm-description > :first-child {
+  margin-top: 0;
+}
+
+.wod-store-confirm-description > :last-child {
+  margin-bottom: 0;
+}
+
+.wod-store-confirm-cost {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(200, 170, 110, 0.18);
+  color: #a1a1aa;
+  font-size: 0.68rem;
+}
+
+.wod-store-confirm-cost strong {
+  color: #c8aa6e;
+  font-size: 0.82rem;
 }
 
 @media (max-width: 980px) {

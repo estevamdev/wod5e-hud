@@ -82,6 +82,8 @@ the system Resist/Give in dialog.
   come from the current catalog, so they adapt to the server's items.
 - Every catalog item has an eye button that opens the source item sheet, both
   for world items and for items read from a compendium.
+- The purchase confirmation shows the item icon, title, description, current and
+  new levels when relevant, and the final cost.
 - Level-bearing rows use the same dot language: items, powers, rituals,
   ceremonies, traits and disciplines show their level with dots.
 - Costs follow the V5 experience table: attributes 5 × new level, skills 3 × new
