@@ -43,10 +43,21 @@ const SYSTEM_RESOURCE_PATHS = [
 ]
 
 const SYSTEM_ROLL_STACKS = [
-  'systems/wod5e/system/scripts/rolls/',
-  'systems/wod5e/system/actor/vtm/scripts/rouse.js',
-  'systems/wod5e/system/actor/actor.js'
+  'systems/wod5e/',
+  'wod5e/system/',
+  'increase-hunger.js',
+  '_increaseHunger',
+  'willpower-damage.js',
+  '_damageWillpower',
+  'apply-oblivion-stains.js',
+  '_applyOblivionStains',
+  'decrease-rage.js',
+  '_decreaseRage',
+  'rouse.js',
+  '_onRouseCheck'
 ]
+
+const SHEET_EDIT_STACKS = ['onSubmitActorForm', '_onDotCounterChange', '_onDotCounterEmpty']
 
 const EDIT_ACTIONS = [
   'createItem',
@@ -110,11 +121,19 @@ function hasResourceChange(actor, changes) {
 
 function isSystemRollUpdate(changes) {
   const stack = String(new Error().stack ?? '')
-  if (!SYSTEM_ROLL_STACKS.some((entry) => stack.includes(entry))) return false
   const entries = [...flatten(changes).keys()].filter(
     (path) => path !== '_id' && path !== 'type'
   )
-  return entries.length > 0 && entries.every((path) => isSystemResourcePath(path))
+  if (entries.length === 0 || !entries.every((path) => isSystemResourcePath(path))) {
+    return false
+  }
+
+  if (SYSTEM_ROLL_STACKS.some((entry) => stack.includes(entry))) return true
+
+  // Fallback for environments where the system source path is not present in
+  // the stack. Resource-only updates are treated as runtime changes, while
+  // direct sheet form edits and dot-counter clicks stay blocked.
+  return !SHEET_EDIT_STACKS.some((entry) => stack.includes(entry))
 }
 
 function flatten(value, prefix = '', output = new Map()) {

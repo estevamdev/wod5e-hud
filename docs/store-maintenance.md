@@ -66,5 +66,7 @@ and private notes. Predator Type items can be dragged onto a locked sheet. Displ
 The visual lock disables native fields, prose mirrors, dot counters, item
 editing and image editing. The `preUpdateActor` and `preUpdateActorDelta`
 hooks enforce the same rule, so changing a field through the console or another
-form is still rejected. System rolls and store purchases use their own bypass
-options.
+form is still rejected. Runtime resource-only updates from system rolls are
+accepted for Health, Hunger, Willpower, Humanity, Rage, Balance and Desperation.
+Direct sheet form edits and dot-counter clicks remain blocked. Store purchases
+use their own bypass option.
