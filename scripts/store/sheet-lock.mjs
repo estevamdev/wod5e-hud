@@ -115,7 +115,8 @@ function filterActorChanges(changes, lockSheet, lockResources, allowSystemResour
 }
 
 function applySheetLocks(app, html) {
-  if (globalThis.game?.user?.isGM || !app?.actor) return
+  const actor = app?.actor ?? app?.document
+  if (globalThis.game?.user?.isGM || actor?.documentName !== 'Actor') return
   const lockSheet = Boolean(getSetting('lockPlayerSheet', false))
   const lockResources = Boolean(getSetting('lockPlayerResources', false))
   if (!lockSheet && !lockResources) return
@@ -183,30 +184,14 @@ function applySheetLocks(app, html) {
   }
 }
 
-export function registerSheetLocks() {
-  Hooks.on('preUpdateActor', (actor, changes, options, userId) => {
-    if (globalThis.game?.user?.isGM || options?.[STORE_UPDATE]) return
-    const lockSheet = Boolean(getSetting('lockPlayerSheet', false))
-    const lockResources = Boolean(getSetting('lockPlayerResources', false))
-    if (!lockSheet && !lockResources) return
+function guardActorUpdate(actor, changes, options) {
+  if (globalThis.game?.user?.isGM || options?.[STORE_UPDATE]) return
+  const lockSheet = Boolean(getSetting('lockPlayerSheet', false))
+  const lockResources = Boolean(getSetting('lockPlayerResources', false))
+  if (!lockSheet && !lockResources) return
 
-    const systemRoll = isSystemRollUpdate(changes)
-    if (!systemRoll && hasResourceChange(actor, changes)) {
-      warn(
-        localize(
-          lockSheet ? 'WOD5E_HUD.Store.SheetLocked' : 'WOD5E_HUD.Store.ResourceLocked',
-          lockSheet
-            ? 'Sheet changes are locked by the GM.'
-            : 'Health, Hunger and Willpower are locked by the GM.'
-        )
-      )
-      setTimeout(() => actor.sheet?.render?.(true), 0)
-      return false
-    }
-
-    const allowed = filterActorChanges(changes, lockSheet, lockResources, systemRoll)
-    if (allowed) return
-
+  const systemRoll = isSystemRollUpdate(changes)
+  if (!systemRoll && hasResourceChange(actor, changes)) {
     warn(
       localize(
         lockSheet ? 'WOD5E_HUD.Store.SheetLocked' : 'WOD5E_HUD.Store.ResourceLocked',
@@ -215,7 +200,32 @@ export function registerSheetLocks() {
           : 'Health, Hunger and Willpower are locked by the GM.'
       )
     )
+    setTimeout(() => actor?.sheet?.render?.(true), 0)
     return false
+  }
+
+  const allowed = filterActorChanges(changes, lockSheet, lockResources, systemRoll)
+  if (allowed) return
+
+  warn(
+    localize(
+      lockSheet ? 'WOD5E_HUD.Store.SheetLocked' : 'WOD5E_HUD.Store.ResourceLocked',
+      lockSheet
+        ? 'Sheet changes are locked by the GM.'
+        : 'Health, Hunger and Willpower are locked by the GM.'
+    )
+  )
+  setTimeout(() => actor?.sheet?.render?.(true), 0)
+  return false
+}
+
+export function registerSheetLocks() {
+  Hooks.on('preUpdateActor', (actor, changes, options) =>
+    guardActorUpdate(actor, changes, options)
+  )
+  Hooks.on('preUpdateActorDelta', (delta, changes, options) => {
+    const actor = delta?.parent?.actor ?? delta?.parent?.baseActor ?? delta?.parent ?? null
+    return guardActorUpdate(actor, changes, options)
   })
 
   const blockItem = (item, options) => {
