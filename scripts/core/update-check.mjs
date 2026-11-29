@@ -2,6 +2,7 @@ import { MODULE_ID, MODULE_TITLE } from './constants.mjs'
 import { localize } from './utils.mjs'
 
 const FALLBACK_REPO = 'https://github.com/estevamdev/wod5e-hud'
+const UPDATE_HOOK = 'wod5e-hud.updateNotice'
 
 function versionParts(version) {
   return String(version ?? '')
@@ -39,7 +40,7 @@ function updateNotificationText({ remoteVersion, localVersion, simulated = false
     .replace('{available}', remoteVersion)
 }
 
-function sendUpdateNotice({ remoteVersion, localVersion, simulated = false }) {
+function emitUpdateNotice(notice) {
   if (!globalThis.game?.user?.isGM) {
     globalThis.ui?.notifications?.warn?.(
       localize('WOD5E_HUD.Update.GMOnly', 'Only the GM can receive module update notices.')
@@ -47,9 +48,19 @@ function sendUpdateNotice({ remoteVersion, localVersion, simulated = false }) {
     return null
   }
 
-  const text = updateNotificationText({ remoteVersion, localVersion, simulated })
-  globalThis.ui?.notifications?.info?.(text, { permanent: true })
-  return { remoteVersion, localVersion, simulated }
+  Hooks.callAll(UPDATE_HOOK, notice)
+  return notice
+}
+
+function updateAvailableNotice({ remoteVersion, localVersion, simulated = false, releaseUrl }) {
+  return {
+    kind: 'available',
+    message: updateNotificationText({ remoteVersion, localVersion, simulated }),
+    remoteVersion,
+    localVersion,
+    simulated,
+    releaseUrl
+  }
 }
 
 export async function checkForModuleUpdate({ notify = true } = {}) {
@@ -73,17 +84,29 @@ export async function checkForModuleUpdate({ notify = true } = {}) {
     const remoteVersion = String(release?.tag_name ?? '').replace(/^v/i, '')
     if (!remoteVersion || !isNewerVersion(remoteVersion, localVersion)) {
       if (notify) {
-        globalThis.ui?.notifications?.info?.(
-          localize('WOD5E_HUD.Update.UpToDate', 'WOD5E HUD {version} is up to date.').replace(
-            '{version}',
-            localVersion
-          )
-        )
+        emitUpdateNotice({
+          kind: 'current',
+          message: localize(
+            'WOD5E_HUD.Update.UpToDate',
+            'WOD5E HUD {version} is up to date.'
+          ).replace('{version}', localVersion),
+          localVersion,
+          remoteVersion
+        })
       }
       return { available: false, localVersion, remoteVersion }
     }
 
-    if (notify) sendUpdateNotice({ remoteVersion, localVersion, simulated: false })
+    if (notify) {
+      emitUpdateNotice(
+        updateAvailableNotice({
+          remoteVersion,
+          localVersion,
+          simulated: false,
+          releaseUrl: release?.html_url
+        })
+      )
+    }
     return {
       available: true,
       localVersion,
@@ -93,9 +116,14 @@ export async function checkForModuleUpdate({ notify = true } = {}) {
   } catch (error) {
     console.warn('WOD5E HUD | update check failed', error)
     if (notify) {
-      globalThis.ui?.notifications?.warn?.(
-        localize('WOD5E_HUD.Update.CheckFailed', 'Could not check for WOD5E HUD updates.')
-      )
+      emitUpdateNotice({
+        kind: 'error',
+        message: localize(
+          'WOD5E_HUD.Update.CheckFailed',
+          'Could not check for WOD5E HUD updates.'
+        ),
+        localVersion
+      })
     }
     return { available: false, localVersion, error: error.message }
   }
@@ -107,9 +135,11 @@ export async function notifyUpdateAvailable({
   simulated = true
 } = {}) {
   const module = globalThis.game?.modules?.get?.(MODULE_ID)
-  return sendUpdateNotice({
-    remoteVersion,
-    localVersion: localVersion ?? String(module?.version ?? '0.0.0'),
-    simulated
-  })
+  return emitUpdateNotice(
+    updateAvailableNotice({
+      remoteVersion,
+      localVersion: localVersion ?? String(module?.version ?? '0.0.0'),
+      simulated
+    })
+  )
 }

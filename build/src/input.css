@@ -3751,6 +3751,120 @@ body.wod-hide-hotbar #hotbar {
   font-size: 0.64rem;
 }
 
+.wod-request-notifier-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wod-request-notifier-section h4 {
+  margin: 0;
+  color: #c8aa6e;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.wod-update-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid rgba(200, 170, 110, 0.34);
+  border-radius: 8px;
+  background: rgba(200, 170, 110, 0.06);
+}
+
+.wod-update-card-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.wod-update-card-head > i {
+  color: #c8aa6e;
+}
+
+.wod-update-card-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wod-update-card-title strong {
+  color: #f4f4f5;
+  font-size: 0.72rem;
+}
+
+.wod-update-card-title span {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.18);
+  color: #fca5a5;
+  font-size: 0.52rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.wod-update-card p {
+  margin: 0;
+  color: #d4d4d8;
+  font-size: 0.66rem;
+  line-height: 1.4;
+}
+
+.wod-update-card-versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.wod-update-card-versions span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 1px solid rgba(161, 161, 170, 0.2);
+  border-radius: 999px;
+  color: #a1a1aa;
+  font-size: 0.56rem;
+}
+
+.wod-update-card-versions strong {
+  color: #e7d3a4;
+}
+
+.wod-update-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.wod-update-card-actions a,
+.wod-update-card-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid rgba(161, 161, 170, 0.25);
+  border-radius: 6px;
+  background: transparent;
+  color: #a1a1aa;
+  font-family: inherit;
+  font-size: 0.6rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.wod-update-card-actions a:hover,
+.wod-update-card-actions button:hover {
+  border-color: rgba(200, 170, 110, 0.55);
+  color: #f4f4f5;
+}
+
 .wod-store-external-warning {
   margin: 8px 0 0;
   padding: 7px 9px;

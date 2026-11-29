@@ -1,65 +1,105 @@
-<header class="wod-request-notifier-head">
-    <div class="wod-request-notifier-title">
-      <i class="fa-solid fa-hourglass-half"></i>
-      <strong>{{title}}</strong>
-      <span class="wod-request-notifier-count">{{count}}</span>
-    </div>
-    <button
-      type="button"
-      class="wod-request-notifier-close"
-      data-request-action="close"
-      data-tooltip="{{closeLabel}}"
-      aria-label="{{closeLabel}}"
-    >
-      <i class="fa-solid fa-xmark"></i>
-    </button>
-  </header>
-
-  <p class="wod-request-notifier-hint">{{hint}}</p>
-
-  <div class="wod-request-notifier-list">
-    {{#each requests}}
-      <article class="wod-store-request" data-request-id="{{id}}">
-        <header class="wod-store-request-head">
-          {{#if actorImg}}
-            <img class="wod-store-request-img" src="{{actorImg}}" alt="" />
-          {{else}}
-            <i class="fa-solid fa-bag-shopping"></i>
-          {{/if}}
-          <div class="wod-store-issue-title">
-            <strong>{{actorName}}</strong>
-            <small>{{userName}} · {{date}}</small>
-          </div>
-        </header>
-        <div class="wod-store-request-body">
-          <strong>{{label}}</strong>
-          <small>{{typeLabel}} · {{costLabel}}</small>
-        </div>
-        <div class="wod-store-request-actions">
-          <button
-            type="button"
-            class="wod-store-request-reject"
-            data-request-action="reject"
-          >
-            <i class="fa-solid fa-xmark"></i>
-            {{rejectLabel}}
-          </button>
-          <button
-            type="button"
-            class="wod-store-request-approve"
-            data-request-action="approve"
-          >
-            <i class="fa-solid fa-check"></i>
-            {{approveLabel}}
-          </button>
-        </div>
-      </article>
-    {{/each}}
+<header class='wod-request-notifier-head'>
+  <div class='wod-request-notifier-title'>
+    <i class='fa-solid fa-bell'></i>
+    <strong>{{title}}</strong>
+    <span class='wod-request-notifier-count'>{{count}}</span>
   </div>
+  <button
+    type='button'
+    class='wod-request-notifier-close'
+    data-request-action='close'
+    data-tooltip='{{closeLabel}}'
+    aria-label='{{closeLabel}}'
+  >
+    <i class='fa-solid fa-xmark'></i>
+  </button>
+</header>
 
-  <footer class="wod-request-notifier-footer">
-    <button type="button" data-request-action="open-store">
-      <i class="fa-solid fa-store"></i>
+<p class='wod-request-notifier-hint'>{{hint}}</p>
+
+<div class='wod-request-notifier-list'>
+  {{#if updates.length}}
+    <section class='wod-request-notifier-section'>
+      <h4>{{updatesLabel}}</h4>
+      {{#each updates}}
+        <article class='wod-update-card is-{{kind}}' data-update-id='{{id}}'>
+          <header class='wod-update-card-head'>
+            <i class='fa-solid fa-arrow-up-from-bracket'></i>
+            <div class='wod-update-card-title'>
+              <strong>{{title}}</strong>
+              {{#if simulated}}<span>{{simulatedLabel}}</span>{{/if}}
+            </div>
+          </header>
+          <p>{{message}}</p>
+          {{#if showVersions}}
+            <div class='wod-update-card-versions'>
+              <span>{{localize 'WOD5E_HUD.Update.Installed'}}<strong
+                >{{localVersion}}</strong></span>
+              <span>{{localize 'WOD5E_HUD.Update.Available'}}<strong
+                >{{remoteVersion}}</strong></span>
+            </div>
+          {{/if}}
+          <footer class='wod-update-card-actions'>
+            {{#if showRelease}}
+              <a href='{{releaseUrl}}' target='_blank' rel='noopener'>
+                <i class='fa-solid fa-arrow-up-right-from-square'></i>
+                {{openReleaseLabel}}
+              </a>
+            {{/if}}
+            <button type='button' data-request-action='dismiss-update'>
+              {{dismissLabel}}
+            </button>
+          </footer>
+        </article>
+      {{/each}}
+    </section>
+  {{/if}}
+
+  {{#if requests.length}}
+    <section class='wod-request-notifier-section'>
+      <h4>{{pendingLabel}}</h4>
+      {{#each requests}}
+        <article class='wod-store-request' data-request-id='{{id}}'>
+          <header class='wod-store-request-head'>
+            {{#if actorImg}}
+              <img class='wod-store-request-img' src='{{actorImg}}' alt='' />
+            {{else}}
+              <i class='fa-solid fa-bag-shopping'></i>
+            {{/if}}
+            <div class='wod-store-issue-title'>
+              <strong>{{actorName}}</strong>
+              <small>{{userName}} · {{date}}</small>
+            </div>
+          </header>
+          <div class='wod-store-request-body'>
+            <strong>{{label}}</strong>
+            <small>{{typeLabel}} · {{costLabel}}</small>
+          </div>
+          <div class='wod-store-request-actions'>
+            <button type='button' class='wod-store-request-reject' data-request-action='reject'>
+              <i class='fa-solid fa-xmark'></i>
+              {{rejectLabel}}
+            </button>
+            <button
+              type='button'
+              class='wod-store-request-approve'
+              data-request-action='approve'
+            >
+              <i class='fa-solid fa-check'></i>
+              {{approveLabel}}
+            </button>
+          </div>
+        </article>
+      {{/each}}
+    </section>
+  {{/if}}
+</div>
+
+{{#if requests.length}}
+  <footer class='wod-request-notifier-footer'>
+    <button type='button' data-request-action='open-store'>
+      <i class='fa-solid fa-store'></i>
       {{openLabel}}
     </button>
   </footer>
+{{/if}}

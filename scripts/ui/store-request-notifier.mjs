@@ -7,6 +7,7 @@ import {
 } from '../store/requests.mjs'
 
 const TEMPLATE = 'modules/wod5e-hud/templates/store-request-notifier.hbs'
+const UPDATE_HOOK = 'wod5e-hud.updateNotice'
 
 function formatDate(timestamp) {
   if (!timestamp) return ''
@@ -27,9 +28,20 @@ function costLabel(request) {
   return `${Number(request.cost) || 0} XP`
 }
 
+function updateTitle(kind) {
+  if (kind === 'current') {
+    return localize('WOD5E_HUD.Update.UpToDateTitle', 'Module up to date')
+  }
+  if (kind === 'error') {
+    return localize('WOD5E_HUD.Update.CheckFailedTitle', 'Update check failed')
+  }
+  return localize('WOD5E_HUD.Update.AvailableTitle', 'Update available')
+}
+
 class StoreRequestNotifier {
   element = null
   _known = new Set()
+  _updates = []
   _busy = false
 
   ensure() {
@@ -49,6 +61,30 @@ class StoreRequestNotifier {
     if (this.element) this.element.hidden = true
   }
 
+  async addUpdate(notice) {
+    if (!globalThis.game?.user?.isGM || !notice) return
+    if (!notice.simulated) {
+      this._updates = this._updates.filter(
+        (entry) =>
+          !(
+            entry.kind === notice.kind &&
+            entry.remoteVersion === notice.remoteVersion &&
+            entry.localVersion === notice.localVersion
+          )
+      )
+    }
+    this._updates = [
+      {
+        ...notice,
+        id: `${notice.kind}:${notice.remoteVersion ?? ''}:${
+          notice.localVersion ?? ''
+        }:${Date.now()}`
+      },
+      ...this._updates
+    ].slice(0, 5)
+    await this.render(pendingStoreRequests())
+  }
+
   async refresh({ show = true } = {}) {
     if (!globalThis.game?.user?.isGM) return this.hide()
 
@@ -57,13 +93,13 @@ class StoreRequestNotifier {
     const hasNew = requests.some((request) => !this._known.has(request.id))
     this._known = current
 
-    if (requests.length === 0) {
+    if (requests.length === 0 && this._updates.length === 0) {
       this.hide()
       return
     }
 
     const visible = Boolean(this.element && !this.element.hidden)
-    if (show || hasNew || visible) await this.render(requests)
+    if (show || hasNew || visible || this._updates.length) await this.render(requests)
   }
 
   async render(requests) {
@@ -73,16 +109,27 @@ class StoreRequestNotifier {
     if (typeof renderer !== 'function') return
 
     const context = {
-      title: localize('WOD5E_HUD.Store.RequestNotifierTitle', 'Purchase requests'),
+      title: localize('WOD5E_HUD.Store.NotificationTitle', 'Notifications'),
       hint: localize(
-        'WOD5E_HUD.Store.RequestNotifierHint',
-        'Approve or reject requests without opening the store.'
+        'WOD5E_HUD.Store.NotificationHint',
+        'Module updates and pending purchase requests.'
       ),
+      updatesLabel: localize('WOD5E_HUD.Store.UpdatesSection', 'Updates'),
+      pendingLabel: localize('WOD5E_HUD.Store.PendingSection', 'Pending purchases'),
       openLabel: localize('WOD5E_HUD.Store.ViewPending', 'View pending'),
       approveLabel: localize('WOD5E_HUD.Store.Approve', 'Approve'),
       rejectLabel: localize('WOD5E_HUD.Store.Reject', 'Reject'),
       closeLabel: localize('WOD5E_HUD.Store.Dismiss', 'Close'),
-      count: requests.length,
+      simulatedLabel: localize('WOD5E_HUD.Update.Simulated', 'Simulation'),
+      openReleaseLabel: localize('WOD5E_HUD.Update.OpenRelease', 'Open release'),
+      dismissLabel: localize('WOD5E_HUD.Update.Dismiss', 'Dismiss'),
+      count: requests.length + this._updates.length,
+      updates: this._updates.map((notice) => ({
+        ...notice,
+        title: updateTitle(notice.kind),
+        showVersions: notice.kind === 'available',
+        showRelease: Boolean(notice.releaseUrl)
+      })),
       requests: requests.map((request) => ({
         ...request,
         date: formatDate(request.createdAt),
@@ -103,7 +150,16 @@ class StoreRequestNotifier {
 
     const action = button.dataset.requestAction
     if (action === 'close') {
+      this._updates = []
       this.hide()
+      return
+    }
+    if (action === 'dismiss-update') {
+      const updateId = button.closest('[data-update-id]')?.dataset.updateId
+      this._updates = this._updates.filter((entry) => entry.id !== updateId)
+      const requests = pendingStoreRequests()
+      if (this._updates.length === 0 && requests.length === 0) this.hide()
+      else await this.render(requests)
       return
     }
     if (action === 'open-store') {
@@ -154,6 +210,12 @@ class StoreRequestNotifier {
 
 export function registerStoreRequestNotifier() {
   const notifier = new StoreRequestNotifier()
+
+  Hooks.on(UPDATE_HOOK, (notice) => {
+    notifier.addUpdate(notice).catch((error) => {
+      console.error('WOD5E HUD | update notifier failed', error)
+    })
+  })
 
   Hooks.on('updateSetting', (setting) => {
     if (!globalThis.game?.user?.isGM) return
