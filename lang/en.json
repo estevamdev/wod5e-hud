@@ -103,6 +103,8 @@
       "AvailableTitle": "Update available",
       "UpToDateTitle": "Module up to date",
       "CheckFailedTitle": "Update check failed",
+      "Installed": "Installed version",
+      "Available": "New version",
       "OpenRelease": "Open release",
       "Dismiss": "Dismiss",
       "Simulated": "Simulation",

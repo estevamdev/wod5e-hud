@@ -103,6 +103,8 @@
       "AvailableTitle": "Actualización disponible",
       "UpToDateTitle": "Módulo actualizado",
       "CheckFailedTitle": "Fallo en la comprobación",
+      "Installed": "Versión instalada",
+      "Available": "Nueva versión",
       "OpenRelease": "Abrir release",
       "Dismiss": "Descartar",
       "Simulated": "Simulación",
