@@ -142,7 +142,7 @@
       "VerifiedAt": "Verificado em",
       "GMOffline": "Nenhum GM online.",
       "LockSheet": "Bloquear edição da ficha",
-      "LockSheetHint": "Jogadores editam apenas conceito, crônica, ambição, desejo, princípios, pilares/convicções, notas e dados biográficos. Todos os demais campos ficam bloqueados, não podem arrastar itens e o GM edita tudo.",
+      "LockSheetHint": "Jogadores editam apenas conceito, crônica, ambição, desejo, princípios, pilares/convicções, notas, senhor, geração e dados biográficos. Todos os demais campos ficam bloqueados, não podem arrastar itens e o GM edita tudo.",
       "LockResources": "Bloquear vitalidade, fome e força de vontade",
       "LockResourcesHint": "Impede o jogador de alterar esses recursos na ficha. O GM continua podendo.",
       "SheetLocked": "Alterações da ficha bloqueadas pelo GM.",

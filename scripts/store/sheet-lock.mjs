@@ -8,6 +8,8 @@ const SHEET_FIELDS = new Set([
   'system.headers.desire',
   'system.headers.tenets',
   'system.headers.touchstones',
+  'system.headers.sire',
+  'system.headers.generation',
   'system.equipment',
   'system.bio.age.trueage',
   'system.bio.age.apparent',
@@ -71,6 +73,12 @@ function warn(message) {
   if (now - lastWarning < 1500) return
   lastWarning = now
   globalThis.ui?.notifications?.warn?.(message)
+}
+
+function refreshOpenSheet(actor) {
+  const sheet = actor?.sheet
+  if (!sheet?.rendered) return
+  sheet.render(true)
 }
 
 function isAllowedSheetField(path) {
@@ -251,7 +259,7 @@ function guardActorUpdate(actor, changes, options) {
           : 'Health, Hunger and Willpower are locked by the GM.'
       )
     )
-    setTimeout(() => actor?.sheet?.render?.(true), 0)
+    setTimeout(() => refreshOpenSheet(actor), 0)
     return false
   }
 
@@ -266,7 +274,7 @@ function guardActorUpdate(actor, changes, options) {
         : 'Health, Hunger and Willpower are locked by the GM.'
     )
   )
-  setTimeout(() => actor?.sheet?.render?.(true), 0)
+  setTimeout(() => refreshOpenSheet(actor), 0)
   return false
 }
 
@@ -283,6 +291,7 @@ export function registerSheetLocks() {
     if (globalThis.game?.user?.isGM || options?.[STORE_UPDATE]) return
     if (!getSetting('lockPlayerSheet', false)) return
     if (item?.parent?.documentName !== 'Actor') return
+    if (item?.type === 'predatorType') return
     warn(
       localize(
         'WOD5E_HUD.Store.SheetItemsLocked',

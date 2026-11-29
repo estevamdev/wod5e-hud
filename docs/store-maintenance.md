@@ -56,9 +56,9 @@ category/source, level, availability and ownership.
 
 `lockPlayerSheet` blocks every actor update that is not in the narrative
 whitelist in `scripts/store/sheet-lock.mjs`. The whitelist covers concept,
-chronicle, ambition, desire, tenets, touchstones, equipment notes, age and
-biographical dates, biography history, appearance, public notes and private
-notes. Display-only `system.settings` fields stay editable.
+chronicle, ambition, desire, tenets, touchstones, sire, generation, equipment
+notes, age and biographical dates, biography history, appearance, public notes
+and private notes. Predator Type items can be dragged onto a locked sheet. Display-only `system.settings` fields stay editable.
 
 The visual lock disables native fields, prose mirrors, dot counters, item
 editing and image editing. The `preUpdateActor` and `preUpdateActorDelta`
