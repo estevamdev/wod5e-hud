@@ -8,6 +8,7 @@ import {
   reconcileExternalChanges,
   refundInfo,
   remainingXP,
+  revertInfo,
   transactionDelta
 } from './rules.mjs'
 
@@ -15,6 +16,16 @@ function getPath(object, path) {
   return String(path)
     .split('.')
     .reduce((value, key) => value?.[key], object)
+}
+
+function traitUpdatePath(transaction) {
+  return {
+    attribute: `system.attributes.${transaction.key}.value`,
+    skill: `system.skills.${transaction.key}.value`,
+    discipline: `system.disciplines.${transaction.key}.value`,
+    bloodPotency: 'system.blood.potency',
+    humanity: 'system.humanity.value'
+  }[transaction.type]
 }
 
 function xpEntryName(label) {
@@ -369,13 +380,7 @@ export async function refund(actor, transaction) {
   if (
     ['attribute', 'skill', 'discipline', 'bloodPotency', 'humanity'].includes(transaction.type)
   ) {
-    const path = {
-      attribute: `system.attributes.${transaction.key}.value`,
-      skill: `system.skills.${transaction.key}.value`,
-      discipline: `system.disciplines.${transaction.key}.value`,
-      bloodPotency: 'system.blood.potency',
-      humanity: 'system.humanity.value'
-    }[transaction.type]
+    const path = traitUpdatePath(transaction)
 
     const current = Number(getPath(actor, path)) || 0
     updates[path] = Math.max(0, current - transactionDelta(transaction))
@@ -454,6 +459,44 @@ export async function refund(actor, transaction) {
       String(entry.key) === String(transaction.key)
   )
   return { external }
+}
+
+export async function revertExternalChange(actor, transaction) {
+  const info = revertInfo(actor, transaction)
+  if (!info.allowed) {
+    throw new Error(
+      info.reason || localize('WOD5E_HUD.Store.CannotRevert', 'This change cannot be reverted.')
+    )
+  }
+
+  const updates = {}
+  if (
+    ['attribute', 'skill', 'discipline', 'bloodPotency', 'humanity'].includes(transaction.type)
+  ) {
+    updates[traitUpdatePath(transaction)] = Number(transaction.from) || 0
+  }
+
+  if (transaction.type === 'advantage' || transaction.type === 'flaw') {
+    const item = actor.items.get(transaction.itemId)
+    if (!item) {
+      throw new Error(
+        localize('WOD5E_HUD.Store.ItemMissing', 'The item is no longer on the actor.')
+      )
+    }
+    const points = Math.max(0, Number(transaction.fromPoints) || 0)
+    if (points <= 0) {
+      await actor.deleteEmbeddedDocuments('Item', [item.id], { [STORE_UPDATE]: true })
+    } else {
+      await item.update({ 'system.points': points }, { [STORE_UPDATE]: true })
+    }
+  }
+
+  updates['flags.wod5e-hud.transactions'] = getTransactions(actor).filter(
+    (entry) => entry.id !== transaction.id
+  )
+  await actor.update(updates, { [STORE_UPDATE]: true })
+  await reconcileExternalChanges(actor)
+  return true
 }
 
 export async function cascadeRefund(actor, transaction) {

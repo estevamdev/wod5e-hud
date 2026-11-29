@@ -493,6 +493,47 @@ export function refundInfo(actor, transaction) {
   return denied(localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.'))
 }
 
+export function revertInfo(actor, transaction) {
+  const denied = (reason) => ({ allowed: false, reason })
+  if (!transaction?.external || transaction.refunded || transaction.reverted) {
+    return denied(
+      localize('WOD5E_HUD.Store.CannotRevert', 'This external change cannot be reverted.')
+    )
+  }
+  if (!canEditActor(actor)) {
+    return denied(localize('WOD5E_HUD.Store.NotOwner', 'Only the actor owner can buy.'))
+  }
+
+  const isGM = Boolean(globalThis.game?.user?.isGM)
+  if (!isGM && transaction.userId && transaction.userId !== globalThis.game?.user?.id) {
+    return denied(
+      localize(
+        'WOD5E_HUD.Store.OnlyGMExternalRevert',
+        'Only the GM can revert this external change.'
+      )
+    )
+  }
+
+  if (LIFO_TYPES.has(transaction.type)) {
+    return traitPath(transaction)
+      ? { allowed: true, reason: '' }
+      : denied(
+          localize('WOD5E_HUD.Store.CannotRevert', 'This external change cannot be reverted.')
+        )
+  }
+
+  if (FEATURE_DELTA_TYPES.has(transaction.type)) {
+    const item = actor?.items?.get?.(transaction.itemId)
+    return item
+      ? { allowed: true, reason: '' }
+      : denied(localize('WOD5E_HUD.Store.ItemMissing', 'The item is no longer on the actor.'))
+  }
+
+  return denied(
+    localize('WOD5E_HUD.Store.CannotRevert', 'This external change cannot be reverted.')
+  )
+}
+
 export function dependentTransactions(actor, transaction) {
   if (!transaction || !LIFO_TYPES.has(transaction.type)) return []
   const list = getTransactions(actor)

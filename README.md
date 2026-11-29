@@ -137,7 +137,8 @@ the system Resist/Give in dialog.
   the store from the settings window.
 - When a sheet value changes outside the store, a zero-cost **External change**
   entry is recorded immediately. If the value returns to the expected history,
-  that entry is removed. Refunds keep any external change that remains.
+  that entry is removed. External entries have a **Revert** action, and refunds
+  keep any external change that remains.
 - Other splats are documented in
   [`docs/store-other-splats.md`](docs/store-other-splats.md). Store internals,
   filters, notifications and the external-change ledger are documented in

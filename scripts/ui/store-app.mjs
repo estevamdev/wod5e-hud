@@ -15,7 +15,8 @@ import {
   formatUndoWindow,
   getTransactions,
   refundInfo,
-  remainingXP
+  remainingXP,
+  revertInfo
 } from '../store/rules.mjs'
 import {
   cascadeRefund,
@@ -23,7 +24,8 @@ import {
   purchase,
   purchasePower,
   purchaseSpecialty,
-  refund
+  refund,
+  revertExternalChange
 } from '../store/transactions.mjs'
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
@@ -752,6 +754,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const cost = Number(transaction.cost) || 0
       const info = refundInfo(actor, transaction)
       const external = Boolean(transaction.external)
+      const revert = revertInfo(actor, transaction)
       return {
         ...transaction,
         external,
@@ -777,6 +780,8 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
               : `${cost} XP`,
         canUndo: !external && info.allowed,
         canCascade: !external && info.canCascade,
+        canRevert: external && revert.allowed,
+        revertReason: external ? revert.reason : '',
         levelLabel: transactionLevelLabel(actor, transaction),
         externalHint: external
           ? localize(
@@ -912,6 +917,9 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         if (action === 'refund') await this.#refund(button.dataset.transactionId)
         if (action === 'cascade-refund') {
           await this.#cascadeRefund(button.dataset.transactionId)
+        }
+        if (action === 'revert-external') {
+          await this.#revertExternal(button.dataset.transactionId)
         }
         if (action === 'clear-transactions') await this.#clearTransactions()
         if (action === 'approve-request') await this.#approveRequest(button.dataset.requestId)
@@ -1816,6 +1824,52 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       await this.render(true)
     } catch (error) {
       console.error('WOD5E HUD | specialty purchase failed', error)
+      ui.notifications?.error?.(error.message)
+    } finally {
+      this._busy = false
+    }
+  }
+
+  async #revertExternal(transactionId) {
+    if (this._busy) return
+    const transaction = getTransactions(this.actor).find((entry) => entry.id === transactionId)
+    if (!transaction?.external) return
+    const info = revertInfo(this.actor, transaction)
+    if (!info.allowed) {
+      ui.notifications?.warn?.(info.reason)
+      return
+    }
+
+    const DialogV2 = foundry.applications?.api?.DialogV2
+    if (DialogV2?.confirm) {
+      const confirmed = await DialogV2.confirm({
+        classes: STORE_DIALOG_CLASSES,
+        window: {
+          title: localize('WOD5E_HUD.Store.RevertTitle', 'Revert external change')
+        },
+        content: `<p>${localize(
+          'WOD5E_HUD.Store.RevertConfirm',
+          'Revert this external change and restore the value expected by the history?'
+        )}</p><p><strong>${escapeHtml(transaction.label)}</strong></p>`,
+        yes: {
+          label: localize('WOD5E_HUD.Store.Revert', 'Revert'),
+          default: true
+        },
+        no: { label: localize('WOD5E_HUD.Cancel', 'Cancel') }
+      })
+      if (!confirmed) return
+    }
+
+    this._busy = true
+    try {
+      await revertExternalChange(this.actor, transaction)
+      ui.notifications?.info?.(
+        localize('WOD5E_HUD.Store.RevertSuccess', 'External change reverted.')
+      )
+      await this.onChange()
+      await this.render(true)
+    } catch (error) {
+      console.error('WOD5E HUD | external revert failed', error)
       ui.notifications?.error?.(error.message)
     } finally {
       this._busy = false

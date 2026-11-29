@@ -2448,6 +2448,18 @@ body.wod-hide-hotbar #hotbar {
   color: #e7d3a4;
 }
 
+.wod-store-revert {
+  border-color: rgba(200, 170, 110, 0.45);
+  background: rgba(200, 170, 110, 0.1);
+  color: #e7d3a4;
+}
+
+.wod-store-revert:hover {
+  border-color: rgba(200, 170, 110, 0.75);
+  background: rgba(200, 170, 110, 0.2);
+  box-shadow: 0 0 12px rgba(200, 170, 110, 0.18);
+}
+
 .wod-store-refund--cascade:hover {
   border-color: rgba(200, 170, 110, 0.8);
   background: rgba(200, 170, 110, 0.2);

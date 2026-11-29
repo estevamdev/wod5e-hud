@@ -31,15 +31,18 @@ The store ledger uses the transaction history, not only the current sheet
 value. If an attribute, skill, discipline or feature changes outside the store,
 `updateActor` reconciles the ledger immediately and writes an **External
 change** transaction with cost `0`. If the sheet returns to the value expected
-by the history, the external entry is removed. The refund removes only the
-purchased delta and preserves any external change.
+by the history, the external entry is removed. External entries have a
+**Revert** action that restores the expected value and removes the entry, with
+no XP movement. The refund removes only the purchased delta and preserves any
+external change.
 
 - `scripts/store/external-watch.mjs` listens to non-store actor updates.
 - `scripts/store/rules.mjs` builds the trait/feature ledger, records the external
   delta and removes reverted entries.
 - `scripts/store/transactions.mjs` reconciles before and after refunds and
   refunds only the purchased delta.
-- External entries are excluded from cascade refunds and cannot be refunded.
+- External entries are excluded from cascade refunds and use **Revert** instead
+  of refund.
 
 ## Filters and feature rows
 
