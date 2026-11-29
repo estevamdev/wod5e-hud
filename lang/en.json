@@ -96,6 +96,15 @@
       "ResetPlayerSettingsSuccess": "Player defaults restored.",
       "ResetGMSettingsSuccess": "GM defaults restored."
     },
+    "Update": {
+      "Title": "Update available",
+      "Message": "A new version of {module} is available.",
+      "Installed": "Installed version",
+      "Available": "New version",
+      "OpenRelease": "Open release",
+      "Simulated": "Test simulation",
+      "GMOnly": "Only the GM can receive module update notices."
+    },
     "HungerTooltip": "Hunger {value}/{max} — {remaining} to extreme hunger",
     "Store": {
       "Title": "Store - Alpha (In testing)",

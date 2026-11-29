@@ -46,6 +46,19 @@ the system Resist/Give in dialog.
 - **Disciplines**, **Gifts**, **Edges** and **Features**, with their costs.
 - **Actions** grouped by Vitae, Willpower and Humanity.
 
+### Module updates
+
+When a GM logs in, the module checks the latest GitHub release. If a newer
+version exists, the GM receives a private chat message with the installed and
+available versions. The notice is whispered only to that GM.
+
+For a console test as GM:
+
+```js
+game.wod5eHud.simulateUpdateAvailable('0.8.0')
+game.wod5eHud.checkForUpdate()
+```
+
 ### XP Store
 
 - The **Store** button in the combat bar opens the store (vampires only).

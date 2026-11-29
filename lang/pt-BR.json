@@ -96,6 +96,15 @@
       "ResetPlayerSettingsSuccess": "Padrões do jogador restaurados.",
       "ResetGMSettingsSuccess": "Padrões do mestre restaurados."
     },
+    "Update": {
+      "Title": "Atualização disponível",
+      "Message": "Uma nova versão do {module} está disponível.",
+      "Installed": "Versão instalada",
+      "Available": "Nova versão",
+      "OpenRelease": "Abrir release",
+      "Simulated": "Simulação de teste",
+      "GMOnly": "Apenas o mestre pode receber avisos de atualização do módulo."
+    },
     "HungerTooltip": "Fome {value}/{max} — faltam {remaining} para fome extrema",
     "Store": {
       "Title": "Loja - Alpha (Em testes)",

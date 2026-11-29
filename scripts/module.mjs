@@ -1,5 +1,6 @@
 import { MODULE_ID, MODULE_TITLE } from './core/constants.mjs'
 import { migrateResourceLockSetting, registerSettings } from './core/settings.mjs'
+import { checkForModuleUpdate, notifyUpdateAvailable } from './core/update-check.mjs'
 import { Wod5eHud } from './ui/hud.mjs'
 import { registerStoreRequests } from './store/requests.mjs'
 import { invalidateCatalogCache } from './store/catalog.mjs'
@@ -73,12 +74,22 @@ Hooks.once('ready', async () => {
       openSearch: () => hud.openSearch(),
       openSettings: () => hud.openSettings(),
       getActiveActor: () => hud.actor,
-      getActiveToken: () => hud.token
+      getActiveToken: () => hud.token,
+      checkForUpdate: (options) => checkForModuleUpdate(options),
+      simulateUpdateAvailable: (version) => notifyUpdateAvailable({ remoteVersion: version })
     }
 
     const module = game.modules.get(MODULE_ID)
     if (module) module.api = api
     game.wod5eHud = api
+
+    if (game.user?.isGM) {
+      setTimeout(() => {
+        checkForModuleUpdate({ notify: true }).catch((error) => {
+          console.warn(`${MODULE_TITLE} | update check failed`, error)
+        })
+      }, 1500)
+    }
 
     Hooks.on('controlToken', () => hud.refresh({ animate: true }))
     Hooks.on('userConnected', () => hud.refreshStoreApp())

@@ -458,6 +458,83 @@
   color: #fca5a5;
 }
 
+.wod-update-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 10px;
+  border: 1px solid rgba(200, 170, 110, 0.38);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(20, 20, 26, 0.94), rgba(9, 9, 11, 0.94));
+  color: #d4d4d8;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.wod-update-notice-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #e7d3a4;
+}
+
+.wod-update-notice-head i {
+  color: #c8aa6e;
+}
+
+.wod-update-notice-head strong {
+  color: #f4f4f5;
+  font-size: 0.78rem;
+}
+
+.wod-update-notice-tag {
+  margin-left: auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.18);
+  color: #fca5a5;
+  font-size: 0.55rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.wod-update-notice p {
+  margin: 0;
+}
+
+.wod-update-notice-versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.wod-update-notice-versions span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 1px solid rgba(161, 161, 170, 0.2);
+  border-radius: 999px;
+  color: #a1a1aa;
+  font-size: 0.58rem;
+}
+
+.wod-update-notice-versions strong {
+  color: #e7d3a4;
+}
+
+.wod-update-notice-link {
+  align-self: flex-start;
+  color: #c8aa6e;
+  font-size: 0.64rem;
+  text-decoration: none;
+}
+
+.wod-update-notice-link:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
 /* ------------------------------------------------------------------------- */
 /* Combat HUD (centered above the macro bar)                                  */
 /* ------------------------------------------------------------------------- */
