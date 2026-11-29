@@ -87,10 +87,16 @@ function folderList(folders) {
 
 function folderPath(folders, folderId) {
   const names = []
-  const folderMap = new Map(folderList(folders).map((folder) => [folder.id, folder]))
+  const getFolder =
+    typeof folders?.get === 'function'
+      ? (id) => folders.get(id)
+      : (() => {
+          const folderMap = new Map(folderList(folders).map((folder) => [folder.id, folder]))
+          return (id) => folderMap.get(id)
+        })()
   let current = folderId?.id ?? folderId
   while (current) {
-    const folder = folderMap.get(current)
+    const folder = getFolder(current)
     if (!folder) break
     names.unshift(folder.name)
     current = folder.folder?.id ?? folder.folder
@@ -996,20 +1002,6 @@ export async function buildCatalog(actor) {
   const context = { owner, xp, resources: actorResources(actor) }
   const packData = await loadSourceData(selectSource())
 
-  const powers = new Map()
-  if (packData) {
-    for (const [key, items] of packData.powers.entries()) {
-      powers.set(
-        key,
-        items.map((item) => {
-          const label = stripRatingPrefix(item.name)
-          const data = cleanItemData(item)
-          return { id: item.id, name: label, img: item.img, data }
-        })
-      )
-    }
-  }
-
   const attributes = attributesCatalog(actor, context)
   const skills = skillsCatalog(actor, context)
   const disciplines = disciplinesCatalog(actor, context, clanInfo.keys, packData)
@@ -1042,7 +1034,6 @@ export async function buildCatalog(actor) {
     weapons,
     armor,
     gear,
-    powers,
     options: [
       ...flatOptions(attributes),
       ...flatOptions(skills),

@@ -321,7 +321,6 @@ function emptyCatalog(actor) {
     weapons: [],
     armor: [],
     gear: [],
-    powers: new Map(),
     options: []
   }
 }
