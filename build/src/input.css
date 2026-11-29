@@ -642,15 +642,11 @@ body.wod-hide-hotbar #hotbar {
 .wod-combat-store {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
+  justify-content: center;
+  padding: 4px 6px;
   border: 1px solid rgba(200, 170, 110, 0.35);
   border-radius: 9999px;
   color: #c8aa6e;
-  font-size: 0.56rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   opacity: 0.85;
   transition:
     opacity 150ms ease,
@@ -658,20 +654,7 @@ body.wod-hide-hotbar #hotbar {
 }
 
 .wod-combat-store i {
-  display: inline-block;
-  font-size: 0.64rem;
-}
-
-#wod-combat-root.wod-minimal-actions .wod-combat-store {
-  padding: 4px 6px;
-}
-
-#wod-combat-root.wod-minimal-actions .wod-combat-store .wod-combat-store-text {
-  display: none;
-}
-
-#wod-combat-root.wod-minimal-actions .wod-combat-store i {
-  display: inline-block;
+  font-size: 0.72rem;
 }
 
 .wod-combat-store:hover {
