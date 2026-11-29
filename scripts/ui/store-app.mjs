@@ -438,7 +438,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (facetId === 'level') {
       return option.level ?? option.fromPoints ?? option.current ?? ''
     }
-    if (facetId === 'resources') return option.resourceLevel ?? ''
     if (facetId === 'available') return option.available ? 'yes' : 'no'
     if (facetId === 'owned') {
       return option.owned ||
@@ -461,9 +460,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       return option?.groupLabel || option?.filterCategory || value
     }
     if (facetId === 'level') return `${localize('WOD5E_HUD.Store.Level', 'Level')} ${value}`
-    if (facetId === 'resources') {
-      return `${localize('WOD5E_HUD.Store.Resources', 'Resources')} ${value}`
-    }
     if (facetId === 'available') {
       return value === 'yes'
         ? localize('WOD5E_HUD.Store.Available', 'Available')
@@ -508,7 +504,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
           : panel.kind === 'rows'
             ? ['advantages', 'flaws'].includes(this.activeNav)
               ? ['available', 'owned']
-              : ['type', 'category', 'level', 'resources', 'available', 'owned']
+              : ['type', 'category', 'level', 'available', 'owned']
             : panel.kind === 'cardGroups'
               ? ['advantages', 'flaws'].includes(this.activeNav)
                 ? ['type', 'category', 'level', 'available', 'owned']
@@ -572,7 +568,6 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       type: 'WOD5E_HUD.Store.FilterType',
       category: 'WOD5E_HUD.Store.FilterCategory',
       level: 'WOD5E_HUD.Store.Level',
-      resources: 'WOD5E_HUD.Store.Resources',
       available: 'WOD5E_HUD.Store.FilterAvailability',
       owned: 'WOD5E_HUD.Store.FilterOwned',
       clan: 'WOD5E_HUD.Store.FilterCategory',
