@@ -60,6 +60,10 @@ function ratingDots(name) {
   return (match[1].match(/[●◐◑◒◓•]/g) ?? []).length
 }
 
+function traitDescription(group, key) {
+  return localize(`WOD5E_HUD.Store.Descriptions.${group}.${key}`, '')
+}
+
 function makeDots(value, max = MAX_TRAIT) {
   const current = Math.max(0, Number(value) || 0)
   return Array.from({ length: max }, (_, index) => index < current)
@@ -361,6 +365,7 @@ function attributesCatalog(actor, context) {
       path: `system.attributes.${key}.value`,
       category: definition.type ?? 'physical'
     })
+    option.description = traitDescription('Attributes', key)
     const group = groups[definition.type] ?? groups.physical
     group.options.push(option)
   }
@@ -400,6 +405,7 @@ function skillsCatalog(actor, context) {
       path: `system.skills.${key}.value`,
       category: definition.type ?? 'physical'
     })
+    option.description = traitDescription('Skills', key)
     const group = groups[definition.type] ?? groups.physical
     group.options.push(option)
   }
@@ -551,23 +557,14 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
 
     option.powers = powers
     const levelLabel = localize('WOD5E_HUD.Store.Level', 'Level')
-    option.powerGroups = [
-      {
-        id: 'levels-1-2',
-        label: `${levelLabel} 1–2`,
-        powers: powers.filter((power) => power.level <= 2)
-      },
-      {
-        id: 'levels-3-4',
-        label: `${levelLabel} 3–4`,
-        powers: powers.filter((power) => power.level >= 3 && power.level <= 4)
-      },
-      {
-        id: 'level-5',
-        label: `${levelLabel} 5`,
-        powers: powers.filter((power) => power.level >= 5)
+    option.powerGroups = Array.from({ length: MAX_TRAIT }, (_, index) => {
+      const level = index + 1
+      return {
+        id: `level-${level}`,
+        label: `${levelLabel} ${level}`,
+        powers: powers.filter((power) => power.level === level)
       }
-    ]
+    }).filter((group) => group.powers.length)
     options.push(option)
   }
 

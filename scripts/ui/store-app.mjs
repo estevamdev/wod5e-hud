@@ -243,6 +243,8 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this._verificationAt = 0
     this._busy = false
     this._filterTimer = null
+    this._descriptionTimer = null
+    this._descriptionPopover = null
   }
 
   #currentTabs() {
@@ -857,6 +859,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onRender()
     const element = this.element
     if (!element) return
+    this.#hideDescription()
 
     element.querySelectorAll('[data-store-nav]').forEach((button) => {
       button.addEventListener('click', async (event) => {
@@ -983,6 +986,70 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#cacheFilterData()
     this.#applyFilters()
     this.#setupTitleMarquees()
+    this.#setupDescriptionPopovers()
+    element
+      .querySelector('[data-store-panel-body]')
+      ?.addEventListener('scroll', () => this.#hideDescription(), { passive: true })
+    element.addEventListener('mouseleave', () => this.#hideDescription())
+  }
+
+  #setupDescriptionPopovers() {
+    const anchors = this.element?.querySelectorAll('[data-store-description-anchor]')
+    if (!anchors) return
+
+    for (const anchor of anchors) {
+      if (anchor.dataset.descriptionReady) continue
+      anchor.dataset.descriptionReady = 'true'
+
+      const show = () => {
+        this.#hideDescription()
+        this._descriptionTimer = setTimeout(() => this.#showDescription(anchor), 350)
+      }
+      const hide = () => this.#hideDescription()
+
+      anchor.addEventListener('mouseenter', show)
+      anchor.addEventListener('mouseleave', hide)
+      anchor.addEventListener('focus', show)
+      anchor.addEventListener('blur', hide)
+    }
+  }
+
+  #showDescription(anchor) {
+    this.#hideDescription()
+    const title = anchor.dataset.storeDescriptionTitle ?? ''
+    const text = anchor.dataset.storeDescriptionText ?? ''
+    if (!text) return
+
+    const popover = document.createElement('div')
+    popover.className = 'wod-store-description-popover'
+    const heading = document.createElement('strong')
+    heading.textContent = title
+    const body = document.createElement('p')
+    body.textContent = text
+    popover.append(heading, body)
+    document.body.append(popover)
+
+    const rect = anchor.getBoundingClientRect()
+    const margin = 10
+    const width = Math.min(320, window.innerWidth - margin * 2)
+    popover.style.width = `${width}px`
+    const height = popover.offsetHeight
+    const actualWidth = popover.offsetWidth
+    const left = Math.min(Math.max(margin, rect.left), window.innerWidth - actualWidth - margin)
+    let top = rect.bottom + 8
+    if (top + height > window.innerHeight - margin) {
+      top = Math.max(margin, rect.top - height - 8)
+    }
+    popover.style.left = `${left}px`
+    popover.style.top = `${top}px`
+    this._descriptionPopover = popover
+  }
+
+  #hideDescription() {
+    clearTimeout(this._descriptionTimer)
+    this._descriptionTimer = null
+    this._descriptionPopover?.remove()
+    this._descriptionPopover = null
   }
 
   #setupTitleMarquees() {

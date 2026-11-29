@@ -159,6 +159,7 @@
       "ResourceApprovalOnly": "Only purchases paid with Resources require approval.",
       "NoIssues": "No inconsistencies found.",
       "OpenItem": "Open item",
+      "Description": "Description",
       "Severity": {
         "error": "Error",
         "warning": "Warning",
@@ -195,6 +196,48 @@
         "WeaponType": "Weapon has no valid weapon type; the store will treat it as melee.",
         "ArmorValue": "Armor has no protection value.",
         "Duplicate": "Item appears more than once in the store catalog."
+      },
+      "Descriptions": {
+        "Attributes": {
+          "strength": "Raw physical power for lifting, breaking, grappling and feats of brute force.",
+          "dexterity": "Agility, balance, reflexes and precise coordination.",
+          "stamina": "Endurance, breath and resilience against exertion or damage.",
+          "charisma": "Presence, charm and the ability to attract and inspire attention.",
+          "manipulation": "Social influence through persuasion, deception or pressure.",
+          "composure": "Emotional control, poise and resistance to provocation.",
+          "intelligence": "Reasoning, memory, analysis and knowledge.",
+          "wits": "Quick thinking, perception and reaction to danger.",
+          "resolve": "Willpower, focus and mental fortitude."
+        },
+        "Skills": {
+          "academics": "Formal education, research and knowledge of the humanities.",
+          "animalken": "Understanding, handling and calming animals.",
+          "athletics": "Running, climbing, swimming, jumping and physical feats.",
+          "awareness": "Noticing details, sensing danger and staying alert.",
+          "brawl": "Unarmed fighting, grappling and street violence.",
+          "craft": "Building, repairing and working with tools and materials.",
+          "drive": "Operating cars, motorcycles and other vehicles under pressure.",
+          "etiquette": "Manners, social graces and navigating formal situations.",
+          "finance": "Money, investments, accounting and financial manipulation.",
+          "firearms": "Shooting and maintaining firearms.",
+          "insight": "Reading people, their motives and lies.",
+          "intimidation": "Coercing, threatening and projecting menace.",
+          "investigation": "Examining scenes, gathering clues and solving mysteries.",
+          "larceny": "Lockpicking, pickpocketing, security systems and theft.",
+          "leadership": "Commanding, inspiring and organizing others.",
+          "medicine": "First aid, diagnosis, surgery and medical care.",
+          "melee": "Fighting with blades, clubs and other hand weapons.",
+          "occult": "Knowledge of the supernatural, rituals and hidden lore.",
+          "performance": "Acting, music, dance and public presentation.",
+          "persuasion": "Convincing others through argument, charm or reason.",
+          "politics": "Power structures, alliances, favors and political maneuvering.",
+          "science": "Physics, chemistry, biology and the scientific method.",
+          "stealth": "Moving unseen, hiding and avoiding attention.",
+          "streetwise": "Surviving the streets, black markets and criminal contacts.",
+          "subterfuge": "Lying, disguise, misdirection and hiding intentions.",
+          "survival": "Tracking, foraging, weather and surviving in the wild.",
+          "technology": "Computers, electronics, hacking and digital systems."
+        }
       },
       "Type": {
         "Boon": "Boon",

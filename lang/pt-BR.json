@@ -159,6 +159,7 @@
       "ResourceApprovalOnly": "Apenas compras pagas com Resources exigem aprovação.",
       "NoIssues": "Nenhuma inconsistência encontrada.",
       "OpenItem": "Abrir item",
+      "Description": "Descrição",
       "Severity": {
         "error": "Erro",
         "warning": "Aviso",
@@ -195,6 +196,48 @@
         "WeaponType": "Arma sem tipo válido; a loja tratará como corpo a corpo.",
         "ArmorValue": "Armadura sem valor de proteção.",
         "Duplicate": "Item aparece mais de uma vez no catálogo."
+      },
+      "Descriptions": {
+        "Attributes": {
+          "strength": "Potência física bruta para levantar, quebrar, agarrar e realizar feitos de força.",
+          "dexterity": "Agilidade, equilíbrio, reflexos e coordenação precisa.",
+          "stamina": "Resistência, fôlego e capacidade de suportar esforço ou dano.",
+          "charisma": "Presença, charme e capacidade de atrair e inspirar atenção.",
+          "manipulation": "Influência social por persuasão, engano ou pressão.",
+          "composure": "Controle emocional, compostura e resistência a provocações.",
+          "intelligence": "Raciocínio, memória, análise e conhecimento.",
+          "wits": "Pensamento rápido, percepção e reação ao perigo.",
+          "resolve": "Força de vontade, foco e fortaleza mental."
+        },
+        "Skills": {
+          "academics": "Educação formal, pesquisa e conhecimento das humanidades.",
+          "animalken": "Compreender, lidar e acalmar animais.",
+          "athletics": "Correr, escalar, nadar, saltar e realizar feitos físicos.",
+          "awareness": "Notar detalhes, perceber perigos e manter-se alerta.",
+          "brawl": "Luta sem armas, agarrões e violência de rua.",
+          "craft": "Construir, reparar e trabalhar com ferramentas e materiais.",
+          "drive": "Conduzir carros, motos e outros veículos sob pressão.",
+          "etiquette": "Boa educação, etiqueta e navegação em situações formais.",
+          "finance": "Dinheiro, investimentos, contabilidade e manipulação financeira.",
+          "firearms": "Disparar e manter armas de fogo.",
+          "insight": "Ler pessoas, intenções e mentiras.",
+          "intimidation": "Coagir, ameaçar e projetar perigo.",
+          "investigation": "Examinar cenas, reunir pistas e resolver mistérios.",
+          "larceny": "Arrombar fechaduras, furtar e lidar com segurança.",
+          "leadership": "Comandar, inspirar e organizar outras pessoas.",
+          "medicine": "Primeiros socorros, diagnóstico, cirurgia e cuidados médicos.",
+          "melee": "Lutar com lâminas, porretes e outras armas corpo a corpo.",
+          "occult": "Conhecimento do sobrenatural, rituais e saber oculto.",
+          "performance": "Atuação, música, dança e apresentação pública.",
+          "persuasion": "Convencer por argumento, charme ou razão.",
+          "politics": "Estruturas de poder, alianças, favores e manobras políticas.",
+          "science": "Física, química, biologia e método científico.",
+          "stealth": "Mover-se sem ser visto, esconder-se e evitar atenção.",
+          "streetwise": "Sobreviver nas ruas, mercados negros e contatos criminosos.",
+          "subterfuge": "Mentir, disfarçar, desviar e esconder intenções.",
+          "survival": "Rastrear, coletar, prever o tempo e sobreviver na natureza.",
+          "technology": "Computadores, eletrônicos, invasão e sistemas digitais."
+        }
       },
       "Type": {
         "Boon": "Favor",

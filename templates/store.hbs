@@ -59,6 +59,18 @@
         {{/if}}
       </div>
     </div>
+    {{#if description}}
+      <button
+        type="button"
+        class="wod-store-description-anchor"
+        data-store-description-anchor
+        data-store-description-title="{{label}}"
+        data-store-description-text="{{description}}"
+        aria-label="{{localize 'WOD5E_HUD.Store.Description'}}"
+      >
+        <i class="fa-solid fa-circle-info"></i>
+      </button>
+    {{/if}}
     {{#if dots}}
       <span class="wod-store-dots" aria-hidden="true">
         {{#each dots}}<i class="{{#if this}}is-full{{/if}}"></i>{{/each}}

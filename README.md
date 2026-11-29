@@ -71,8 +71,10 @@ the system Resist/Give in dialog.
 - Item lists use compact three-column rows. Weapons, armor, gear and vehicles
   share the **Items** list, filtered by **Weapons / Armor / Gear**. Rituals and
   ceremonies are grouped by level in cards, like the discipline cards.
-- Disciplines are shown one per row; the powers inside each discipline use three
-  columns.
+- Disciplines are shown one per row, with each power level in its own group;
+  the powers inside each group use three columns.
+- Attributes and skills have an info button that opens a description popover on
+  hover or keyboard focus.
 - Every section has a real-time filter panel: search, multiple selectable
   facets, active-filter chips, clear-all and a live result count. Facet options
   come from the current catalog, so they adapt to the server's items.
