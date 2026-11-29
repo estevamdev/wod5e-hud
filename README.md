@@ -48,11 +48,12 @@ the system Resist/Give in dialog.
 
 ### Module updates
 
-When a GM logs in, the module checks the latest GitHub release. The result
-appears in the module notification panel, the same panel used for pending
-purchase requests. A newer version shows the update notice with installed and
-available versions. When there is no newer release, the panel reports that the
-module is up to date. A failed check is also reported.
+When a GM logs in, the module checks the latest GitHub release. Only the GM
+client performs this check, because the GM is responsible for updating the
+module. The result appears in the module notification panel, the same panel used
+for pending purchase requests. A newer version shows the update notice with
+installed and available versions. If the module is already current, no
+notification is shown. A failed check is reported.
 
 For a console test as GM:
 

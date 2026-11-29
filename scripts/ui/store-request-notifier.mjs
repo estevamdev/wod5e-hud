@@ -29,9 +29,6 @@ function costLabel(request) {
 }
 
 function updateTitle(kind) {
-  if (kind === 'current') {
-    return localize('WOD5E_HUD.Update.UpToDateTitle', 'Module up to date')
-  }
   if (kind === 'error') {
     return localize('WOD5E_HUD.Update.CheckFailedTitle', 'Update check failed')
   }

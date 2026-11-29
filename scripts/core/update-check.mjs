@@ -83,17 +83,6 @@ export async function checkForModuleUpdate({ notify = true } = {}) {
     const release = await response.json()
     const remoteVersion = String(release?.tag_name ?? '').replace(/^v/i, '')
     if (!remoteVersion || !isNewerVersion(remoteVersion, localVersion)) {
-      if (notify) {
-        emitUpdateNotice({
-          kind: 'current',
-          message: localize(
-            'WOD5E_HUD.Update.UpToDate',
-            'WOD5E HUD {version} is up to date.'
-          ).replace('{version}', localVersion),
-          localVersion,
-          remoteVersion
-        })
-      }
       return { available: false, localVersion, remoteVersion }
     }
 
