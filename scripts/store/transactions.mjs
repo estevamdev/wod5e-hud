@@ -190,14 +190,14 @@ export async function purchase(actor, option, { power = null, requester = null }
       }
       previousItem = { item, points: currentPoints, name: item.name }
       await item.update(
-        { 'system.points': option.toPoints, name: option.label },
+        { 'system.points': option.toPoints, name: option.itemName ?? option.label },
         { [STORE_UPDATE]: true }
       )
       transaction.itemId = item.id
     } else {
       const data = sanitizeItemData(option.itemData)
       data.system = { ...(data.system ?? {}), points: option.toPoints }
-      data.name = option.label
+      data.name = option.itemName ?? option.label
       createdItem = await createItem(actor, data)
       transaction.itemId = createdItem.id
     }

@@ -82,6 +82,8 @@ the system Resist/Give in dialog.
   come from the current catalog, so they adapt to the server's items.
 - Every catalog item has an eye button that opens the source item sheet, both
   for world items and for items read from a compendium.
+- Purchases keep the original catalog item name, including rating dots, while the
+  store list uses a clean label.
 - The purchase confirmation shows the item icon, title, description, current and
   new levels when relevant, and the final cost.
 - Level-bearing rows use the same dot language: items, powers, rituals,

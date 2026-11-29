@@ -418,7 +418,6 @@ function disciplinePowers(packData, discipline) {
     for (const item of list) {
       const data = cleanItemData(item)
       const label = stripRatingPrefix(item.name)
-      data.name = label
       items.push({
         id: item.id,
         name: label,
@@ -593,7 +592,6 @@ function featureGroups(actor, packData, context) {
     for (const level of docKeys) {
       const doc = group.docs.get(level)
       const data = cleanItemData(doc)
-      data.name = group.base
       data.system = { ...(data.system ?? {}), points: level }
 
       const owned = level <= current
@@ -641,6 +639,7 @@ function featureGroups(actor, packData, context) {
         sourceId: doc.id,
         sourceIds: [doc.id],
         itemData: data,
+        itemName: doc.name,
         filterType: isFlaw ? 'flaw' : 'advantage',
         filterCategory: category,
         searchText: normalizeName(`${group.base} ${subtitle} ${category}`),
@@ -707,7 +706,6 @@ function powerItemOption({ actor, context, item, label, type }) {
         )} ${requiredLabel} ${requiredLevel}.`
       : '')
   const itemData = cleanItemData(item)
-  itemData.name = label
   const typeLabel = localize(
     type === 'ritual' ? 'WOD5E_HUD.Store.Ritual' : 'WOD5E_HUD.Store.Ceremony',
     type
@@ -813,7 +811,6 @@ function equipmentGroups(actor, packData, context, type) {
     const free = true
     const resourceLevel = dots
     const itemData = cleanItemData(item)
-    itemData.name = label
     const folder = folderLabel(packData.folders, item.folder, typeLabel)
     const category =
       type === 'weapon'
@@ -1007,7 +1004,6 @@ export async function buildCatalog(actor) {
         items.map((item) => {
           const label = stripRatingPrefix(item.name)
           const data = cleanItemData(item)
-          data.name = label
           return { id: item.id, name: label, img: item.img, data }
         })
       )
