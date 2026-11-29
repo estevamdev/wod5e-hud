@@ -79,7 +79,7 @@ Hooks.once('ready', async () => {
     })
 
     const refreshStoreForItem = (item) => {
-      if (!item?.parent) hud.refreshStoreApp()
+      if (!item?.parent) hud.refreshStoreApp({ resetVerification: true })
     }
     Hooks.on('createItem', refreshStoreForItem)
     Hooks.on('updateItem', refreshStoreForItem)
@@ -136,7 +136,7 @@ Hooks.once('ready', async () => {
       if (
         ['storeEnabled', 'undoWindowValue', 'undoWindowUnit', 'storeCompendium'].includes(key)
       ) {
-        hud.refreshStoreApp()
+        hud.refreshStoreApp({ resetVerification: true })
       }
     })
 

@@ -438,8 +438,10 @@ export class Wod5eHud {
     this.settingsApp?.render?.(true)
   }
 
-  refreshStoreApp() {
-    if (this.storeApp?.rendered) this.storeApp.render(true)
+  refreshStoreApp({ resetVerification = false } = {}) {
+    if (!this.storeApp?.rendered) return
+    if (resetVerification) this.storeApp.invalidateVerification?.()
+    this.storeApp.render(true)
   }
 
   async openStore() {

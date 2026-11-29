@@ -112,7 +112,7 @@
     data-tooltip="{{localize 'WOD5E_HUD.Store.GMOnly'}}"
     aria-label="{{localize 'WOD5E_HUD.Store.GMOnly'}}"
   >
-    <i class="fa-solid fa-crown"></i><span>GM</span>
+    <i class="fa-solid fa-crown"></i>
   </span>
 {{/inline}}
 
@@ -516,54 +516,89 @@
           <div class="wod-store-issues-head">
             <h3>{{localize "WOD5E_HUD.Store.Nav.Inconsistencies"}}</h3>
             {{> gmBadge}}
-            <span>{{issueCount}}</span>
+            {{#if verificationDone}}<span class="wod-store-issue-count">{{issueCount}}</span>{{/if}}
+            <button
+              type="button"
+              class="wod-store-verify-btn"
+              data-store-action="verify-issues"
+            >
+              <i class="fa-solid fa-magnifying-glass"></i>
+              {{localize "WOD5E_HUD.Store.Verify"}}
+            </button>
           </div>
-          <div class="wod-store-issues">
-            {{#each issueGroups}}
-              <article
-                class="wod-store-issue is-{{severity}}"
-                data-store-issue
-                data-severity="{{severity}}"
-                data-code="{{codes}}"
-                data-filter-type="{{itemType}}"
-                data-search="{{itemName}} {{codes}}"
-              >
-                <header class="wod-store-issue-head">
-                  {{#if img}}
-                    <img class="wod-store-issue-img" src="{{img}}" alt="" />
-                  {{else}}
-                    <i class="fa-solid fa-triangle-exclamation"></i>
-                  {{/if}}
-                  <div class="wod-store-issue-title">
-                    <strong>{{itemName}}</strong>
-                    <small>{{typeLabel}} · {{count}}</small>
-                  </div>
-                  <span class="wod-store-issue-severity is-{{severity}}">
-                    {{severityLabel}}
-                  </span>
-                  {{> gmBadge}}
-                </header>
-                <ul class="wod-store-issue-list">
-                  {{#each issues}}
-                    <li class="is-{{severity}}">{{message}}</li>
-                  {{/each}}
-                </ul>
-                {{#if itemId}}
-                  <button
-                    type="button"
-                    class="wod-store-issue-open"
-                    data-store-action="open-item"
-                    data-item-id="{{itemId}}"
+          {{#if verificationDone}}
+            {{#if issueGroups.length}}
+              <div class="wod-store-issue-summary">
+                <span class="is-error">
+                  <strong>{{issueSummary.error}}</strong>
+                  {{localize "WOD5E_HUD.Store.Severity.error"}}
+                </span>
+                <span class="is-warning">
+                  <strong>{{issueSummary.warning}}</strong>
+                  {{localize "WOD5E_HUD.Store.Severity.warning"}}
+                </span>
+                <span class="is-info">
+                  <strong>{{issueSummary.info}}</strong>
+                  {{localize "WOD5E_HUD.Store.Severity.info"}}
+                </span>
+              </div>
+              <div class="wod-store-issues">
+                {{#each issueGroups}}
+                  <article
+                    class="wod-store-issue is-{{severity}}"
+                    data-store-issue
+                    data-severity="{{severity}}"
+                    data-code="{{codes}}"
+                    data-filter-type="{{itemType}}"
+                    data-search="{{itemName}} {{codes}}"
                   >
-                    <i class="fa-solid fa-up-right-from-square"></i>
-                    {{localize "WOD5E_HUD.Store.OpenItem"}}
-                  </button>
-                {{/if}}
-              </article>
+                    <header class="wod-store-issue-head">
+                      {{#if img}}
+                        <img class="wod-store-issue-img" src="{{img}}" alt="" />
+                      {{else}}
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                      {{/if}}
+                      <div class="wod-store-issue-title">
+                        <strong>{{itemName}}</strong>
+                        <small>{{typeLabel}} · {{count}}</small>
+                      </div>
+                      <span class="wod-store-issue-severity is-{{severity}}">
+                        {{severityLabel}}
+                      </span>
+                      {{> gmBadge}}
+                    </header>
+                    <ul class="wod-store-issue-list">
+                      {{#each issues}}
+                        <li class="is-{{severity}}">{{message}}</li>
+                      {{/each}}
+                    </ul>
+                    {{#if itemId}}
+                      <button
+                        type="button"
+                        class="wod-store-issue-open"
+                        data-store-action="open-item"
+                        data-item-id="{{itemId}}"
+                      >
+                        <i class="fa-solid fa-up-right-from-square"></i>
+                        {{localize "WOD5E_HUD.Store.OpenItem"}}
+                      </button>
+                    {{/if}}
+                  </article>
+                {{/each}}
+              </div>
+              {{#if verificationTime}}
+                <p class="wod-store-verified-at">
+                  {{localize "WOD5E_HUD.Store.VerifiedAt"}} {{verificationTime}}
+                </p>
+              {{/if}}
             {{else}}
               <p class="wod-store-empty">{{localize "WOD5E_HUD.Store.NoIssues"}}</p>
-            {{/each}}
-          </div>
+            {{/if}}
+          {{else}}
+            <p class="wod-store-verify-hint">
+              {{localize "WOD5E_HUD.Store.VerifyHint"}}
+            </p>
+          {{/if}}
         {{/if}}
 
         <p class="wod-store-empty is-hidden" data-store-no-results>

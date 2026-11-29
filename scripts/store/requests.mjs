@@ -40,6 +40,14 @@ export async function requestStorePurchase(actor, payload, summary) {
   if (globalThis.game?.user?.isGM) {
     throw new Error(localize('WOD5E_HUD.Store.GMNoRequest', 'The GM does not need approval.'))
   }
+  if (summary.payment !== 'resources') {
+    throw new Error(
+      localize(
+        'WOD5E_HUD.Store.ResourceApprovalOnly',
+        'Only purchases paid with Resources require approval.'
+      )
+    )
+  }
   if (!isGMOnline()) {
     throw new Error(localize('WOD5E_HUD.Store.GMOffline', 'No GM is online.'))
   }

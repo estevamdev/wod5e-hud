@@ -104,14 +104,15 @@ the system Resist/Give in dialog.
     later purchase of the same trait, with a confirmation;
   - independent items can be refunded freely.
 - Transactions show the purchase date and, when refunded, the refund date.
-- Player purchases require a GM online. The request goes to the GM-only
-  **Pending** menu, where the GM can approve or reject it. Approval applies the
-  purchase and records the requesting player in the transaction. GM purchases
-  are applied immediately.
+- Purchases paid with **Resources** require a GM online. The request goes to
+  the GM-only **Pending** menu, where the GM can approve or reject it. Approval
+  applies the purchase and records the requesting player in the transaction.
+  XP purchases are applied immediately. GM purchases are also immediate.
 - The GM can clear the history, removing only refunded entries or everything.
-- GM-only controls carry a standard **GM** badge (crown). The GM-only
-  **Inconsistencies** page audits the store catalog and highlights inconsistent
-  items in the normal lists, with an **Open item** action for each issue.
+- GM-only controls carry a standard **GM** crown badge. The GM-only
+  **Inconsistencies** page audits the store catalog only when the GM presses
+  **Verify**, then highlights inconsistent items in the normal lists, with an
+  **Open item** action for each issue.
 - Store settings live in **Settings → Game Master**: enable or disable the
   store, set the undo window, choose the item compendium and open the store.
 - If the store is disabled, the XP button and the XP indicator are hidden. The
