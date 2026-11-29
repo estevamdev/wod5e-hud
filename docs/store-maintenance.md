@@ -6,7 +6,7 @@ The GM settings are split into top-level tabs:
 
 - **Table** — combat HUD availability and player toggle permission.
 - **Store** — store enablement, undo window, item source and the store shortcut.
-- **Locks** — player sheet lock and Health/Hunger/Willpower lock.
+- **Locks** — player sheet lock and Health/Hunger/Willpower/Humanity lock.
 
 Add new GM options to the smallest matching panel in `templates/settings.hbs`
 and declare the tab in `scripts/ui/settings-app.mjs`.

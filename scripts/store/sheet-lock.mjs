@@ -25,9 +25,10 @@ const RESOURCE_PATHS = [
   'system.health',
   'system.crinosHealth',
   'system.willpower',
-  'system.hunger'
+  'system.hunger',
+  'system.humanity'
 ]
-const RESOURCE_KEYS = new Set(['health', 'crinosHealth', 'willpower', 'hunger'])
+const RESOURCE_KEYS = new Set(['health', 'crinosHealth', 'willpower', 'hunger', 'humanity'])
 
 // These paths are updated by the system's own rolls. Keep them allowed so
 // Hunger, Health and Willpower rolls continue to work while the sheet is locked.
@@ -68,6 +69,7 @@ const EDIT_ACTIONS = [
   'toggleLock',
   'dotCounterChange',
   'dotCounterEmpty',
+  'squareCounterChange',
   'editSkill',
   'addExperience',
   'removeExperience',
