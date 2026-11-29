@@ -5,6 +5,7 @@ import {
   canEditActor,
   dependentTransactions,
   getTransactions,
+  manualExperienceRevertInfo,
   reconcileExternalChanges,
   refundInfo,
   remainingXP,
@@ -45,7 +46,8 @@ function createXPEntry(label, cost) {
     id: transactionId(),
     name: xpEntryName(label),
     value: -Math.abs(Number(cost) || 0),
-    timestamp: Date.now()
+    timestamp: Date.now(),
+    source: 'wod5e-hud'
   }
 }
 
@@ -464,6 +466,27 @@ export async function refund(actor, transaction) {
       String(entry.key) === String(transaction.key)
   )
   return { external }
+}
+
+export async function revertManualExperience(actor, entryId) {
+  const info = manualExperienceRevertInfo(actor)
+  if (!info.allowed) {
+    throw new Error(
+      info.reason || localize('WOD5E_HUD.Store.CannotRevert', 'This change cannot be reverted.')
+    )
+  }
+
+  const experiences = [...(actor.system?.experiences ?? [])]
+  const entry = experiences.find((item) => item.id === entryId)
+  if (!entry) {
+    throw new Error(localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.'))
+  }
+
+  await actor.update(
+    { 'system.experiences': experiences.filter((item) => item.id !== entryId) },
+    { [STORE_UPDATE]: true }
+  )
+  return entry
 }
 
 export async function revertExternalChange(actor, transaction) {

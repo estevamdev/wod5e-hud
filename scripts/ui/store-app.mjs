@@ -15,6 +15,7 @@ import {
   dependentTransactions,
   formatUndoWindow,
   getTransactions,
+  manualExperienceRevertInfo,
   refundInfo,
   remainingXP,
   revertInfo
@@ -26,7 +27,8 @@ import {
   purchasePower,
   purchaseSpecialty,
   refund,
-  revertExternalChange
+  revertExternalChange,
+  revertManualExperience
 } from '../store/transactions.mjs'
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
@@ -150,6 +152,38 @@ function transactionLevelLabel(actor, transaction) {
     return level(value)
   }
   return ''
+}
+
+function manualXPTransactions(actor, linkedIds) {
+  const experiences = Array.isArray(actor.system?.experiences) ? actor.system.experiences : []
+  const manualLabel = localize('WOD5E_HUD.Store.ManualEntry', 'Manual entry')
+  const storePrefix = localize('WOD5E_HUD.Store.PurchaseEntry', 'Store: {label}')
+    .replace('{label}', '')
+    .trim()
+  return experiences
+    .filter(
+      (entry) =>
+        entry?.id &&
+        Number(entry.value) < 0 &&
+        entry.source !== 'wod5e-hud' &&
+        !String(entry.name ?? '')
+          .trim()
+          .startsWith(storePrefix) &&
+        !linkedIds.has(entry.id)
+    )
+    .map((entry) => ({
+      id: `manual:${entry.id}`,
+      manual: true,
+      manualEntryId: entry.id,
+      type: 'manual',
+      key: entry.id,
+      label: String(entry.name ?? '').trim() || manualLabel,
+      cost: Math.abs(Number(entry.value) || 0),
+      payment: 'xp',
+      userName: manualLabel,
+      timestamp: Number(entry.timestamp) || 0,
+      refunded: false
+    }))
 }
 
 function navEntry(id) {
@@ -728,58 +762,71 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const panel = this.#panelFor(catalog)
 
-    const transactions = getTransactions(actor).map((transaction) => {
-      const cost = Number(transaction.cost) || 0
-      const info = refundInfo(actor, transaction)
-      const external = Boolean(transaction.external)
-      const revert = revertInfo(actor, transaction)
-      return {
-        ...transaction,
-        external,
-        date: formatDate(transaction.timestamp),
-        refundDate: transaction.refundedAt ? formatDate(transaction.refundedAt) : '',
-        typeLabel: localize(
-          STORE_TYPE_KEYS[transaction.type] ?? STORE_TYPE_KEYS.attribute,
-          transaction.type
-        ),
-        statusLabel: external
-          ? localize('WOD5E_HUD.Store.ExternalRecorded', 'Recorded')
-          : transaction.refunded
-            ? localize('WOD5E_HUD.Store.Refunded', 'Refunded')
-            : localize('WOD5E_HUD.Store.Active', 'Active'),
-        costLabel: external
-          ? `${localize('WOD5E_HUD.Store.ExternalChange', 'External change')} · 0 XP`
-          : transaction.payment === 'resources'
-            ? `${localize('WOD5E_HUD.Store.Resources', 'Resources')} ${
-                transaction.resourceLevel ?? 0
-              }`
-            : transaction.free || cost <= 0
-              ? localize('WOD5E_HUD.Store.Free', 'Free')
-              : `${cost} XP`,
-        canUndo: !external && info.allowed,
-        canCascade: !external && info.canCascade,
-        canRevert: external && revert.allowed,
-        revertReason: external ? revert.reason : '',
-        levelLabel: transactionLevelLabel(actor, transaction),
-        externalHint: external
-          ? localize(
-              'WOD5E_HUD.Store.ExternalChangeHint',
-              'This entry records a change made outside the store.'
-            )
-          : (info.externalHint ?? ''),
-        refundReason:
-          transaction.refunded || external
-            ? ''
-            : info.canCascade
-              ? localize(
-                  'WOD5E_HUD.Store.CascadeHint',
-                  'Refund this purchase and all later purchases of the same trait.'
-                )
-              : info.allowed
-                ? ''
-                : info.reason
-      }
-    })
+    const storeTransactions = getTransactions(actor)
+    const linkedXPEntries = new Set(
+      storeTransactions.map((transaction) => transaction.xpEntryId).filter(Boolean)
+    )
+    const manualRevert = manualExperienceRevertInfo(actor)
+    const transactions = [...storeTransactions, ...manualXPTransactions(actor, linkedXPEntries)]
+      .sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0))
+      .map((transaction) => {
+        const cost = Number(transaction.cost) || 0
+        const manual = Boolean(transaction.manual)
+        const external = Boolean(transaction.external)
+        const info = manual
+          ? { allowed: false, canCascade: false, reason: '', externalHint: '' }
+          : refundInfo(actor, transaction)
+        const revert = manual ? { allowed: false, reason: '' } : revertInfo(actor, transaction)
+        return {
+          ...transaction,
+          manual,
+          external,
+          date: formatDate(transaction.timestamp),
+          refundDate: transaction.refundedAt ? formatDate(transaction.refundedAt) : '',
+          typeLabel: localize(
+            STORE_TYPE_KEYS[transaction.type] ?? STORE_TYPE_KEYS.attribute,
+            transaction.type
+          ),
+          statusLabel: external
+            ? localize('WOD5E_HUD.Store.ExternalRecorded', 'Recorded')
+            : transaction.refunded
+              ? localize('WOD5E_HUD.Store.Refunded', 'Refunded')
+              : localize('WOD5E_HUD.Store.Active', 'Active'),
+          costLabel: external
+            ? `${localize('WOD5E_HUD.Store.ExternalChange', 'External change')} · 0 XP`
+            : transaction.payment === 'resources'
+              ? `${localize('WOD5E_HUD.Store.Resources', 'Resources')} ${
+                  transaction.resourceLevel ?? 0
+                }`
+              : transaction.free || cost <= 0
+                ? localize('WOD5E_HUD.Store.Free', 'Free')
+                : `${cost} XP`,
+          canUndo: !manual && !external && info.allowed,
+          canCascade: !manual && !external && info.canCascade,
+          canRevert: external && revert.allowed,
+          revertReason: external ? revert.reason : '',
+          canRevertManual: manual && manualRevert.allowed,
+          revertManualReason: manual ? manualRevert.reason : '',
+          levelLabel: transactionLevelLabel(actor, transaction),
+          externalHint: external
+            ? localize(
+                'WOD5E_HUD.Store.ExternalChangeHint',
+                'This entry records a change made outside the store.'
+              )
+            : (info.externalHint ?? ''),
+          refundReason:
+            transaction.refunded || external || manual
+              ? ''
+              : info.canCascade
+                ? localize(
+                    'WOD5E_HUD.Store.CascadeHint',
+                    'Refund this purchase and all later purchases of the same trait.'
+                  )
+                : info.allowed
+                  ? ''
+                  : info.reason
+        }
+      })
 
     this._transactions = transactions
     this._panel = panel
@@ -898,6 +945,9 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         }
         if (action === 'revert-external') {
           await this.#revertExternal(button.dataset.transactionId)
+        }
+        if (action === 'revert-manual') {
+          await this.#revertManual(button.dataset.transactionId)
         }
         if (action === 'clear-transactions') await this.#clearTransactions()
         if (action === 'approve-request') await this.#approveRequest(button.dataset.requestId)
@@ -1802,6 +1852,54 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       await this.render(true)
     } catch (error) {
       console.error('WOD5E HUD | specialty purchase failed', error)
+      ui.notifications?.error?.(error.message)
+    } finally {
+      this._busy = false
+    }
+  }
+
+  async #revertManual(transactionId) {
+    if (this._busy) return
+    const transaction = (this._transactions ?? []).find((entry) => entry.id === transactionId)
+    if (!transaction?.manual || !transaction.manualEntryId) return
+    const info = manualExperienceRevertInfo(this.actor)
+    if (!info.allowed) {
+      ui.notifications?.warn?.(info.reason)
+      return
+    }
+
+    const DialogV2 = foundry.applications?.api?.DialogV2
+    if (DialogV2?.confirm) {
+      const confirmed = await DialogV2.confirm({
+        classes: STORE_DIALOG_CLASSES,
+        window: {
+          title: localize('WOD5E_HUD.Store.ManualRevertTitle', 'Revert manual expense')
+        },
+        content: `<p>${localize(
+          'WOD5E_HUD.Store.ManualRevertConfirm',
+          'Remove this manual expense from the sheet XP record?'
+        )}</p><p><strong>${escapeHtml(transaction.label)}</strong> · ${
+          transaction.cost
+        } XP</p>`,
+        yes: {
+          label: localize('WOD5E_HUD.Store.Revert', 'Revert'),
+          default: true
+        },
+        no: { label: localize('WOD5E_HUD.Cancel', 'Cancel') }
+      })
+      if (!confirmed) return
+    }
+
+    this._busy = true
+    try {
+      await revertManualExperience(this.actor, transaction.manualEntryId)
+      ui.notifications?.info?.(
+        localize('WOD5E_HUD.Store.ManualRevertSuccess', 'Manual expense reverted.')
+      )
+      await this.onChange()
+      await this.render(true)
+    } catch (error) {
+      console.error('WOD5E HUD | manual expense revert failed', error)
       ui.notifications?.error?.(error.message)
     } finally {
       this._busy = false

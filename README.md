@@ -118,6 +118,8 @@ the system Resist/Give in dialog.
   applies the purchase and records the requesting player in the transaction.
   XP purchases are applied immediately. GM purchases are also immediate.
 - The GM can clear the history, removing only refunded entries or everything.
+- Manual negative XP entries from the sheet XP record also appear in the
+  transaction history and can be reverted, removing them from the sheet.
 - In **Settings → Locks**, the GM can lock player sheet editing.
   Players may still edit concept, chronicle, ambition, desire, tenets,
   touchstones/convictions, equipment notes, age, apparent age, birth/death dates,

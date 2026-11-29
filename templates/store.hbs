@@ -431,7 +431,28 @@
                 <span class="wod-store-transaction-cost">{{costLabel}}</span>
                 <span class="wod-store-transaction-user">{{userName}}</span>
                 <span class="wod-store-transaction-status">{{statusLabel}}</span>
-                {{#if canRevert}}
+                {{#if canRevertManual}}
+                  <button
+                    type="button"
+                    class="wod-store-refund wod-store-revert"
+                    data-store-action="revert-manual"
+                    data-transaction-id="{{id}}"
+                    data-tooltip="{{localize 'WOD5E_HUD.Store.ManualRevertHint'}}"
+                    title="{{localize 'WOD5E_HUD.Store.ManualRevertHint'}}"
+                  >
+                    {{localize "WOD5E_HUD.Store.Revert"}}
+                  </button>
+                {{else if manual}}
+                  <button
+                    type="button"
+                    class="wod-store-refund wod-store-revert"
+                    disabled
+                    data-tooltip="{{revertManualReason}}"
+                    title="{{revertManualReason}}"
+                  >
+                    {{localize "WOD5E_HUD.Store.Revert"}}
+                  </button>
+                {{else if canRevert}}
                   <button
                     type="button"
                     class="wod-store-refund wod-store-revert"

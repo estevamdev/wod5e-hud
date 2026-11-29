@@ -52,6 +52,13 @@ external change.
 - External entries are excluded from cascade refunds and use **Revert** instead
   of refund.
 
+## Manual XP expenses
+
+Negative entries in the actor's `system.experiences` array that are not linked
+to a store transaction are shown in the transaction history as **Manual entry**.
+Reverting one removes that entry from the sheet XP record. With the sheet lock
+enabled, only the GM can revert manual entries.
+
 ## Filters and feature rows
 
 Discipline filters evaluate the card first only for the clan facet. All other

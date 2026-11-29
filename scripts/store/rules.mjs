@@ -534,6 +534,25 @@ export function revertInfo(actor, transaction) {
   )
 }
 
+export function manualExperienceRevertInfo(actor) {
+  if (!canEditActor(actor)) {
+    return {
+      allowed: false,
+      reason: localize('WOD5E_HUD.Store.NotOwner', 'Only the actor owner can buy.')
+    }
+  }
+  if (!globalThis.game?.user?.isGM && getSetting('lockPlayerSheet', false)) {
+    return {
+      allowed: false,
+      reason: localize(
+        'WOD5E_HUD.Store.ManualRevertLocked',
+        'Only the GM can revert manual entries while the sheet is locked.'
+      )
+    }
+  }
+  return { allowed: true, reason: '' }
+}
+
 export function dependentTransactions(actor, transaction) {
   if (!transaction || !LIFO_TYPES.has(transaction.type)) return []
   const list = getTransactions(actor)
