@@ -6,7 +6,7 @@ import { invalidateCatalogCache } from './store/catalog.mjs'
 import { registerExternalChangeWatcher } from './store/external-watch.mjs'
 import { registerStoreRequestNotifier } from './ui/store-request-notifier.mjs'
 import { registerSheetLocks } from './store/sheet-lock.mjs'
-import { registerSheetStoreButton } from './store/sheet-store-button.mjs'
+import { isActorSheet, registerSheetStoreButton } from './store/sheet-store-button.mjs'
 
 let activeHud = null
 let api = null
@@ -170,7 +170,7 @@ Hooks.once('ready', async () => {
           for (const app of Object.values(instances)) apps.add(app)
         }
         for (const app of apps) {
-          if (app?.actor && typeof app.render === 'function') app.render(true)
+          if (isActorSheet(app) && typeof app.render === 'function') app.render(true)
         }
       }
     })

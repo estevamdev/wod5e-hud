@@ -683,7 +683,8 @@ function uniqueItems(items, nameFor = (item) => stripRatingPrefix(item.name)) {
 
 function powerItemOption({ actor, context, item, label, type }) {
   const level = Number(item.system?.level) || 0
-  const cost = type === 'ritual' ? COSTS.ritual : COSTS.ceremony
+  const perLevel = type === 'ritual' ? COSTS.ritual : COSTS.ceremony
+  const cost = level * perLevel
   const owned = [...(actor.items ?? [])].some(
     (ownedItem) =>
       ownedItem.type === 'power' &&
@@ -773,7 +774,7 @@ function groupByLevel(options, type) {
       const level = Number(group.id.slice(6))
       return {
         ...group,
-        meta: `${group.options.length} ${countLabel} · ${perLevel} XP · ${localize(
+        meta: `${group.options.length} ${countLabel} · ${level * perLevel} XP · ${localize(
           'WOD5E_HUD.Store.Requires',
           'Requires'
         )} ${requiredLabel} ${level}`,
@@ -801,6 +802,11 @@ function ceremoniesGroups(actor, packData, context) {
 function equipmentGroups(actor, packData, context, type) {
   if (!packData) return []
   const typeLabel = localize(EQUIPMENT_TYPE_KEYS[type] ?? type, type)
+  const ownedNames = new Set(
+    [...(actor.items ?? [])]
+      .filter((item) => item.type === type)
+      .map((item) => normalizeName(stripRatingPrefix(item.name)))
+  )
   const options = uniqueItems(packData.equipment[type] ?? []).map(({ item, label }) => {
     const dots = ratingDots(item.name)
     const cost = 0
@@ -830,6 +836,7 @@ function equipmentGroups(actor, packData, context, type) {
         ? folder || category
         : [weaponTypeLabel, armorValue].filter(Boolean).join(' · ')
     const level = type === 'weapon' || type === 'armor' ? dots : null
+    const owned = ownedNames.has(normalizeName(label))
     const resourceLabel = `${localize(
       'WOD5E_HUD.Store.Resources',
       'Resources'
@@ -866,6 +873,7 @@ function equipmentGroups(actor, packData, context, type) {
       img: item.img,
       level,
       dots: dots > 0 ? makeDots(dots) : null,
+      owned,
       cost,
       free,
       payment: 'resources',

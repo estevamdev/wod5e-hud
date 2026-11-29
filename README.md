@@ -88,11 +88,10 @@ the system Resist/Give in dialog.
   level, specialties 3, clan disciplines 5 × new level, other disciplines 7 ×
   new level, Caitiff disciplines 6 × new level, advantages 3 per point and Blood
   Potency 10 × new level.
-- Rituals and ceremonies cost a flat **3 XP** each. A ritual of level N requires
+- Rituals and ceremonies cost **level × 3 XP**. A ritual of level N requires
   Blood Sorcery N; a ceremony of level N requires Oblivion N.
-- Advantages and flaws have a level selector, so the desired level can be
-  chosen. When the first available level is above 1, the earlier dots appear
-  blocked in gold with a slash, marking the required starting level. Advantages
+- Advantages and flaws are grouped by level. Each level group occupies one row
+  and lists its features with static dots, without a level selector. Advantages
   are bought directly when they exist in the catalog. **Flaws are added without
   spending XP.** Backgrounds are not sold in Advantages.
 - Weapons are grouped by their compendium folders (melee weapons, firearms,

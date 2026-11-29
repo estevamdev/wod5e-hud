@@ -292,6 +292,11 @@ export async function purchaseSpecialty(actor, skillKey, name, { requester = nul
   if (!skill) {
     throw new Error(localize('WOD5E_HUD.Store.Changed', 'The actor changed. Reopen the store.'))
   }
+  if (Number(skill.value) <= 0) {
+    throw new Error(
+      localize('WOD5E_HUD.Store.SpecialtyRequiresSkill', 'Requires at least one skill dot.')
+    )
+  }
   const duplicate = (skill.bonuses ?? []).some(
     (bonus) =>
       String(bonus.source ?? '')

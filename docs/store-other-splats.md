@@ -65,8 +65,8 @@ removed.
 Vampire discipline powers are bought individually; the purchase raises the
 discipline by one level and uses the next dot cost. At maximum level, extra
 powers use the last dot price. Rituals require Blood Sorcery at the ritual
-level; ceremonies require Oblivion at the ceremony level; both cost a flat
-3 XP. Apply the same rule to other splats if their power lists work the same
+level; ceremonies require Oblivion at the ceremony level; both cost
+level × 3 XP. Apply the same rule to other splats if their power lists work the same
 way.
 
 The vampire costs live in `scripts/store/rules.mjs` (`COSTS`). Add the tables

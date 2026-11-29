@@ -3,7 +3,16 @@ import { canEditActor, canUseStore } from './rules.mjs'
 
 const BUTTON_CLASS = 'wod-sheet-store-button'
 
+export function isActorSheet(app) {
+  const ActorSheetV2 = globalThis.foundry?.applications?.sheets?.ActorSheetV2
+  if (ActorSheetV2) return app instanceof ActorSheetV2
+  return Boolean(
+    app?.document?.documentName === 'Actor' && app?.options?.classes?.includes('sheet')
+  )
+}
+
 function actorForApplication(app) {
+  if (!isActorSheet(app)) return null
   const actor = app?.actor ?? app?.document
   return actor?.documentName === 'Actor' ? actor : null
 }

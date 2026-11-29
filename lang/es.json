@@ -272,6 +272,7 @@
         "Ceremony": "Ceremonia"
       },
       "SpecialtyOwned": "Esta especialidad ya existe.",
+      "SpecialtyRequiresSkill": "Requiere al menos un punto en la habilidad.",
       "OpenStore": "Abrir tienda",
       "NoActor": "Selecciona primero un personaje vampiro.",
       "Nav": {

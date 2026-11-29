@@ -272,6 +272,7 @@
         "Ceremony": "Ceremony"
       },
       "SpecialtyOwned": "This specialty already exists.",
+      "SpecialtyRequiresSkill": "Requires at least one skill dot.",
       "OpenStore": "Open store",
       "NoActor": "Select a vampire character first.",
       "Nav": {

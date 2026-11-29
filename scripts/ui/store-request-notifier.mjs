@@ -1,4 +1,5 @@
 import { localize } from '../core/utils.mjs'
+import { storeTypeLabel } from '../store/labels.mjs'
 import {
   approveStoreRequest,
   pendingStoreRequests,
@@ -6,17 +7,6 @@ import {
 } from '../store/requests.mjs'
 
 const TEMPLATE = 'modules/wod5e-hud/templates/store-request-notifier.hbs'
-
-const TYPE_KEYS = {
-  advantage: 'WOD5E_HUD.Store.Type.Advantage',
-  flaw: 'WOD5E_HUD.Store.Type.Flaw',
-  weapon: 'WOD5E_HUD.Store.Type.Weapon',
-  armor: 'WOD5E_HUD.Store.Type.Armor',
-  gear: 'WOD5E_HUD.Store.Type.Gear',
-  ritual: 'WOD5E_HUD.Store.Type.Ritual',
-  ceremony: 'WOD5E_HUD.Store.Type.Ceremony',
-  power: 'WOD5E_HUD.Store.Type.Power'
-}
 
 function formatDate(timestamp) {
   if (!timestamp) return ''
@@ -28,10 +18,6 @@ function formatDate(timestamp) {
   } catch {
     return ''
   }
-}
-
-function typeLabel(type) {
-  return localize(TYPE_KEYS[type] ?? type, type)
 }
 
 function costLabel(request) {
@@ -100,7 +86,7 @@ class StoreRequestNotifier {
       requests: requests.map((request) => ({
         ...request,
         date: formatDate(request.createdAt),
-        typeLabel: typeLabel(request.type),
+        typeLabel: storeTypeLabel(request.type),
         costLabel: costLabel(request)
       }))
     }

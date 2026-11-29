@@ -8,8 +8,8 @@ export const COSTS = {
   clanDiscipline: 5,
   otherDiscipline: 7,
   caitiffDiscipline: 6,
-  ritual: 3,
-  ceremony: 3,
+  ritual: 3, // per level
+  ceremony: 3, // per level
   advantage: 3,
   bloodPotency: 10
 }

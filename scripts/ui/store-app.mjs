@@ -1,6 +1,7 @@
 import { getSetting, localize } from '../core/utils.mjs'
 import { buildCatalog, invalidateCatalogCache } from '../store/catalog.mjs'
 import { auditCatalog } from '../store/audit.mjs'
+import { STORE_TYPE_KEYS, storeTypeLabel } from '../store/labels.mjs'
 import {
   approveStoreRequest,
   isGMOnline,
@@ -29,25 +30,6 @@ import {
 } from '../store/transactions.mjs'
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
-
-const TYPE_KEYS = {
-  attribute: 'WOD5E_HUD.Store.Type.Attribute',
-  skill: 'WOD5E_HUD.Store.Type.Skill',
-  specialty: 'WOD5E_HUD.Store.Type.Specialty',
-  discipline: 'WOD5E_HUD.Store.Type.Discipline',
-  power: 'WOD5E_HUD.Store.Type.Power',
-  advantage: 'WOD5E_HUD.Store.Type.Advantage',
-  flaw: 'WOD5E_HUD.Store.Type.Flaw',
-  ritual: 'WOD5E_HUD.Store.Type.Ritual',
-  formula: 'WOD5E_HUD.Store.Type.Formula',
-  ceremony: 'WOD5E_HUD.Store.Type.Ceremony',
-  boon: 'WOD5E_HUD.Store.Type.Boon',
-  weapon: 'WOD5E_HUD.Store.Type.Weapon',
-  armor: 'WOD5E_HUD.Store.Type.Armor',
-  gear: 'WOD5E_HUD.Store.Type.Gear',
-  bloodPotency: 'WOD5E_HUD.Store.Type.BloodPotency',
-  humanity: 'WOD5E_HUD.Store.Type.Humanity'
-}
 
 const NAVIGATION = [
   {
@@ -176,15 +158,6 @@ function navEntry(id) {
 
 function navTabs(id) {
   return navEntry(id).tabs ?? []
-}
-
-function storeTypeLabel(type) {
-  if (type === 'weapon') return localize('WOD5E_HUD.Store.Nav.Weapons', 'Weapons')
-  if (type === 'armor') return localize('WOD5E_HUD.Store.Nav.Armor', 'Armor')
-  if (type === 'gear') return localize('WOD5E_HUD.Store.Nav.Gear', 'Gear')
-  if (type === 'drive') return localize('WOD5E_HUD.Store.Type.Vehicle', 'Vehicle')
-  if (type === 'feature') return localize('WOD5E_HUD.Store.Type.Feature', 'Feature')
-  return localize(TYPE_KEYS[type] ?? type, type)
 }
 
 function emptyCatalog(actor) {
@@ -653,14 +626,19 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const canBuySpecialty = Boolean(
       catalog.owner && storeEnabled && catalog.xp >= COSTS.specialty
     )
+    const specialtyLabel = localize('WOD5E_HUD.Store.AddSpecialty', 'Add specialty')
+    const specialtyRequiresSkill = localize(
+      'WOD5E_HUD.Store.SpecialtyRequiresSkill',
+      'Requires at least one skill dot.'
+    )
     for (const group of catalog.traits.skills) {
       for (const option of group.options) {
+        const hasSkill = Number(option.current) > 0
         option.specialty = true
-        option.specialtyAvailable = canBuySpecialty
-        option.specialtyTooltip = `${localize(
-          'WOD5E_HUD.Store.AddSpecialty',
-          'Add specialty'
-        )} · ${COSTS.specialty} XP`
+        option.specialtyAvailable = canBuySpecialty && hasSkill
+        option.specialtyTooltip = hasSkill
+          ? `${specialtyLabel} · ${COSTS.specialty} XP`
+          : `${specialtyLabel} · ${specialtyRequiresSkill}`
       }
     }
 
@@ -761,7 +739,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         date: formatDate(transaction.timestamp),
         refundDate: transaction.refundedAt ? formatDate(transaction.refundedAt) : '',
         typeLabel: localize(
-          TYPE_KEYS[transaction.type] ?? TYPE_KEYS.attribute,
+          STORE_TYPE_KEYS[transaction.type] ?? STORE_TYPE_KEYS.attribute,
           transaction.type
         ),
         statusLabel: external
