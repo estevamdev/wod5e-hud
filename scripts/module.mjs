@@ -124,7 +124,9 @@ Hooks.once('ready', async () => {
         'storeEnabled',
         'undoWindowValue',
         'undoWindowUnit',
-        'storeCompendium'
+        'storeCompendium',
+        'lockPlayerSheet',
+        'lockPlayerResources'
       ]
       if (!keys.includes(key)) return
 
@@ -139,6 +141,19 @@ Hooks.once('ready', async () => {
         ['storeEnabled', 'undoWindowValue', 'undoWindowUnit', 'storeCompendium'].includes(key)
       ) {
         hud.refreshStoreApp({ resetVerification: true })
+      }
+
+      if (['lockPlayerSheet', 'lockPlayerResources'].includes(key)) {
+        const apps = new Set(Object.values(ui.windows ?? {}))
+        const instances = foundry.applications?.instances
+        if (instances instanceof Map || typeof instances?.values === 'function') {
+          for (const app of instances.values()) apps.add(app)
+        } else if (instances && typeof instances === 'object') {
+          for (const app of Object.values(instances)) apps.add(app)
+        }
+        for (const app of apps) {
+          if (app?.actor && typeof app.render === 'function') app.render(true)
+        }
       }
     })
 

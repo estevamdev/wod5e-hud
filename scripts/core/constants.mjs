@@ -1,5 +1,6 @@
 export const MODULE_ID = 'wod5e-hud'
 export const MODULE_TITLE = 'WOD5E HUD'
+export const STORE_UPDATE = Symbol('wod5eHudStoreUpdate')
 export const COMBAT_ID = 'wod-combat-root'
 export const SEARCH_ID = 'wod5e-hud-search'
 

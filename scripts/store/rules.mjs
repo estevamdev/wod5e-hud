@@ -1,4 +1,5 @@
 import { getSetting, localize } from '../core/utils.mjs'
+import { STORE_UPDATE } from '../core/constants.mjs'
 
 export const COSTS = {
   attribute: 5,
@@ -368,7 +369,7 @@ export function storeClanInfo(actor) {
     actor
       .update(
         { 'flags.wod5e-hud.clanDisciplines': info },
-        { render: false, wod5eHudStore: true }
+        { render: false, [STORE_UPDATE]: true }
       )
       .catch((error) => {
         console.warn('WOD5E HUD | failed to cache clan disciplines', error)

@@ -1,4 +1,5 @@
 import { getSetting, localize } from '../core/utils.mjs'
+import { STORE_UPDATE } from '../core/constants.mjs'
 
 const SHEET_FIELDS = new Set([
   'system.headers.concept',
@@ -43,6 +44,33 @@ function isResourcePath(path) {
   return RESOURCE_PATHS.some((entry) => path === entry || path.startsWith(`${entry}.`))
 }
 
+function isSystemResourcePath(path) {
+  return SYSTEM_RESOURCE_PATHS.some((entry) => path === entry || path.startsWith(`${entry}.`))
+}
+
+function getPath(object, path) {
+  return String(path)
+    .split('.')
+    .reduce((value, key) => value?.[key], object)
+}
+
+function hasResourceChange(actor, changes) {
+  for (const [path, value] of flatten(changes)) {
+    if (!isResourcePath(path)) continue
+    if (String(getPath(actor, path)) !== String(value)) return true
+  }
+  return false
+}
+
+function isSystemRollUpdate(changes) {
+  const stack = String(new Error().stack ?? '')
+  if (!SYSTEM_ROLL_STACKS.some((entry) => stack.includes(entry))) return false
+  const entries = [...flatten(changes).keys()].filter(
+    (path) => path !== '_id' && path !== 'type'
+  )
+  return entries.length > 0 && entries.every((path) => isSystemResourcePath(path))
+}
+
 function flatten(value, prefix = '', output = new Map()) {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     for (const [key, entry] of Object.entries(value)) {
@@ -65,10 +93,14 @@ function setPath(target, path, value) {
   current[parts.at(-1)] = value
 }
 
-function filterActorChanges(changes, lockSheet, lockResources) {
+function filterActorChanges(changes, lockSheet, lockResources, allowSystemResources = false) {
   const entries = flatten(changes)
   const allowed = {}
   for (const [path, value] of entries) {
+    if (allowSystemResources && isSystemResourcePath(path)) {
+      setPath(allowed, path, value)
+      continue
+    }
     if (lockSheet) {
       if (!isAllowedSheetField(path)) continue
     } else if (lockResources && isResourcePath(path)) {
@@ -83,12 +115,12 @@ function filterActorChanges(changes, lockSheet, lockResources) {
 }
 
 function applySheetLocks(app, html) {
-  if (globalThis.game?.user?.isGM) return
+  if (globalThis.game?.user?.isGM || !app?.actor) return
   const lockSheet = Boolean(getSetting('lockPlayerSheet', false))
   const lockResources = Boolean(getSetting('lockPlayerResources', false))
   if (!lockSheet && !lockResources) return
 
-  const root = html instanceof HTMLElement ? html : html?.[0]
+  const root = html instanceof HTMLElement ? html : (html?.[0] ?? app.element)
   if (!root) return
 
   root.classList.toggle('wod-sheet-locked', lockSheet)
@@ -153,12 +185,26 @@ function applySheetLocks(app, html) {
 
 export function registerSheetLocks() {
   Hooks.on('preUpdateActor', (actor, changes, options, userId) => {
-    if (globalThis.game?.user?.isGM || options?.wod5eHudStore) return
+    if (globalThis.game?.user?.isGM || options?.[STORE_UPDATE]) return
     const lockSheet = Boolean(getSetting('lockPlayerSheet', false))
     const lockResources = Boolean(getSetting('lockPlayerResources', false))
     if (!lockSheet && !lockResources) return
 
-    const allowed = filterActorChanges(changes, lockSheet, lockResources)
+    const systemRoll = isSystemRollUpdate(changes)
+    if (!systemRoll && hasResourceChange(actor, changes)) {
+      warn(
+        localize(
+          lockSheet ? 'WOD5E_HUD.Store.SheetLocked' : 'WOD5E_HUD.Store.ResourceLocked',
+          lockSheet
+            ? 'Sheet changes are locked by the GM.'
+            : 'Health, Hunger and Willpower are locked by the GM.'
+        )
+      )
+      setTimeout(() => actor.sheet?.render?.(true), 0)
+      return false
+    }
+
+    const allowed = filterActorChanges(changes, lockSheet, lockResources, systemRoll)
     if (allowed) return
 
     warn(
@@ -173,7 +219,7 @@ export function registerSheetLocks() {
   })
 
   const blockItem = (item, options) => {
-    if (globalThis.game?.user?.isGM || options?.wod5eHudStore) return
+    if (globalThis.game?.user?.isGM || options?.[STORE_UPDATE]) return
     if (!getSetting('lockPlayerSheet', false)) return
     if (item?.parent?.documentName !== 'Actor') return
     warn(
@@ -191,4 +237,6 @@ export function registerSheetLocks() {
 
   Hooks.on('renderActorSheet', applySheetLocks)
   Hooks.on('renderActorSheetV2', applySheetLocks)
+  Hooks.on('renderApplication', applySheetLocks)
+  Hooks.on('renderApplicationV2', applySheetLocks)
 }
