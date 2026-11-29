@@ -1702,7 +1702,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
           )}</p>
           <p class="wod-store-clear-warning">${localize(
             'WOD5E_HUD.Store.ClearWarning',
-            'Only the history is removed; purchases, items and XP are kept. Removing everything cannot be undone.'
+            'Only the history is removed, purchases, items and XP are kept. Removing everything cannot be undone.'
           )}</p>
         </div>`,
       buttons: [

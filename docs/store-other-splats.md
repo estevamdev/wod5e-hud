@@ -37,16 +37,16 @@ use the same rule.
 The left menu and its sub-tabs are declared in `NAVIGATION`
 (`scripts/ui/store-app.mjs`). The current structure is:
 
-| Left menu    | Sub-tabs                                    |
-| ------------ | ------------------------------------------- |
-| Basic        | none                                        |
-| Disciplines  | Disciplines / Rituals / Ceremonies          |
-| Advantages   | none — level selector                       |
-| Flaws        | none — level selector                       |
-| Items        | none — filter by Weapons / Armor / Gear     |
-| Transactions | none                                        |
-| Pending      | none — GM approval queue                    |
-| Inconsistencies | none — GM audit list                     |
+| Left menu       | Sub-tabs                                |
+| --------------- | --------------------------------------- |
+| Basic           | none                                    |
+| Disciplines     | Disciplines / Rituals / Ceremonies      |
+| Advantages      | none — level selector                   |
+| Flaws           | none — level selector                   |
+| Items           | none — filter by Weapons / Armor / Gear |
+| Transactions    | none                                    |
+| Pending         | none — GM approval queue                |
+| Inconsistencies | none — GM audit list                    |
 
 For other splats, change the **Disciplines** sub-tabs:
 
@@ -115,3 +115,17 @@ does not affect the vampire path.
 - [ ] Add purchase and refund branches for the new item types.
 - [ ] Add the localized tab, type and item labels in en, pt-BR and es.
 - [ ] Test the store with a fresh actor of the new type.
+
+## 9. Maintenance notes
+
+When adding store copy or purchase messages, avoid semicolons in user-facing
+text. Use commas so labels read naturally in every language and render cleanly
+inside templates.
+
+Catalog sources are cached in `scripts/store/catalog.mjs`. World items and the
+selected compendium each have one cache entry. `scripts/module.mjs` clears the
+world entry when a world Item or Item folder changes, and the settings app
+clears the full cache when the source compendium changes. The store **Refresh**
+button also clears all entries. Reuse `invalidateCatalogCache('world')` for
+world-only changes and `invalidateCatalogCache()` when the source can change,
+instead of rebuilding the catalog or reading a compendium on every render.

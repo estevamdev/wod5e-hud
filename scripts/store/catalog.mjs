@@ -14,6 +14,8 @@ import {
   storeClanInfo
 } from './rules.mjs'
 
+// Catalog sources are expensive to parse, so both world items and compendium
+// documents are cached until their source changes or the GM presses Refresh.
 const sourceCache = new Map()
 
 const ATTRIBUTE_ORDER = {
@@ -284,20 +286,19 @@ function buildSourceData(source, documents) {
 
 async function loadSourceData(source) {
   if (!source) return null
-  if (source.kind === 'world') return buildSourceData(source, source.items ?? [])
 
-  const key = source.pack.collection
+  const key = source.kind === 'world' ? 'world' : source.pack.collection
   if (sourceCache.has(key)) return sourceCache.get(key)
 
-  const promise = source.pack
-    .getDocuments()
-    .then((documents) => buildSourceData(source, documents))
-    .catch((error) => {
-      sourceCache.delete(key)
-      throw error
-    })
+  const promise =
+    source.kind === 'world'
+      ? Promise.resolve().then(() => buildSourceData(source, source.items ?? []))
+      : source.pack.getDocuments().then((documents) => buildSourceData(source, documents))
 
   sourceCache.set(key, promise)
+  promise.catch(() => {
+    if (sourceCache.get(key) === promise) sourceCache.delete(key)
+  })
   return promise
 }
 
@@ -338,10 +339,8 @@ function traitOption({ owner, xp, type, key, label, current, max, cost, path, ca
   }
 }
 
-function attributesCatalog(actor, context) {
-  const definitions = globalThis.WOD5E?.Attributes?.getList?.({}) ?? {}
-  const values = actor.system?.attributes ?? {}
-  const groups = {
+function traitGroups() {
+  return {
     physical: {
       id: 'physical',
       label: localize('WOD5E_HUD.Store.Physical', 'Physical'),
@@ -350,6 +349,12 @@ function attributesCatalog(actor, context) {
     social: { id: 'social', label: localize('WOD5E_HUD.Store.Social', 'Social'), options: [] },
     mental: { id: 'mental', label: localize('WOD5E_HUD.Store.Mental', 'Mental'), options: [] }
   }
+}
+
+function attributesCatalog(actor, context) {
+  const definitions = globalThis.WOD5E?.Attributes?.getList?.({}) ?? {}
+  const values = actor.system?.attributes ?? {}
+  const groups = traitGroups()
 
   for (const [key, definition] of Object.entries(definitions)) {
     const current = Number(values[key]?.value) || 0
@@ -381,15 +386,7 @@ function attributesCatalog(actor, context) {
 function skillsCatalog(actor, context) {
   const definitions = globalThis.WOD5E?.Skills?.getList?.({}) ?? {}
   const values = actor.system?.skills ?? {}
-  const groups = {
-    physical: {
-      id: 'physical',
-      label: localize('WOD5E_HUD.Store.Physical', 'Physical'),
-      options: []
-    },
-    social: { id: 'social', label: localize('WOD5E_HUD.Store.Social', 'Social'), options: [] },
-    mental: { id: 'mental', label: localize('WOD5E_HUD.Store.Mental', 'Mental'), options: [] }
-  }
+  const groups = traitGroups()
 
   for (const [key, definition] of Object.entries(definitions)) {
     const current = Number(values[key]?.value) || 0
@@ -1113,6 +1110,10 @@ export async function buildCatalog(actor) {
   }
 }
 
-export function invalidateCatalogCache() {
+export function invalidateCatalogCache(scope = 'all') {
+  if (scope === 'world') {
+    sourceCache.delete('world')
+    return
+  }
   sourceCache.clear()
 }

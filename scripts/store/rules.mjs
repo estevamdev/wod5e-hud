@@ -241,7 +241,7 @@ export function refundInfo(actor, transaction) {
       return denied(
         localize(
           'WOD5E_HUD.Store.TraitChangedManual',
-          'The current value no longer matches this purchase; correct the trait manually.'
+          'The current value no longer matches this purchase, correct the trait manually.'
         )
       )
     }
@@ -269,7 +269,7 @@ export function refundInfo(actor, transaction) {
       return denied(
         localize(
           'WOD5E_HUD.Store.TraitChangedManual',
-          'The current value no longer matches this purchase; correct the trait manually.'
+          'The current value no longer matches this purchase, correct the trait manually.'
         )
       )
     }

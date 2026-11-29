@@ -2,6 +2,7 @@ import { MODULE_ID, MODULE_TITLE } from './core/constants.mjs'
 import { registerSettings } from './core/settings.mjs'
 import { Wod5eHud } from './ui/hud.mjs'
 import { registerStoreRequests } from './store/requests.mjs'
+import { invalidateCatalogCache } from './store/catalog.mjs'
 import { registerSheetLocks } from './store/sheet-lock.mjs'
 
 let activeHud = null
@@ -44,7 +45,7 @@ Hooks.once('init', () => {
 
 Hooks.once('ready', async () => {
   if (game.system?.id !== 'wod5e') {
-    console.warn(`${MODULE_TITLE} | the wod5e system is not active; HUD will stay idle.`)
+    console.warn(`${MODULE_TITLE} | the wod5e system is not active, HUD will stay idle.`)
     return
   }
 
@@ -81,11 +82,22 @@ Hooks.once('ready', async () => {
     })
 
     const refreshStoreForItem = (item) => {
-      if (!item?.parent) hud.refreshStoreApp({ resetVerification: true })
+      if (!item?.parent) return
+      invalidateCatalogCache('world')
+      hud.refreshStoreApp({ resetVerification: true })
     }
     Hooks.on('createItem', refreshStoreForItem)
     Hooks.on('updateItem', refreshStoreForItem)
     Hooks.on('deleteItem', refreshStoreForItem)
+
+    const refreshStoreForFolder = (folder) => {
+      if (folder?.type !== 'Item') return
+      invalidateCatalogCache('world')
+      hud.refreshStoreApp({ resetVerification: true })
+    }
+    Hooks.on('createFolder', refreshStoreForFolder)
+    Hooks.on('updateFolder', refreshStoreForFolder)
+    Hooks.on('deleteFolder', refreshStoreForFolder)
 
     Hooks.on('updateToken', (document, changes) => {
       if (!hud.isActiveToken(document)) return

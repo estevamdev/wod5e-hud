@@ -262,7 +262,7 @@ export function auditCatalog(catalog) {
           'info',
           text(
             'WOD5E_HUD.Store.Issue.WeaponType',
-            'Weapon has no valid weapon type; the store will treat it as melee.'
+            'Weapon has no valid weapon type, the store will treat it as melee.'
           )
         )
       }
