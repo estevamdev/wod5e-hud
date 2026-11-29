@@ -43,5 +43,5 @@
       }
     ]
   },
-  "socket": false
+  "socket": true
 }

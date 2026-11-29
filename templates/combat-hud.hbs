@@ -42,8 +42,15 @@
   </button>
 
   {{#if xp.show}}
-    <button type="button" class="wod-combat-xp" data-action="xp" title="{{localize 'WOD5E_HUD.XPShort'}}">
-      {{xp.remaining}} XP
+    <button
+      type="button"
+      class="wod-combat-xp"
+      data-action="xp"
+      title="{{localize 'WOD5E_HUD.XPShort'}}"
+      aria-label="{{localize 'WOD5E_HUD.XPShort'}}"
+    >
+      <i class="fa-solid fa-star" aria-hidden="true"></i>
+      <span class="wod-combat-xp-text">{{xp.remaining}} XP</span>
     </button>
   {{/if}}
 

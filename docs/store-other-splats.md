@@ -45,6 +45,8 @@ The left menu and its sub-tabs are declared in `NAVIGATION`
 | Flaws        | none — level selector                       |
 | Items        | none — filter by Weapons / Armor / Gear     |
 | Transactions | none                                        |
+| Pending      | none — GM approval queue                    |
+| Inconsistencies | none — GM audit list                     |
 
 For other splats, change the **Disciplines** sub-tabs:
 

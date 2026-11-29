@@ -85,6 +85,13 @@ export function registerSettings() {
     default: ''
   })
 
+  game.settings.register(MODULE_ID, 'storeRequests', {
+    scope: 'world',
+    config: false,
+    type: Object,
+    default: { requests: [] }
+  })
+
   game.settings.register(MODULE_ID, 'uiScale', {
     scope: 'client',
     config: false,

@@ -365,7 +365,11 @@ export class Wod5eHud {
         )
         return
       }
-      xpButton.textContent = `${xp.remaining ?? 0} XP`
+      const remaining = xp.remaining ?? 0
+      const value = xpButton.querySelector('.wod-combat-xp-text')
+      if (value) value.textContent = `${remaining} XP`
+      else xpButton.textContent = `${remaining} XP`
+      xpButton.title = `${localize('WOD5E_HUD.XPShort', 'XP')}: ${remaining}`
     } else if (xpButton) {
       xpButton.remove()
     }

@@ -1,6 +1,7 @@
 import { MODULE_ID, MODULE_TITLE } from './core/constants.mjs'
 import { registerSettings } from './core/settings.mjs'
 import { Wod5eHud } from './ui/hud.mjs'
+import { registerStoreRequests } from './store/requests.mjs'
 
 let activeHud = null
 let api = null
@@ -49,6 +50,7 @@ Hooks.once('ready', async () => {
   try {
     const hud = new Wod5eHud()
     activeHud = hud
+    registerStoreRequests()
     await hud.init()
     for (const delay of [250, 750, 1500]) {
       setTimeout(() => hud.positionCombat(), delay)
@@ -69,6 +71,8 @@ Hooks.once('ready', async () => {
     game.wod5eHud = api
 
     Hooks.on('controlToken', () => hud.refresh({ animate: true }))
+    Hooks.on('userConnected', () => hud.refreshStoreApp())
+    Hooks.on('userDisconnected', () => hud.refreshStoreApp())
 
     Hooks.on('updateActor', (actor) => {
       if (hud.isActiveActor(actor)) hud.scheduleStatusUpdate()

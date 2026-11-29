@@ -1,6 +1,6 @@
 {{#*inline "storeRow"}}
   <article
-    class="wod-store-row {{#unless available}}is-locked{{/unless}}{{#if issueCount}} is-inconsistent is-{{issueSeverity}}{{/if}}"
+    class="wod-store-row {{#unless available}}is-locked{{/unless}}{{#if issueCount}} is-inconsistent is-{{issueSeverity}}{{/if}}{{#if pendingApproval}} is-awaiting{{/if}}"
     data-store-row
     data-option-id="{{id}}"
     data-search="{{searchText}}"
@@ -21,6 +21,11 @@
           title="{{issueTooltip}}"
         >
           <i class="fa-solid fa-triangle-exclamation"></i>{{issueCount}}
+        </span>
+      {{/if}}
+      {{#if pendingApproval}}
+        <span class="wod-store-row-pending" data-tooltip="{{reason}}" title="{{reason}}">
+          <i class="fa-solid fa-hourglass-half"></i>
         </span>
       {{/if}}
       <div class="wod-store-row-sub">
@@ -79,9 +84,9 @@
         class="wod-store-icon-btn"
         data-store-action="preview"
         data-option-id="{{id}}"
-        data-tooltip="{{localize 'WOD5E_HUD.Store.PreviewHint'}}"
-        title="{{localize 'WOD5E_HUD.Store.PreviewHint'}}"
-        aria-label="{{localize 'WOD5E_HUD.Store.PreviewHint'}}"
+        data-tooltip="{{localize 'WOD5E_HUD.Store.OpenItem'}}"
+        title="{{localize 'WOD5E_HUD.Store.OpenItem'}}"
+        aria-label="{{localize 'WOD5E_HUD.Store.OpenItem'}}"
       >
         <i class="fa-solid fa-eye"></i>
       </button>
@@ -165,6 +170,7 @@
           >
             <i class="{{icon}}"></i>
             <span>{{localize label}}</span>
+            {{#if count}}<span class="wod-store-nav-count">{{count}}</span>{{/if}}
             {{#if gmOnly}}{{> gmBadge}}{{/if}}
           </button>
         {{/each}}
@@ -183,6 +189,12 @@
       {{#if catalogError}}
         <p class="wod-store-error">{{localize "WOD5E_HUD.Store.CatalogError"}}</p>
       {{/if}}
+      {{#unless gmOnline}}
+        <p class="wod-store-gm-offline">
+          <i class="fa-solid fa-user-slash"></i>
+          {{localize "WOD5E_HUD.Store.GMOfflineHint"}}
+        </p>
+      {{/unless}}
 
       {{#if showSubtabs}}
         <nav class="wod-store-subtabs">
@@ -440,6 +452,62 @@
               <p class="wod-store-empty">
                 {{localize "WOD5E_HUD.Store.EmptyTransactions"}}
               </p>
+            {{/each}}
+          </div>
+        {{/if}}
+
+        {{#if showPending}}
+          <div class="wod-store-issues-head">
+            <h3>{{localize "WOD5E_HUD.Store.Nav.Pending"}}</h3>
+            {{> gmBadge}}
+            <span>{{pendingRequests.length}}</span>
+          </div>
+          <div class="wod-store-pending">
+            {{#each pendingRequests}}
+              <article
+                class="wod-store-request"
+                data-store-request
+                data-search="{{actorName}} {{userName}} {{label}} {{typeLabel}}"
+              >
+                <header class="wod-store-request-head">
+                  {{#if actorImg}}
+                    <img class="wod-store-request-img" src="{{actorImg}}" alt="" />
+                  {{else}}
+                    <i class="fa-solid fa-bag-shopping"></i>
+                  {{/if}}
+                  <div class="wod-store-issue-title">
+                    <strong>{{actorName}}</strong>
+                    <small>{{userName}} · {{date}}</small>
+                  </div>
+                  {{> gmBadge}}
+                </header>
+                <div class="wod-store-request-body">
+                  <strong>{{label}}</strong>
+                  <small>{{typeLabel}} · {{costLabel}}</small>
+                </div>
+                <div class="wod-store-request-actions">
+                  <button
+                    type="button"
+                    class="wod-store-request-approve"
+                    data-store-action="approve-request"
+                    data-request-id="{{id}}"
+                  >
+                    <i class="fa-solid fa-check"></i>
+                    {{localize "WOD5E_HUD.Store.Approve"}}
+                  </button>
+                  <button
+                    type="button"
+                    class="wod-store-request-reject"
+                    data-store-action="reject-request"
+                    data-request-id="{{id}}"
+                  >
+                    <i class="fa-solid fa-xmark"></i>
+                    {{localize "WOD5E_HUD.Store.Reject"}}
+                  </button>
+                </div>
+              </article>
+            {{else}}
+              <p class="wod-store-empty">{{localize "WOD5E_HUD.Store.NoPending"}}</p>
             {{/each}}
           </div>
         {{/if}}

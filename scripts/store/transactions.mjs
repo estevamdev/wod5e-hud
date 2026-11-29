@@ -90,11 +90,12 @@ async function rollbackItem(actor, item) {
   if (item) await actor.deleteEmbeddedDocuments('Item', [item.id]).catch(() => {})
 }
 
-export async function purchase(actor, option, { power = null } = {}) {
+export async function purchase(actor, option, { power = null, requester = null } = {}) {
   validatePurchase(actor, option)
 
   const cost = Math.max(0, Number(option.cost) || 0)
   const label = power ? `${option.label} — ${power.label}` : option.label
+  const user = requester ?? globalThis.game?.user
   const xpEntry = cost > 0 ? createXPEntry(label, cost) : null
   const transaction = {
     id: transactionId(),
@@ -121,8 +122,8 @@ export async function purchase(actor, option, { power = null } = {}) {
     fromPoints: option.fromPoints ?? null,
     toPoints: option.toPoints ?? null,
     xpEntryId: xpEntry?.id ?? null,
-    userId: globalThis.game?.user?.id ?? null,
-    userName: globalThis.game?.user?.name ?? '',
+    userId: user?.id ?? null,
+    userName: user?.name ?? '',
     timestamp: Date.now(),
     refunded: false
   }
@@ -203,11 +204,12 @@ export async function purchase(actor, option, { power = null } = {}) {
   return transaction
 }
 
-export async function purchasePower(actor, option) {
+export async function purchasePower(actor, option, { requester = null } = {}) {
   validatePurchase(actor, option)
 
   const cost = Math.max(0, Number(option.cost) || 0)
   const xpEntry = cost > 0 ? createXPEntry(option.label, cost) : null
+  const user = requester ?? globalThis.game?.user
   const transaction = {
     id: transactionId(),
     type: 'power',
@@ -221,8 +223,8 @@ export async function purchasePower(actor, option) {
     itemId: null,
     powerItemId: null,
     xpEntryId: xpEntry?.id ?? null,
-    userId: globalThis.game?.user?.id ?? null,
-    userName: globalThis.game?.user?.name ?? '',
+    userId: user?.id ?? null,
+    userName: user?.name ?? '',
     timestamp: Date.now(),
     refunded: false
   }
@@ -248,7 +250,7 @@ export async function purchasePower(actor, option) {
   return transaction
 }
 
-export async function purchaseSpecialty(actor, skillKey, name) {
+export async function purchaseSpecialty(actor, skillKey, name, { requester = null } = {}) {
   const label = String(name ?? '').trim()
   const option = {
     type: 'specialty',
@@ -278,6 +280,7 @@ export async function purchaseSpecialty(actor, skillKey, name) {
   }
 
   const xpEntry = createXPEntry(label, COSTS.specialty)
+  const user = requester ?? globalThis.game?.user
   const id = transactionId()
   const transaction = {
     id,
@@ -292,8 +295,8 @@ export async function purchaseSpecialty(actor, skillKey, name) {
     skill: skillKey,
     bonusId: id,
     xpEntryId: xpEntry.id,
-    userId: globalThis.game?.user?.id ?? null,
-    userName: globalThis.game?.user?.name ?? '',
+    userId: user?.id ?? null,
+    userName: user?.name ?? '',
     timestamp: Date.now(),
     refunded: false
   }

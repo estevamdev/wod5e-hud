@@ -50,7 +50,7 @@ the system Resist/Give in dialog.
 
 - The **XP button** in the combat bar opens the store (vampires only).
 - Left menu: **Basic**, **Disciplines**, **Advantages**, **Flaws**, **Items**,
-  **Transactions** and, for the GM, **Inconsistencies**.
+  **Transactions** and, for the GM, **Pending** and **Inconsistencies**.
 - The store reads the items imported into the world's **Items** tab by default.
   The GM can select a compendium as the source in Settings. If there are no
   imported items and no compendium is selected, the store warns and does not
@@ -70,8 +70,10 @@ the system Resist/Give in dialog.
 - Every section has a real-time filter panel: search, multiple selectable
   facets, active-filter chips, clear-all and a live result count. Facet options
   come from the current catalog, so they adapt to the server's items.
-- Every catalog item has an eye button that opens a read-only preview with its
-  description. The preview uses a fixed width and auto height.
+- Every catalog item has an eye button that opens the source item sheet, both
+  for world items and for items read from a compendium.
+- Level-bearing rows use the same dot language: items, powers, rituals,
+  ceremonies, traits and disciplines show their level with dots.
 - Costs follow the V5 experience table: attributes 5 × new level, skills 3 × new
   level, specialties 3, clan disciplines 5 × new level, other disciplines 7 ×
   new level, Caitiff disciplines 6 × new level, advantages 3 per point and Blood
@@ -102,6 +104,10 @@ the system Resist/Give in dialog.
     later purchase of the same trait, with a confirmation;
   - independent items can be refunded freely.
 - Transactions show the purchase date and, when refunded, the refund date.
+- Player purchases require a GM online. The request goes to the GM-only
+  **Pending** menu, where the GM can approve or reject it. Approval applies the
+  purchase and records the requesting player in the transaction. GM purchases
+  are applied immediately.
 - The GM can clear the history, removing only refunded entries or everything.
 - GM-only controls carry a standard **GM** badge (crown). The GM-only
   **Inconsistencies** page audits the store catalog and highlights inconsistent
@@ -168,7 +174,9 @@ directory and enable it in the world.
   menu button.
 - Drag the bar background to move it. **Reset position** in the settings window
   returns it above the hotbar.
-- Click the XP button to open the store (vampires only).
+- Click the XP button to open the store (vampires only). In the minimalist
+  action bar it collapses to an XP icon, keeping the current value in its
+  tooltip.
 - Click the gear to configure the HUD.
 - Hover the menu buttons and their entries to read the full label.
 

@@ -135,6 +135,17 @@
       "PackAuto": "Automático",
       "PackImported": "Objetos importados",
       "GMOnly": "Solo GM",
+      "GMOffline": "No hay GM en línea.",
+      "GMOfflineHint": "El GM debe estar en línea para autorizar compras.",
+      "AwaitingApproval": "Esperando aprobación del GM.",
+      "RequestSent": "Solicitud enviada. Esperando aprobación del GM.",
+      "RequestReceived": "Nueva solicitud de compra: {label}",
+      "RequestApproved": "Tu compra fue aprobada.",
+      "RequestRejected": "Tu compra fue rechazada.",
+      "Approve": "Aprobar",
+      "Reject": "Rechazar",
+      "NoPending": "No hay compras pendientes.",
+      "GMNoRequest": "El GM no necesita aprobación.",
       "NoIssues": "No se encontraron inconsistencias.",
       "OpenItem": "Abrir objeto",
       "Severity": {
@@ -213,7 +224,8 @@
         "Transactions": "Transacciones",
         "Flaws": "Desventajas",
         "Ceremonies": "Ceremonias",
-        "Inconsistencies": "Inconsistencias"
+        "Inconsistencies": "Inconsistencias",
+        "Pending": "Pendientes"
       },
       "SearchPlaceholder": "Buscar...",
       "FilterAll": "Todo",

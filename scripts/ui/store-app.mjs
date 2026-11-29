@@ -2,6 +2,14 @@ import { getSetting, localize } from '../core/utils.mjs'
 import { buildCatalog, invalidateCatalogCache } from '../store/catalog.mjs'
 import { auditCatalog } from '../store/audit.mjs'
 import {
+  approveStoreRequest,
+  isGMOnline,
+  pendingStoreRequests,
+  rejectStoreRequest,
+  requestStorePurchase,
+  storeRequestKey
+} from '../store/requests.mjs'
+import {
   COSTS,
   dependentTransactions,
   formatUndoWindow,
@@ -87,6 +95,13 @@ const EQUIPMENT_TYPE_OPTIONS = [
   { id: 'gear', label: 'WOD5E_HUD.Store.Nav.Gear' }
 ]
 
+const PENDING_NAV = {
+  id: 'pending',
+  label: 'WOD5E_HUD.Store.Nav.Pending',
+  icon: 'fa-solid fa-hourglass-half',
+  gmOnly: true
+}
+
 const INCONSISTENCIES_NAV = {
   id: 'inconsistencies',
   label: 'WOD5E_HUD.Store.Nav.Inconsistencies',
@@ -95,7 +110,6 @@ const INCONSISTENCIES_NAV = {
 }
 
 const STORE_DIALOG_CLASSES = ['wod5e', 'wod-store-dialog']
-const PREVIEW_DIALOG_CLASSES = [...STORE_DIALOG_CLASSES, 'wod-store-preview-dialog']
 
 const HTML_ESCAPES = {
   '&': '&amp;',
@@ -258,6 +272,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         groups: [...catalog.weapons, ...catalog.armor, ...catalog.gear]
       }
     }
+    if (nav === 'pending') return { kind: 'pending' }
     if (nav === 'inconsistencies') return { kind: 'inconsistencies' }
     return { kind: 'transactions' }
   }
@@ -275,7 +290,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   #panelOptions(panel) {
-    if (panel.kind === 'inconsistencies') return []
+    if (panel.kind === 'inconsistencies' || panel.kind === 'pending') return []
     if (panel.kind === 'sheet') {
       return [
         ...panel.attributes.flatMap((group) => group.options),
@@ -481,6 +496,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #panelResultCount(panel) {
     if (panel.kind === 'inconsistencies') return this._issues?.length ?? 0
+    if (panel.kind === 'pending') return this._pendingDisplay?.length ?? 0
     if (panel.kind === 'disciplines') {
       return panel.disciplines.reduce(
         (total, discipline) => total + (discipline.powers?.length ?? 0),
@@ -491,11 +507,25 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return this.#panelOptions(panel).length
   }
 
+  #optionRequestKey(option) {
+    const key =
+      option.type === 'disciplinePower' && option.raisesDiscipline
+        ? `power:${option.id}`
+        : `option:${option.id}`
+    return storeRequestKey(this.actor?.id ?? '', key)
+  }
+
   async _prepareContext() {
     const data = await super._prepareContext()
     const actor = this.actor
     if (!actor) return { ...data, empty: true }
     const isGM = Boolean(game.user?.isGM)
+    const gmOnline = isGM || isGMOnline()
+    const allPending = pendingStoreRequests()
+    const actorPending = allPending.filter(
+      (request) => request.actorId === actor.id && request.userId === game.user?.id
+    )
+    const pendingKeys = new Set(actorPending.map((request) => request.key))
 
     let catalog
     let catalogError = false
@@ -562,6 +592,24 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       this._options.set(option.id, option)
     }
 
+    if (!isGM) {
+      for (const option of catalog.options) {
+        if (!gmOnline) {
+          option.available = false
+          option.reason = localize('WOD5E_HUD.Store.GMOffline', 'No GM is online.')
+          option.buyTooltip = option.reason
+        } else if (pendingKeys.has(this.#optionRequestKey(option))) {
+          option.pendingApproval = true
+          option.available = false
+          option.reason = localize(
+            'WOD5E_HUD.Store.AwaitingApproval',
+            'Waiting for GM approval.'
+          )
+          option.buyTooltip = option.reason
+        }
+      }
+    }
+
     const storeEnabled = Boolean(getSetting('storeEnabled', true))
     if (!storeEnabled) {
       for (const option of catalog.options) {
@@ -572,7 +620,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     const canBuySpecialty = Boolean(
-      catalog.owner && storeEnabled && catalog.xp >= COSTS.specialty
+      catalog.owner && storeEnabled && gmOnline && catalog.xp >= COSTS.specialty
     )
     for (const group of catalog.traits.skills) {
       for (const option of group.options) {
@@ -592,10 +640,34 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       ...tab,
       active: tab.id === this.activeSub
     }))
-    const navigationEntries = isGM ? [...NAVIGATION, INCONSISTENCIES_NAV] : NAVIGATION
+    const pendingDisplay = isGM
+      ? allPending.map((request) => ({
+          ...request,
+          date: formatDate(request.createdAt),
+          typeLabel: storeTypeLabel(request.type),
+          costLabel:
+            request.payment === 'resources'
+              ? `${localize('WOD5E_HUD.Store.Resources', 'Resources')} ${
+                  request.resourceLevel ?? 0
+                }`
+              : Number(request.cost) > 0
+                ? `${Number(request.cost)} XP`
+                : localize('WOD5E_HUD.Store.Free', 'Free')
+        }))
+      : []
+    this._pendingDisplay = pendingDisplay
+    const navigationEntries = isGM
+      ? [...NAVIGATION, PENDING_NAV, INCONSISTENCIES_NAV]
+      : NAVIGATION
     const navigation = navigationEntries.map((entry) => ({
       ...entry,
-      active: entry.id === this.activeNav
+      active: entry.id === this.activeNav,
+      count:
+        entry.id === 'pending'
+          ? pendingDisplay.length
+          : entry.id === 'inconsistencies'
+            ? issues.length
+            : 0
     }))
 
     const issueGroups = []
@@ -724,9 +796,12 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       showGroups,
       showCardGroups,
       showTransactions,
+      showPending: panel.kind === 'pending',
+      pendingRequests: pendingDisplay,
       showInconsistencies: panel.kind === 'inconsistencies',
       issueGroups,
       issueCount: issues.length,
+      gmOnline,
       disciplines: catalog.disciplines,
       showSearch: true,
       showFilter: filterFacets.length > 0,
@@ -775,23 +850,15 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         const action = button.dataset.storeAction
         if (action === 'buy') await this.#buy(button.dataset.optionId)
         if (action === 'specialty') await this.#buySpecialty(button.dataset.skillId)
-        if (action === 'preview') await this.#preview(button.dataset.optionId)
+        if (action === 'preview') await this.#openOptionItem(button.dataset.optionId)
         if (action === 'refund') await this.#refund(button.dataset.transactionId)
         if (action === 'cascade-refund') {
           await this.#cascadeRefund(button.dataset.transactionId)
         }
         if (action === 'clear-transactions') await this.#clearTransactions()
-        if (action === 'open-item') {
-          const itemId = button.dataset.itemId
-          let item = game.items?.get?.(itemId) ?? null
-          if (!item) {
-            const pack = [...(game.packs ?? [])].find(
-              (candidate) => candidate.documentName === 'Item' && candidate.index?.has(itemId)
-            )
-            item = pack ? await pack.getDocument(itemId) : null
-          }
-          item?.sheet?.render(true)
-        }
+        if (action === 'approve-request') await this.#approveRequest(button.dataset.requestId)
+        if (action === 'reject-request') await this.#rejectRequest(button.dataset.requestId)
+        if (action === 'open-item') await this.#openItem(button.dataset.itemId)
         if (action === 'refresh') {
           invalidateCatalogCache()
           await this.render(true)
@@ -917,6 +984,11 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       codes: (entry.dataset.code ?? '').split(/\s+/).filter(Boolean),
       type: entry.dataset.filterType ?? ''
     }))
+
+    this._filterPending = [...body.querySelectorAll('[data-store-request]')].map((entry) => ({
+      el: entry,
+      search: entry.dataset.search ?? ''
+    }))
   }
 
   #applyFilters() {
@@ -956,6 +1028,12 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         const showCard = Boolean(cardMatches && (headMatchesSearch || visiblePowers > 0))
         card.el.classList.toggle('is-hidden', !showCard)
         visible += visiblePowers
+      }
+    } else if (this._panelKind === 'pending') {
+      for (const entry of this._filterPending ?? []) {
+        const show = !text || normalizeText(entry.search).includes(text)
+        entry.el.classList.toggle('is-hidden', !show)
+        if (show) visible += 1
       }
     } else if (this._panelKind === 'inconsistencies') {
       for (const entry of this._filterIssues ?? []) {
@@ -1012,6 +1090,14 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
         )
         block.classList.toggle('is-hidden', !hasVisible)
       }
+    }
+
+    const empty = body.querySelector('[data-store-no-results]')
+    if (empty) {
+      empty.classList.toggle(
+        'is-hidden',
+        visible > 0 || this._panelKind === 'pending' || this._panelKind === 'inconsistencies'
+      )
     }
 
     this.#updateFilterChrome(visible)
@@ -1128,67 +1214,22 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  async #enrich(html) {
-    if (!html) return ''
-    try {
-      const editor = foundry.applications?.ux?.TextEditor?.implementation
-      if (editor?.enrichHTML) {
-        return await editor.enrichHTML(html, { async: true })
-      }
-    } catch {
-      // Use the original HTML when enrichment is unavailable.
+  async #openItem(itemId) {
+    if (!itemId) return
+    let item = game.items?.get?.(itemId) ?? null
+    if (!item) {
+      const pack = [...(game.packs ?? [])].find(
+        (candidate) => candidate.documentName === 'Item' && candidate.index?.has(itemId)
+      )
+      item = pack ? await pack.getDocument(itemId) : null
     }
-    return html
+    item?.sheet?.render(true)
   }
 
-  async #preview(optionId) {
+  async #openOptionItem(optionId) {
     const option = this._options.get(optionId)
-    if (!option) return
-
-    const DialogV2 = foundry.applications?.api?.DialogV2
-    if (!DialogV2?.wait) return
-
-    const description = await this.#enrich(
-      option.previewDescription ||
-        `<p>${localize('WOD5E_HUD.Store.NoDescription', 'No description available.')}</p>`
-    )
-    const meta = (option.previewMeta ?? []).filter(Boolean)
-    const content = `
-      <div class="wod-store-preview">
-        <header class="wod-store-preview-head">
-          ${option.img ? `<img src="${escapeHtml(option.img)}" alt="" />` : ''}
-          <div>
-            <h3>${escapeHtml(option.label)}</h3>
-            ${option.subtitle ? `<p>${escapeHtml(option.subtitle)}</p>` : ''}
-          </div>
-          <span class="wod-store-preview-cost">${
-            option.previewCost ??
-            (option.free ? localize('WOD5E_HUD.Store.Free', 'Free') : `${option.cost ?? 0} XP`)
-          }</span>
-        </header>
-        ${
-          meta.length
-            ? `<ul class="wod-store-preview-meta">${meta
-                .map((entry) => `<li>${escapeHtml(entry)}</li>`)
-                .join('')}</ul>`
-            : ''
-        }
-        <div class="wod-store-preview-description">${description}</div>
-      </div>`
-
-    await DialogV2.wait({
-      window: { title: option.label, resizable: true },
-      position: { width: 640 },
-      classes: PREVIEW_DIALOG_CLASSES,
-      content,
-      buttons: [
-        {
-          action: 'close',
-          label: localize('WOD5E_HUD.Store.Close', 'Close'),
-          default: true
-        }
-      ]
-    })
+    if (!option?.sourceId) return
+    await this.#openItem(option.sourceId)
   }
 
   #option(id) {
@@ -1264,6 +1305,56 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     )
   }
 
+  #purchaseRequest(option) {
+    if (option.type === 'disciplinePower') {
+      if (option.raisesDiscipline) {
+        const discipline = this._options.get(option.disciplineOptionId)
+        return {
+          payload: {
+            kind: 'power-raise',
+            disciplineId: discipline?.id ?? null,
+            powerId: option.id
+          },
+          summary: {
+            key: this.#optionRequestKey(option),
+            label: `${discipline?.label ?? option.label} — ${option.label}`,
+            type: 'power',
+            cost: discipline?.cost ?? option.cost
+          }
+        }
+      }
+      return {
+        payload: { kind: 'power', optionId: option.id },
+        summary: {
+          key: this.#optionRequestKey(option),
+          label: option.label,
+          type: 'power',
+          cost: option.cost
+        }
+      }
+    }
+
+    const targetLevel = ['advantage', 'flaw'].includes(option.type)
+      ? option.toPoints
+      : ['attribute', 'skill', 'bloodPotency'].includes(option.type)
+        ? option.next
+        : null
+    return {
+      payload: { kind: 'purchase', optionId: option.id, targetLevel },
+      summary: {
+        key: this.#optionRequestKey(option),
+        label:
+          targetLevel != null
+            ? `${option.label} — ${localize('WOD5E_HUD.Store.Level', 'Level')} ${targetLevel}`
+            : option.label,
+        type: option.type,
+        cost: option.cost,
+        payment: option.payment ?? 'xp',
+        resourceLevel: option.resourceLevel ?? null
+      }
+    }
+  }
+
   async #buy(optionId) {
     if (this._busy) return
     const option = this.#option(optionId)
@@ -1275,24 +1366,54 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       )
       return
     }
+    const isGM = Boolean(game.user?.isGM)
+    if (!isGM && !isGMOnline()) {
+      ui.notifications?.warn?.(localize('WOD5E_HUD.Store.GMOffline', 'No GM is online.'))
+      return
+    }
 
     this._busy = true
     try {
+      const request = this.#purchaseRequest(option)
+      let confirmed = false
+      if (option.type === 'disciplinePower' && option.raisesDiscipline) {
+        const discipline = this._options.get(option.disciplineOptionId)
+        if (!discipline) return
+        confirmed = await this.#confirmPowerRaise(option, discipline)
+      } else {
+        confirmed = await this.#confirmPurchase(option)
+      }
+      if (!confirmed) return
+
+      if (!isGM) {
+        if (!request.payload?.optionId && !request.payload?.powerId) return
+        if (request.payload?.kind === 'power-raise' && !request.payload.disciplineId) return
+        if (pendingStoreRequests().some((entry) => entry.key === request.summary.key)) {
+          ui.notifications?.warn?.(
+            localize('WOD5E_HUD.Store.AwaitingApproval', 'Waiting for GM approval.')
+          )
+          return
+        }
+        await requestStorePurchase(this.actor, request.payload, request.summary)
+        ui.notifications?.info?.(
+          localize(
+            'WOD5E_HUD.Store.RequestSent',
+            'Purchase request sent. Waiting for GM approval.'
+          )
+        )
+        await this.render(true)
+        return
+      }
+
       if (option.type === 'disciplinePower') {
         if (option.raisesDiscipline) {
           const discipline = this._options.get(option.disciplineOptionId)
           if (!discipline) return
-          const confirmed = await this.#confirmPowerRaise(option, discipline)
-          if (!confirmed) return
           await purchase(this.actor, discipline, { power: option })
         } else {
-          const confirmed = await this.#confirmPurchase(option)
-          if (!confirmed) return
           await purchasePower(this.actor, option)
         }
       } else {
-        const confirmed = await this.#confirmPurchase(option)
-        if (!confirmed) return
         await purchase(this.actor, option)
       }
 
@@ -1303,6 +1424,41 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       await this.render(true)
     } catch (error) {
       console.error('WOD5E HUD | store purchase failed', error)
+      ui.notifications?.error?.(error.message)
+    } finally {
+      this._busy = false
+    }
+  }
+
+  async #approveRequest(requestId) {
+    if (!game.user?.isGM || this._busy) return
+    this._busy = true
+    try {
+      await approveStoreRequest(requestId)
+      ui.notifications?.info?.(
+        localize('WOD5E_HUD.Store.RequestApproved', 'Purchase approved.')
+      )
+      await this.onChange()
+      await this.render(true)
+    } catch (error) {
+      console.error('WOD5E HUD | request approval failed', error)
+      ui.notifications?.error?.(error.message)
+    } finally {
+      this._busy = false
+    }
+  }
+
+  async #rejectRequest(requestId) {
+    if (!game.user?.isGM || this._busy) return
+    this._busy = true
+    try {
+      await rejectStoreRequest(requestId)
+      ui.notifications?.warn?.(
+        localize('WOD5E_HUD.Store.RequestRejected', 'Purchase rejected.')
+      )
+      await this.render(true)
+    } catch (error) {
+      console.error('WOD5E HUD | request rejection failed', error)
       ui.notifications?.error?.(error.message)
     } finally {
       this._busy = false
@@ -1466,9 +1622,48 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     if (result === 'cancel' || !result?.name?.trim()) return
 
+    const name = result.name.trim()
+    const isGM = Boolean(game.user?.isGM)
+    if (!isGM && !isGMOnline()) {
+      ui.notifications?.warn?.(localize('WOD5E_HUD.Store.GMOffline', 'No GM is online.'))
+      return
+    }
+
+    const requestKey = storeRequestKey(
+      this.actor.id,
+      `specialty:${skillKey}:${name.toLowerCase()}`
+    )
+    if (!isGM && pendingStoreRequests().some((entry) => entry.key === requestKey)) {
+      ui.notifications?.warn?.(
+        localize('WOD5E_HUD.Store.AwaitingApproval', 'Waiting for GM approval.')
+      )
+      return
+    }
+
     this._busy = true
     try {
-      await purchaseSpecialty(this.actor, skillKey, result.name.trim())
+      if (!isGM) {
+        await requestStorePurchase(
+          this.actor,
+          { kind: 'specialty', skillKey, name },
+          {
+            key: requestKey,
+            label: `${skillLabel}: ${name}`,
+            type: 'specialty',
+            cost: COSTS.specialty
+          }
+        )
+        ui.notifications?.info?.(
+          localize(
+            'WOD5E_HUD.Store.RequestSent',
+            'Purchase request sent. Waiting for GM approval.'
+          )
+        )
+        await this.render(true)
+        return
+      }
+
+      await purchaseSpecialty(this.actor, skillKey, name)
       ui.notifications?.info?.(
         localize('WOD5E_HUD.Store.PurchaseSuccess', 'Purchase completed.')
       )
