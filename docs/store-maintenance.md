@@ -71,8 +71,10 @@ chronicle, ambition, desire, tenets, touchstones, sire, generation, equipment
 notes, age and biographical dates, biography history, appearance, public notes
 and private notes. Predator Type items can be dragged onto a locked sheet. Display-only `system.settings` fields stay editable.
 
-The visual lock disables native fields, prose mirrors, dot counters, item
-editing and image editing. The `preUpdateActor` and `preUpdateActorDelta`
+The resource lock is available only while the full sheet lock is enabled. With
+the full lock on and the resource lock off, players may still edit Health,
+Hunger, Willpower and Humanity. The visual lock disables native fields, prose
+mirrors, dot counters, item editing and image editing. The `preUpdateActor` and `preUpdateActorDelta`
 hooks enforce the same rule, so changing a field through the console or another
 form is still rejected. Runtime resource-only updates from system rolls are
 accepted for Health, Hunger, Willpower, Humanity, Rage, Balance and Desperation.

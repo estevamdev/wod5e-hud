@@ -169,7 +169,12 @@ function filterActorChanges(changes, lockSheet, lockResources, allowSystemResour
       continue
     }
     if (lockSheet) {
-      if (!isAllowedSheetField(path)) continue
+      if (!isAllowedSheetField(path)) {
+        if (isResourcePath(path) && !lockResources) {
+          setPath(allowed, path, value)
+        }
+        continue
+      }
     } else if (lockResources && isResourcePath(path)) {
       continue
     }
@@ -185,7 +190,7 @@ function applySheetLocks(app, html) {
   const actor = app?.actor ?? app?.document
   if (globalThis.game?.user?.isGM || actor?.documentName !== 'Actor') return
   const lockSheet = Boolean(getSetting('lockPlayerSheet', false))
-  const lockResources = Boolean(getSetting('lockPlayerResources', false))
+  const lockResources = lockSheet && Boolean(getSetting('lockPlayerResources', false))
   if (!lockSheet && !lockResources) return
 
   const root = html instanceof HTMLElement ? html : (html?.[0] ?? app.element)
@@ -202,7 +207,9 @@ function applySheetLocks(app, html) {
   if (lockSheet) {
     for (const element of root.querySelectorAll('input, select, textarea')) {
       const name = element.getAttribute('name')
-      if (name && !isAllowedSheetField(name)) lockField(element)
+      if (!name || isAllowedSheetField(name)) continue
+      if (isResourcePath(name) && !lockResources) continue
+      lockField(element)
     }
 
     for (const element of root.querySelectorAll('prose-mirror[name]')) {
@@ -267,11 +274,11 @@ function applySheetLocks(app, html) {
 function guardActorUpdate(actor, changes, options) {
   if (globalThis.game?.user?.isGM || options?.[STORE_UPDATE]) return
   const lockSheet = Boolean(getSetting('lockPlayerSheet', false))
-  const lockResources = Boolean(getSetting('lockPlayerResources', false))
+  const lockResources = lockSheet && Boolean(getSetting('lockPlayerResources', false))
   if (!lockSheet && !lockResources) return
 
   const systemRoll = isSystemRollUpdate(changes)
-  if (!systemRoll && hasResourceChange(actor, changes)) {
+  if (!systemRoll && lockResources && hasResourceChange(actor, changes)) {
     warn(
       localize(
         lockSheet ? 'WOD5E_HUD.Store.SheetLocked' : 'WOD5E_HUD.Store.ResourceLocked',

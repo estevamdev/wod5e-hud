@@ -300,7 +300,7 @@
         </div>
       </div>
 
-      <div class="wod-settings-row wod-settings-row--static">
+      <div class="wod-settings-row wod-settings-row--static {{#unless lockResourcesAvailable}}is-locked{{/unless}}">
         <span class="wod-settings-copy">
           <strong>{{localize "WOD5E_HUD.Store.LockResources"}}</strong>
           <small>{{localize "WOD5E_HUD.Store.LockResourcesHint"}}</small>
@@ -315,6 +315,7 @@
             class="wod-segmented-option {{#if lockPlayerResources}}is-active{{/if}}"
             data-world-setting-value="lockPlayerResources"
             data-value="true"
+            {{#unless lockResourcesAvailable}}disabled{{/unless}}
           >
             {{localize "WOD5E_HUD.Settings.StateEnabled"}}
           </button>
@@ -323,6 +324,7 @@
             class="wod-segmented-option {{#unless lockPlayerResources}}is-active{{/unless}}"
             data-world-setting-value="lockPlayerResources"
             data-value="false"
+            {{#unless lockResourcesAvailable}}disabled{{/unless}}
           >
             {{localize "WOD5E_HUD.Settings.StateDisabled"}}
           </button>
