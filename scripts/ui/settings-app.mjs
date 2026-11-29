@@ -6,7 +6,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
 /**
  * Player-facing settings window for the HUD.
  * Player options are only editable when the GM allows them; the GM permissions
- * live in their own tab.
+ * live in their own tabs.
  */
 export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
@@ -65,11 +65,23 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
     ]
 
     if (isGM) {
-      tabs.push({
-        id: 'gm',
-        label: 'WOD5E_HUD.Settings.TabGM',
-        icon: 'fa-solid fa-crown'
-      })
+      tabs.push(
+        {
+          id: 'gm-table',
+          label: 'WOD5E_HUD.Settings.TabTable',
+          icon: 'fa-solid fa-dice-d20'
+        },
+        {
+          id: 'gm-store',
+          label: 'WOD5E_HUD.Settings.TabStore',
+          icon: 'fa-solid fa-store'
+        },
+        {
+          id: 'gm-locks',
+          label: 'WOD5E_HUD.Settings.TabLocks',
+          icon: 'fa-solid fa-lock'
+        }
+      )
     }
 
     return {
@@ -232,7 +244,8 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
   }
 
   activateTab(tab = 'player') {
-    this.activeTab = tab === 'gm' && !game.user?.isGM ? 'player' : tab
+    const gmTabs = new Set(['gm-table', 'gm-store', 'gm-locks'])
+    this.activeTab = !game.user?.isGM && gmTabs.has(tab) ? 'player' : tab
     const element = this.element
     if (!element) return
 

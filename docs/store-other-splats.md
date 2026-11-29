@@ -41,8 +41,8 @@ The left menu and its sub-tabs are declared in `NAVIGATION`
 | --------------- | --------------------------------------- |
 | Basic           | none                                    |
 | Disciplines     | Disciplines / Rituals / Ceremonies      |
-| Advantages      | none — level selector                   |
-| Flaws           | none — level selector                   |
+| Advantages      | none — levels shown as rows             |
+| Flaws           | none — levels shown as rows             |
 | Items           | none — filter by Weapons / Armor / Gear |
 | Transactions    | none                                    |
 | Pending         | none — GM approval queue                |

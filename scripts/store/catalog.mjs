@@ -594,130 +594,75 @@ function featureGroups(actor, packData, context) {
         normalizeName(stripRatingPrefix(item.name)) === normalizeName(group.base)
     )
     const current = Math.max(0, Number(existing?.system?.points) || 0)
-    const docKeys = [...group.docs.keys()].sort((a, b) => a - b)
-    const targetLevels = docKeys.filter((level) => level > current)
     const isFlaw = group.featuretype === 'flaw'
     const subtitle = localize(
-      group.featuretype === 'flaw' ? 'WOD5E_HUD.Store.Flaw' : 'WOD5E_HUD.Store.Merit',
+      isFlaw ? 'WOD5E_HUD.Store.Flaw' : 'WOD5E_HUD.Store.Merit',
       group.featuretype
     )
+    const docKeys = [...group.docs.keys()].sort((a, b) => a - b)
 
-    const levels = targetLevels.map((level) => {
+    for (const level of docKeys) {
       const doc = group.docs.get(level)
       const data = cleanItemData(doc)
       data.name = group.base
       data.system = { ...(data.system ?? {}), points: level }
-      const cost = isFlaw ? 0 : advantageCost(level - current)
-      return {
-        level,
-        cost,
-        free: cost === 0,
-        data,
-        description: doc.system?.description ?? '',
-        selected: false
-      }
-    })
-    if (levels[0]) levels[0].selected = true
 
-    const fallbackDoc =
-      group.docs.get(current) ?? group.docs.get(docKeys.at(-1) ?? current) ?? null
-    const first = levels[0] ?? null
-    const referenceDoc = first ? group.docs.get(first.level) : fallbackDoc
-    if (!referenceDoc) continue
-
-    const maxed = levels.length === 0
-    const cost = first?.cost ?? 0
-    const reason = reasonFor({ ...context, cost, maxed })
-    const selectedLevel = levels.find((entry) => entry.selected)
-    const selectedLevelValue = selectedLevel?.level ?? null
-    const minimumLevel = levels[0]?.level ?? null
-    const track = Array.from({ length: MAX_TRAIT }, (_, index) => {
-      const level = index + 1
-      const levelData = levels.find((entry) => entry.level === level)
       const owned = level <= current
-      const locked = !owned && minimumLevel != null && level < minimumLevel
+      const cost = owned ? 0 : isFlaw ? 0 : advantageCost(level - current)
       const levelLabel = `${localize('WOD5E_HUD.Store.Level', 'Level')} ${level}`
-      return {
-        level,
-        owned,
-        available: Boolean(levelData),
-        locked,
-        pending: !owned && selectedLevelValue != null && level <= selectedLevelValue,
-        selected: level === selectedLevelValue,
-        cost: levelData?.cost ?? 0,
-        free: Boolean(levelData?.free),
-        label: locked
-          ? `${levelLabel} · ${localize('WOD5E_HUD.Store.Locked', 'Locked')}`
-          : `${levelLabel}${
-              levelData
-                ? ` · ${
-                    levelData.free
-                      ? localize('WOD5E_HUD.Store.Free', 'Free')
-                      : `${levelData.cost} XP`
-                  }`
-                : ''
-            }`
-      }
-    })
-    const selectedCostLabel = selectedLevel
-      ? selectedLevel.free
-        ? localize('WOD5E_HUD.Store.Free', 'Free')
-        : `${selectedLevel.cost} XP`
-      : ''
-    const data = first?.data ?? cleanItemData(referenceDoc)
-    if (!first) {
-      data.name = group.base
-      data.system = { ...(data.system ?? {}), points: current }
-    }
+      const costLabel =
+        isFlaw || cost <= 0 ? localize('WOD5E_HUD.Store.Free', 'Free') : `${cost} XP`
+      const reason = owned
+        ? localize('WOD5E_HUD.Store.Owned', 'Already owned.')
+        : reasonFor({ ...context, cost })
+      const source = doc.system?.source?.book
+        ? `${doc.system.source.book} ${doc.system.source.page ?? ''}`.trim()
+        : ''
+      const category = source || subtitle
 
-    const option = {
-      id: `${isFlaw ? 'flaw' : 'advantage'}:${group.featuretype}:${group.key}`,
-      type: isFlaw ? 'flaw' : 'advantage',
-      key: group.key,
-      label: group.base,
-      subtitle,
-      img: referenceDoc.img,
-      current,
-      next: first?.level ?? current,
-      max: MAX_TRAIT,
-      maxed,
-      levels,
-      track,
-      selectedCostLabel,
-      cost,
-      free: isFlaw,
-      fromPoints: current,
-      toPoints: first?.level ?? current,
-      existingItemId: existing?.id ?? null,
-      sourceId: referenceDoc.id,
-      sourceIds: [...group.docs.values()].map((doc) => doc.id),
-      itemData: data,
-      filterType: group.featuretype,
-      filterCategory: null,
-      searchText: normalizeName(`${group.base} ${subtitle}`),
-      rowMeta: maxed
-        ? `${subtitle} · ${localize('WOD5E_HUD.Store.MaxShort', 'Max.')}`
-        : subtitle,
-      preview: true,
-      previewDescription: first?.description ?? referenceDoc.system?.description ?? '',
-      source: referenceDoc.system?.source?.book
-        ? `${referenceDoc.system.source.book} ${referenceDoc.system.source.page ?? ''}`.trim()
-        : '',
-      previewMeta: [
+      groups[group.featuretype]?.options.push({
+        id: `${isFlaw ? 'flaw' : 'advantage'}:${group.featuretype}:${group.key}:${level}`,
+        type: isFlaw ? 'flaw' : 'advantage',
+        key: group.key,
+        label: group.base,
         subtitle,
-        `${localize('WOD5E_HUD.Store.Target', 'Target')}: ${first?.level ?? current}`,
-        referenceDoc.system?.source?.book
-          ? `${referenceDoc.system.source.book} ${referenceDoc.system.source.page ?? ''}`.trim()
-          : ''
-      ].filter(Boolean),
-      available: !reason,
-      reason
+        img: doc.img,
+        level,
+        dots: makeDots(level),
+        current,
+        next: level,
+        max: MAX_TRAIT,
+        maxed: false,
+        owned,
+        cost,
+        free: isFlaw,
+        fromPoints: current,
+        toPoints: level,
+        existingItemId: existing?.id ?? null,
+        sourceId: doc.id,
+        sourceIds: [doc.id],
+        itemData: data,
+        filterType: isFlaw ? 'flaw' : 'advantage',
+        filterCategory: category,
+        searchText: normalizeName(`${group.base} ${subtitle} ${category}`),
+        rowMeta: `${subtitle} · ${levelLabel} · ${
+          owned ? localize('WOD5E_HUD.Store.Owned', 'Already owned.') : costLabel
+        }`,
+        preview: true,
+        previewCost: costLabel,
+        previewDescription: doc.system?.description ?? '',
+        source,
+        previewMeta: [subtitle, levelLabel, source].filter(Boolean),
+        available: !reason,
+        reason
+      })
     }
-    groups[group.featuretype]?.options.push(option)
   }
 
   for (const group of Object.values(groups)) {
-    group.options.sort((a, b) => a.label.localeCompare(b.label))
+    group.options.sort(
+      (a, b) => a.label.localeCompare(b.label) || Number(a.level) - Number(b.level)
+    )
   }
   return Object.values(groups).filter((group) => group.options.length)
 }

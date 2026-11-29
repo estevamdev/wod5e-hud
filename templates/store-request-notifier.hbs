@@ -1,0 +1,65 @@
+<header class="wod-request-notifier-head">
+    <div class="wod-request-notifier-title">
+      <i class="fa-solid fa-hourglass-half"></i>
+      <strong>{{title}}</strong>
+      <span class="wod-request-notifier-count">{{count}}</span>
+    </div>
+    <button
+      type="button"
+      class="wod-request-notifier-close"
+      data-request-action="close"
+      data-tooltip="{{closeLabel}}"
+      aria-label="{{closeLabel}}"
+    >
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </header>
+
+  <p class="wod-request-notifier-hint">{{hint}}</p>
+
+  <div class="wod-request-notifier-list">
+    {{#each requests}}
+      <article class="wod-store-request" data-request-id="{{id}}">
+        <header class="wod-store-request-head">
+          {{#if actorImg}}
+            <img class="wod-store-request-img" src="{{actorImg}}" alt="" />
+          {{else}}
+            <i class="fa-solid fa-bag-shopping"></i>
+          {{/if}}
+          <div class="wod-store-issue-title">
+            <strong>{{actorName}}</strong>
+            <small>{{userName}} · {{date}}</small>
+          </div>
+        </header>
+        <div class="wod-store-request-body">
+          <strong>{{label}}</strong>
+          <small>{{typeLabel}} · {{costLabel}}</small>
+        </div>
+        <div class="wod-store-request-actions">
+          <button
+            type="button"
+            class="wod-store-request-reject"
+            data-request-action="reject"
+          >
+            <i class="fa-solid fa-xmark"></i>
+            {{rejectLabel}}
+          </button>
+          <button
+            type="button"
+            class="wod-store-request-approve"
+            data-request-action="approve"
+          >
+            <i class="fa-solid fa-check"></i>
+            {{approveLabel}}
+          </button>
+        </div>
+      </article>
+    {{/each}}
+  </div>
+
+  <footer class="wod-request-notifier-footer">
+    <button type="button" data-request-action="open-store">
+      <i class="fa-solid fa-store"></i>
+      {{openLabel}}
+    </button>
+  </footer>

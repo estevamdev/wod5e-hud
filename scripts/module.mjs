@@ -3,6 +3,7 @@ import { registerSettings } from './core/settings.mjs'
 import { Wod5eHud } from './ui/hud.mjs'
 import { registerStoreRequests } from './store/requests.mjs'
 import { invalidateCatalogCache } from './store/catalog.mjs'
+import { registerStoreRequestNotifier } from './ui/store-request-notifier.mjs'
 import { registerSheetLocks } from './store/sheet-lock.mjs'
 
 let activeHud = null
@@ -53,6 +54,7 @@ Hooks.once('ready', async () => {
     const hud = new Wod5eHud()
     activeHud = hud
     registerStoreRequests()
+    registerStoreRequestNotifier()
     registerSheetLocks()
     await hud.init()
     for (const delay of [250, 750, 1500]) {

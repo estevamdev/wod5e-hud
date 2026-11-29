@@ -269,8 +269,8 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       if (sub === 'rituals') return { kind: 'cardGroups', groups: catalog.rituals }
       return { kind: 'cardGroups', groups: catalog.ceremonies }
     }
-    if (nav === 'advantages') return { kind: 'rows', groups: catalog.features }
-    if (nav === 'flaws') return { kind: 'rows', groups: catalog.flaws }
+    if (nav === 'advantages') return { kind: 'cardGroups', groups: catalog.features }
+    if (nav === 'flaws') return { kind: 'cardGroups', groups: catalog.flaws }
     if (nav === 'items') {
       return {
         kind: 'rows',
@@ -391,7 +391,9 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
               ? ['available', 'owned']
               : ['type', 'category', 'level', 'resources', 'available', 'owned']
             : panel.kind === 'cardGroups'
-              ? ['level', 'available', 'owned']
+              ? ['advantages', 'flaws'].includes(this.activeNav)
+                ? ['type', 'category', 'level', 'available', 'owned']
+                : ['level', 'available', 'owned']
               : []
 
     for (const option of this.#panelOptions(panel)) {
@@ -611,7 +613,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
             ? 'warning'
             : 'info'
         option.issueTooltip = `${itemIssues.length} ${localize(
-          'WOD5E_HUD.Store.Inconsistencies',
+          'WOD5E_HUD.Store.Nav.Inconsistencies',
           'inconsistencies'
         )}`
       }
@@ -749,36 +751,50 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const transactions = getTransactions(actor).map((transaction) => {
       const cost = Number(transaction.cost) || 0
       const info = refundInfo(actor, transaction)
+      const external = Boolean(transaction.external)
       return {
         ...transaction,
+        external,
         date: formatDate(transaction.timestamp),
         refundDate: transaction.refundedAt ? formatDate(transaction.refundedAt) : '',
         typeLabel: localize(
           TYPE_KEYS[transaction.type] ?? TYPE_KEYS.attribute,
           transaction.type
         ),
-        statusLabel: transaction.refunded
-          ? localize('WOD5E_HUD.Store.Refunded', 'Refunded')
-          : localize('WOD5E_HUD.Store.Active', 'Active'),
-        costLabel:
-          transaction.payment === 'resources'
+        statusLabel: external
+          ? localize('WOD5E_HUD.Store.ExternalRecorded', 'Recorded')
+          : transaction.refunded
+            ? localize('WOD5E_HUD.Store.Refunded', 'Refunded')
+            : localize('WOD5E_HUD.Store.Active', 'Active'),
+        costLabel: external
+          ? `${localize('WOD5E_HUD.Store.ExternalChange', 'External change')} · 0 XP`
+          : transaction.payment === 'resources'
             ? `${localize('WOD5E_HUD.Store.Resources', 'Resources')} ${
                 transaction.resourceLevel ?? 0
               }`
             : transaction.free || cost <= 0
               ? localize('WOD5E_HUD.Store.Free', 'Free')
               : `${cost} XP`,
-        canUndo: info.allowed,
-        canCascade: info.canCascade,
+        canUndo: !external && info.allowed,
+        canCascade: !external && info.canCascade,
         levelLabel: transactionLevelLabel(actor, transaction),
-        refundReason: transaction.refunded
-          ? ''
-          : info.canCascade
-            ? localize(
-                'WOD5E_HUD.Store.CascadeHint',
-                'Refund this purchase and all later purchases of the same trait.'
-              )
-            : info.reason
+        externalHint: external
+          ? localize(
+              'WOD5E_HUD.Store.ExternalChangeHint',
+              'This entry records a change made outside the store.'
+            )
+          : (info.externalHint ?? ''),
+        refundReason:
+          transaction.refunded || external
+            ? ''
+            : info.canCascade
+              ? localize(
+                  'WOD5E_HUD.Store.CascadeHint',
+                  'Refund this purchase and all later purchases of the same trait.'
+                )
+              : info.allowed
+                ? ''
+                : info.reason
       }
     })
 
@@ -1155,9 +1171,9 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     if (this._panelKind === 'disciplines') {
       for (const card of this._filterCards ?? []) {
+        const cardFacets = state.facets.clan ? { clan: state.facets.clan } : {}
         const cardMatches =
-          card.option &&
-          this.#matchesFacetValues({ clan: card.option.filterType }, state.facets)
+          card.option && this.#matchesFacetValues({ clan: card.option.filterType }, cardFacets)
         const headText = normalizeText(card.option?.searchText ?? '')
         const headMatchesSearch = !text || headText.includes(text)
         let visiblePowers = 0
@@ -1630,6 +1646,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const dependents = dependentTransactions(this.actor, transaction)
     if (dependents.length === 0) return
+    const info = refundInfo(this.actor, transaction)
     const total = dependents.reduce((sum, entry) => sum + (Number(entry.cost) || 0), 0)
     const items = dependents
       .map(
@@ -1658,6 +1675,11 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
             'WOD5E_HUD.Store.CascadeTotal',
             'Total refunded'
           )}: ${total} XP</strong></p>
+          ${
+            info.externalHint
+              ? `<p class="wod-store-external-warning">${escapeHtml(info.externalHint)}</p>`
+              : ''
+          }
         </div>`,
       yes: {
         label: localize('WOD5E_HUD.Store.CascadeConfirm', 'Refund all'),
@@ -1801,6 +1823,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this._busy) return
     const transaction = getTransactions(this.actor).find((entry) => entry.id === transactionId)
     if (!transaction) return
+    const info = refundInfo(this.actor, transaction)
 
     const DialogV2 = foundry.applications?.api?.DialogV2
     if (DialogV2?.confirm) {
@@ -1813,7 +1836,11 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
           'Undo this purchase and return the XP?'
         )}</p><p><strong>${escapeHtml(transaction.label)}</strong> · ${
           free ? localize('WOD5E_HUD.Store.Free', 'Free') : `${transaction.cost} XP`
-        }</p>`,
+        }</p>${
+          info.externalHint
+            ? `<p class="wod-store-external-warning">${escapeHtml(info.externalHint)}</p>`
+            : ''
+        }`,
         yes: {
           label: localize('WOD5E_HUD.Store.Refund', 'Undo purchase'),
           default: true
@@ -1825,8 +1852,15 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     this._busy = true
     try {
-      await refund(this.actor, transaction)
-      ui.notifications?.info?.(localize('WOD5E_HUD.Store.RefundSuccess', 'Purchase refunded.'))
+      const result = await refund(this.actor, transaction)
+      ui.notifications?.info?.(
+        result?.external
+          ? localize(
+              'WOD5E_HUD.Store.RefundExternalSuccess',
+              'Purchase refunded and the external change was recorded.'
+            )
+          : localize('WOD5E_HUD.Store.RefundSuccess', 'Purchase refunded.')
+      )
       await this.onChange()
       await this.render(true)
     } catch (error) {

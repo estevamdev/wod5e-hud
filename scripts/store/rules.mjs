@@ -146,16 +146,13 @@ export function getTransactions(actor) {
   return Array.isArray(list) ? list : []
 }
 
-function latestActiveTransaction(actor, type, key) {
-  return (
-    getTransactions(actor)
-      .filter(
-        (transaction) =>
-          !transaction.refunded &&
-          transaction.type === type &&
-          String(transaction.key) === String(key)
-      )
-      .at(-1) ?? null
+function activeTransactions(actor, type, key) {
+  return getTransactions(actor).filter(
+    (transaction) =>
+      !transaction.refunded &&
+      !transaction.external &&
+      transaction.type === type &&
+      String(transaction.key) === String(key)
   )
 }
 
@@ -202,10 +199,86 @@ function traitValue(actor, transaction) {
   )
 }
 
+export function transactionDelta(transaction) {
+  const explicit = Number(transaction?.delta)
+  if (Number.isFinite(explicit) && explicit !== 0) return explicit
+  const diff = (Number(transaction?.to) || 0) - (Number(transaction?.from) || 0)
+  return diff || 1
+}
+
 function featureDelta(transaction) {
   const explicit = Number(transaction?.delta)
-  if (Number.isFinite(explicit) && explicit > 0) return explicit
+  if (Number.isFinite(explicit) && explicit !== 0) return explicit
   return (Number(transaction?.toPoints) || 0) - (Number(transaction?.fromPoints) || 0) || 1
+}
+
+function traitLedger(actor, transaction) {
+  const list = activeTransactions(actor, transaction.type, transaction.key)
+  const first = list[0]
+  const base = Number(first?.from) || 0
+  const purchases = list.reduce((sum, entry) => sum + transactionDelta(entry), 0)
+  const start = Number(first?.timestamp) || 0
+  const externalEntries = getTransactions(actor).filter(
+    (entry) =>
+      !entry.refunded &&
+      entry.external &&
+      entry.type === transaction.type &&
+      String(entry.key) === String(transaction.key) &&
+      Number(entry.timestamp) >= start
+  )
+  const external = externalEntries.reduce((sum, entry) => sum + transactionDelta(entry), 0)
+  const current = Number(traitValue(actor, transaction)) || 0
+  const expected = base + purchases + external
+
+  return {
+    current,
+    expected,
+    externalDelta: current - expected,
+    latest: list.at(-1) ?? null
+  }
+}
+
+function featureLedger(actor, transaction) {
+  const list = activeTransactions(actor, transaction.type, transaction.key)
+  const first = list[0]
+  const base = Number(first?.fromPoints) || 0
+  const purchases = list.reduce((sum, entry) => sum + featureDelta(entry), 0)
+  const start = Number(first?.timestamp) || 0
+  const externalEntries = getTransactions(actor).filter(
+    (entry) =>
+      !entry.refunded &&
+      entry.external &&
+      entry.type === transaction.type &&
+      String(entry.key) === String(transaction.key) &&
+      Number(entry.timestamp) >= start
+  )
+  const external = externalEntries.reduce((sum, entry) => sum + featureDelta(entry), 0)
+  const item = actor?.items?.get?.(transaction.itemId)
+  const current = Math.max(0, Number(item?.system?.points) || 0)
+  const expected = base + purchases + external
+
+  return {
+    current,
+    expected,
+    externalDelta: current - expected
+  }
+}
+
+function externalChange(ledger) {
+  if (!ledger?.externalDelta) return null
+  return {
+    delta: ledger.externalDelta,
+    from: ledger.expected,
+    to: ledger.current
+  }
+}
+
+function externalHint(external) {
+  if (!external) return ''
+  return localize(
+    'WOD5E_HUD.Store.ExternalChangeRefundHint',
+    'The sheet changed outside the store. The refund keeps that change and records it as a zero-cost entry.'
+  )
 }
 
 export function refundInfo(actor, transaction) {
@@ -216,6 +289,14 @@ export function refundInfo(actor, transaction) {
   })
   if (!transaction || transaction.refunded) {
     return denied(localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.'))
+  }
+  if (transaction.external) {
+    return denied(
+      localize(
+        'WOD5E_HUD.Store.ExternalChangeHint',
+        'This entry records a change made outside the store.'
+      )
+    )
   }
 
   const isGM = Boolean(globalThis.game?.user?.isGM)
@@ -232,29 +313,27 @@ export function refundInfo(actor, transaction) {
   }
 
   if (LIFO_TYPES.has(transaction.type)) {
-    const latest = latestActiveTransaction(actor, transaction.type, transaction.key)
+    const ledger = traitLedger(actor, transaction)
+    const latest = ledger.latest
     if (!latest) {
       return denied(localize('WOD5E_HUD.Store.CannotUndo', 'This purchase cannot be undone.'))
     }
-    const current = Number(traitValue(actor, transaction)) || 0
-    if (current !== Number(latest.to)) {
-      return denied(
-        localize(
-          'WOD5E_HUD.Store.TraitChangedManual',
-          'The current value no longer matches this purchase, correct the trait manually.'
-        )
-      )
-    }
+    const external = externalChange(ledger)
+    const hint = externalHint(external)
     if (latest.id !== transaction.id) {
-      return denied(
-        localize(
-          'WOD5E_HUD.Store.UndoLaterFirst',
-          'Undo the later purchases of this trait first.'
+      return {
+        ...denied(
+          localize(
+            'WOD5E_HUD.Store.UndoLaterFirst',
+            'Undo the later purchases of this trait first.'
+          ),
+          isGM
         ),
-        isGM
-      )
+        external,
+        externalHint: hint
+      }
     }
-    return { allowed: true, canCascade: false, reason: '' }
+    return { allowed: true, canCascade: false, reason: hint, external, externalHint: hint }
   }
 
   if (FEATURE_DELTA_TYPES.has(transaction.type)) {
@@ -264,16 +343,10 @@ export function refundInfo(actor, transaction) {
         localize('WOD5E_HUD.Store.ItemMissing', 'The item is no longer on the actor.')
       )
     }
-    const points = Number(item.system?.points) || 0
-    if (points < featureDelta(transaction)) {
-      return denied(
-        localize(
-          'WOD5E_HUD.Store.TraitChangedManual',
-          'The current value no longer matches this purchase, correct the trait manually.'
-        )
-      )
-    }
-    return { allowed: true, canCascade: false, reason: '' }
+    const ledger = featureLedger(actor, transaction)
+    const external = externalChange(ledger)
+    const hint = externalHint(external)
+    return { allowed: true, canCascade: false, reason: hint, external, externalHint: hint }
   }
 
   if (INDEPENDENT_TYPES.has(transaction.type)) {
@@ -293,6 +366,7 @@ export function dependentTransactions(actor, transaction) {
     .filter(
       (entry) =>
         !entry.refunded &&
+        !entry.external &&
         entry.type === transaction.type &&
         String(entry.key) === String(transaction.key)
     )

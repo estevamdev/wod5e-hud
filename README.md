@@ -117,7 +117,7 @@ the system Resist/Give in dialog.
   applies the purchase and records the requesting player in the transaction.
   XP purchases are applied immediately. GM purchases are also immediate.
 - The GM can clear the history, removing only refunded entries or everything.
-- In **Settings → Game Master → Store**, the GM can lock player sheet editing.
+- In **Settings → Locks**, the GM can lock player sheet editing.
   Players may still edit concept, chronicle, ambition, desire, tenets,
   touchstones/convictions, equipment notes, age, apparent age, birth/death dates,
   biography, appearance, public notes and private notes; item drag and item
@@ -129,12 +129,18 @@ the system Resist/Give in dialog.
   **Inconsistencies** page audits the store catalog only when the GM presses
   **Verify**, then highlights inconsistent items in the normal lists, with an
   **Open item** action for each issue.
-- Store settings live in **Settings → Game Master**: enable or disable the
-  store, set the undo window, choose the item compendium and open the store.
+- Store settings live in **Settings → Store**: enable or disable the store,
+  set the undo window, choose the item compendium and open the store.
+- New Resource purchase requests open a module-styled notification with
+  **Approve** and **Reject** actions, without requiring the store to be open.
 - If the store is disabled, the XP button and the XP indicator are hidden. The
   GM can still open the store from the settings window.
+- When a sheet value changes outside the store, the refund keeps that external
+  change and records a zero-cost **External change** entry in the history.
 - Other splats are documented in
-  [`docs/store-other-splats.md`](docs/store-other-splats.md).
+  [`docs/store-other-splats.md`](docs/store-other-splats.md). Store internals,
+  filters, notifications and the external-change ledger are documented in
+  [`docs/store-maintenance.md`](docs/store-maintenance.md).
 
 ### Options
 

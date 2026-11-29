@@ -140,7 +140,7 @@
   </section>
 
   {{#if isGM}}
-    <section class="wod-settings-panel" data-tab-panel="gm">
+    <section class="wod-settings-panel" data-tab-panel="gm-table">
       <p class="wod-settings-note">{{localize "WOD5E_HUD.Settings.GMHint"}} {{> gmBadge}}</p>
 
       <div class="wod-settings-row wod-settings-row--static">
@@ -193,11 +193,10 @@
           </button>
         </div>
       </div>
+    </section>
 
-      <div class="wod-settings-subhead">
-        <strong>{{localize "WOD5E_HUD.Store.Title"}}</strong> {{> gmBadge}}
-        <small>{{localize "WOD5E_HUD.Settings.StoreHint"}}</small>
-      </div>
+    <section class="wod-settings-panel" data-tab-panel="gm-store">
+      <p class="wod-settings-note">{{localize "WOD5E_HUD.Settings.StoreHint"}} {{> gmBadge}}</p>
 
       <div class="wod-settings-row wod-settings-row--static">
         <span class="wod-settings-copy">
@@ -227,6 +226,50 @@
           </button>
         </div>
       </div>
+
+      <div class="wod-settings-row wod-settings-row--static">
+        <span class="wod-settings-copy">
+          <strong>{{localize "WOD5E_HUD.Store.UndoWindow"}}</strong>
+          <small>{{localize "WOD5E_HUD.Settings.UndoWindowHint"}}</small>
+        </span>
+        <div class="wod-settings-inline">
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value="{{undoWindowValue}}"
+            data-world-input="undoWindowValue"
+          />
+          <select data-world-input="undoWindowUnit">
+            {{#each unitOptions}}
+              <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{localize this.label}}</option>
+            {{/each}}
+          </select>
+        </div>
+      </div>
+
+      <div class="wod-settings-row wod-settings-row--static">
+        <span class="wod-settings-copy">
+          <strong>{{localize "WOD5E_HUD.Store.Compendium"}}</strong>
+          <small>{{localize "WOD5E_HUD.Store.CompendiumHint"}}</small>
+        </span>
+        <div class="wod-settings-inline">
+          <select data-world-input="storeCompendium">
+            {{#each packOptions}}
+              <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+            {{/each}}
+          </select>
+        </div>
+      </div>
+
+      <button type="button" class="wod-settings-btn" data-action="open-store">
+        <i class="fa-solid fa-store"></i>
+        {{localize "WOD5E_HUD.Store.OpenStore"}}
+      </button>
+    </section>
+
+    <section class="wod-settings-panel" data-tab-panel="gm-locks">
+      <p class="wod-settings-note">{{localize "WOD5E_HUD.Settings.LockHint"}} {{> gmBadge}}</p>
 
       <div class="wod-settings-row wod-settings-row--static">
         <span class="wod-settings-copy">
@@ -285,46 +328,6 @@
           </button>
         </div>
       </div>
-
-      <div class="wod-settings-row wod-settings-row--static">
-        <span class="wod-settings-copy">
-          <strong>{{localize "WOD5E_HUD.Store.UndoWindow"}}</strong>
-          <small>{{localize "WOD5E_HUD.Settings.UndoWindowHint"}}</small>
-        </span>
-        <div class="wod-settings-inline">
-          <input
-            type="number"
-            min="0"
-            step="1"
-            value="{{undoWindowValue}}"
-            data-world-input="undoWindowValue"
-          />
-          <select data-world-input="undoWindowUnit">
-            {{#each unitOptions}}
-              <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{localize this.label}}</option>
-            {{/each}}
-          </select>
-        </div>
-      </div>
-
-      <div class="wod-settings-row wod-settings-row--static">
-        <span class="wod-settings-copy">
-          <strong>{{localize "WOD5E_HUD.Store.Compendium"}}</strong>
-          <small>{{localize "WOD5E_HUD.Store.CompendiumHint"}}</small>
-        </span>
-        <div class="wod-settings-inline">
-          <select data-world-input="storeCompendium">
-            {{#each packOptions}}
-              <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
-            {{/each}}
-          </select>
-        </div>
-      </div>
-
-      <button type="button" class="wod-settings-btn" data-action="open-store">
-        <i class="fa-solid fa-store"></i>
-        {{localize "WOD5E_HUD.Store.OpenStore"}}
-      </button>
     </section>
   {{/if}}
 </div>

@@ -406,7 +406,7 @@
           <div class="wod-store-transactions">
             {{#each transactions}}
               <article
-                class="wod-store-transaction {{#if refunded}}is-refunded{{/if}}"
+                class="wod-store-transaction {{#if refunded}}is-refunded{{/if}}{{#if external}} is-external{{/if}}"
                 data-search="{{label}} {{userName}}"
                 data-filter-type="{{type}}"
                 data-filter-status="{{#if refunded}}refunded{{else}}active{{/if}}"
@@ -420,6 +420,9 @@
                   <small>{{typeLabel}} · {{localize "WOD5E_HUD.Store.PurchasedAt"}} {{date}}</small>
                   {{#if refundDate}}
                     <small class="wod-store-transaction-refund-date">{{localize "WOD5E_HUD.Store.RefundedAt"}} {{refundDate}}</small>
+                  {{/if}}
+                  {{#if externalHint}}
+                    <small class="wod-store-transaction-external">{{externalHint}}</small>
                   {{/if}}
                   {{#if refundReason}}
                     <small class="wod-store-transaction-refund-reason">{{refundReason}}</small>

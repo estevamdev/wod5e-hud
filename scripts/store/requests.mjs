@@ -31,10 +31,6 @@ function saveStoreRequests(requests) {
   return setSetting('storeRequests', { requests: requests.slice(-MAX_REQUESTS) })
 }
 
-function requestLabel(request) {
-  return `${request.userName}: ${request.label}`
-}
-
 export async function requestStorePurchase(actor, payload, summary) {
   if (!actor) throw new Error(localize('WOD5E_HUD.Store.NoActor', 'Select a character first.'))
   if (globalThis.game?.user?.isGM) {
@@ -89,12 +85,6 @@ async function receiveStoreRequest(request) {
   const current = getStoreRequests()
   if (current.some((entry) => entry.id === request.id)) return
   await saveStoreRequests([...current, { ...request, status: 'pending' }])
-  globalThis.ui?.notifications?.info?.(
-    localize('WOD5E_HUD.Store.RequestReceived', 'New purchase request: {label}').replace(
-      '{label}',
-      requestLabel(request)
-    )
-  )
 }
 
 function applyTarget(option, targetLevel) {
@@ -105,7 +95,9 @@ function applyTarget(option, targetLevel) {
   }
 
   if (['advantage', 'flaw', 'bloodPotency'].includes(option.type)) {
-    const level = option.levels?.find((entry) => Number(entry.level) === target)
+    const level =
+      option.levels?.find((entry) => Number(entry.level) === target) ??
+      (Number(option.level) === target ? option : null)
     if (!level) {
       throw new Error(
         localize('WOD5E_HUD.Store.Changed', 'The actor changed. Reopen the store.')

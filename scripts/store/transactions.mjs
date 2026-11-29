@@ -6,7 +6,8 @@ import {
   dependentTransactions,
   getTransactions,
   refundInfo,
-  remainingXP
+  remainingXP,
+  transactionDelta
 } from './rules.mjs'
 
 function getPath(object, path) {
@@ -350,6 +351,31 @@ function refundExperience(actor, transaction) {
   return experiences
 }
 
+function externalTransaction(transaction, external) {
+  if (!external?.delta) return null
+  const isFeature = ['advantage', 'flaw'].includes(transaction.type)
+  return {
+    id: transactionId(),
+    type: transaction.type,
+    key: transaction.key,
+    label: `${localize('WOD5E_HUD.Store.ExternalChange', 'External change')}: ${transaction.label}`,
+    cost: 0,
+    free: true,
+    payment: 'external',
+    external: true,
+    delta: external.delta,
+    from: isFeature ? null : external.from,
+    to: isFeature ? null : external.to,
+    fromPoints: isFeature ? external.from : null,
+    toPoints: isFeature ? external.to : null,
+    itemId: transaction.itemId ?? null,
+    userId: globalThis.game?.user?.id ?? null,
+    userName: globalThis.game?.user?.name ?? '',
+    timestamp: Date.now(),
+    refunded: false
+  }
+}
+
 export async function refund(actor, transaction) {
   const info = refundInfo(actor, transaction)
   if (!info.allowed) {
@@ -373,7 +399,8 @@ export async function refund(actor, transaction) {
       humanity: 'system.humanity.value'
     }[transaction.type]
 
-    updates[path] = transaction.from
+    const current = Number(getPath(actor, path)) || 0
+    updates[path] = Math.max(0, current - transactionDelta(transaction))
 
     if (transaction.type === 'discipline' && transaction.powerItemId) {
       await actor
@@ -402,10 +429,7 @@ export async function refund(actor, transaction) {
 
   if (transaction.type === 'advantage' || transaction.type === 'flaw') {
     const item = actor.items.get(transaction.itemId)
-    const delta =
-      Number(transaction.delta) ||
-      (Number(transaction.toPoints) || 0) - (Number(transaction.fromPoints) || 0) ||
-      1
+    const delta = transactionDelta(transaction)
     const points = Number(item?.system?.points) || 0
     const nextPoints = Math.max(0, points - delta)
     if (item) {
@@ -439,9 +463,12 @@ export async function refund(actor, transaction) {
         }
       : entry
   )
+  const external = externalTransaction(transaction, info.external)
+  if (external) transactions.push(external)
   Object.assign(updates, actorFlags(actor, transactions))
 
   await actor.update(updates, { [STORE_UPDATE]: true })
+  return { external: Boolean(external) }
 }
 
 export async function cascadeRefund(actor, transaction) {
