@@ -1,3 +1,4 @@
+import { MODULE_TITLE } from '../core/constants.mjs'
 import { localize } from '../core/utils.mjs'
 import { storeTypeLabel } from '../store/labels.mjs'
 import {
@@ -106,11 +107,8 @@ class StoreRequestNotifier {
     if (typeof renderer !== 'function') return
 
     const context = {
-      title: localize('WOD5E_HUD.Store.NotificationTitle', 'Notifications'),
-      hint: localize(
-        'WOD5E_HUD.Store.NotificationHint',
-        'Module updates and pending purchase requests.'
-      ),
+      title: MODULE_TITLE,
+      hint: localize('WOD5E_HUD.Store.NotificationHint', 'WOD5E HUD updates and notices.'),
       updatesLabel: localize('WOD5E_HUD.Store.UpdatesSection', 'Updates'),
       pendingLabel: localize('WOD5E_HUD.Store.PendingSection', 'Pending purchases'),
       openLabel: localize('WOD5E_HUD.Store.ViewPending', 'View pending'),
