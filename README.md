@@ -49,8 +49,8 @@ the system Resist/Give in dialog.
 ### Module updates
 
 When a GM logs in, the module checks the latest GitHub release. If a newer
-version exists, the GM receives a private chat message with the installed and
-available versions. The notice is whispered only to that GM.
+version exists, the GM receives a local notification with the installed and
+available versions. It is shown only on that GM client.
 
 For a console test as GM:
 

@@ -97,12 +97,8 @@
       "ResetGMSettingsSuccess": "Valores del DJ restaurados."
     },
     "Update": {
-      "Title": "Actualización disponible",
-      "Message": "Una nueva versión de {module} está disponible.",
-      "Installed": "Versión instalada",
-      "Available": "Nueva versión",
-      "OpenRelease": "Abrir release",
-      "Simulated": "Simulación de prueba",
+      "Notice": "Actualización disponible para {module}: {installed} → {available}.",
+      "SimulatedNotice": "Simulación de actualización de {module}: {installed} → {available}.",
       "GMOnly": "Solo el DJ puede recibir avisos de actualización del módulo."
     },
     "HungerTooltip": "Ansia {value}/{max} — faltan {remaining} para Ansia extrema",
