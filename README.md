@@ -138,11 +138,15 @@ the system Resist/Give in dialog.
   **Verify**, then highlights inconsistent items in the normal lists, with an
   **Open item** action for each issue.
 - Store settings live in **Settings → Store**: enable or disable the store,
-  set the undo window, choose the item compendium and open the store.
+  set the undo window, choose the item compendium and open the store. The store
+  is disabled by default while it is in Alpha.
 - New Resource purchase requests open a module-styled notification with
   **Approve** and **Reject** actions, without requiring the store to be open.
 - If the store is disabled, the Store button is hidden. The GM can still open
   the store from the settings window.
+- The settings footer has separate reset buttons for player defaults and GM
+  defaults. Reset player defaults affects only the current client. Reset GM
+  defaults affects the world and keeps pending purchase requests.
 - When a sheet value changes outside the store, a zero-cost **External change**
   entry is recorded immediately. If the value returns to the expected history,
   that entry is removed. External entries have a **Revert** action, and refunds

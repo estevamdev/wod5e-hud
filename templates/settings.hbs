@@ -332,4 +332,18 @@
       </div>
     </section>
   {{/if}}
+
+  <footer class="wod-settings-footer">
+    <button type="button" class="wod-settings-btn wod-settings-reset" data-action="reset-player-settings">
+      <i class="fa-solid fa-rotate-left"></i>
+      {{localize "WOD5E_HUD.Settings.ResetPlayerSettings"}}
+    </button>
+    {{#if isGM}}
+      <button type="button" class="wod-settings-btn wod-settings-reset" data-action="reset-gm-settings">
+        <i class="fa-solid fa-rotate-left"></i>
+        {{localize "WOD5E_HUD.Settings.ResetGMSettings"}}
+        {{> gmBadge}}
+      </button>
+    {{/if}}
+  </footer>
 </div>

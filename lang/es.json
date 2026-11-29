@@ -85,7 +85,16 @@
       "CombatDisabledByGM": "El Director de Juego desactivó el HUD para todos.",
       "CombatControlledByGM": "El Director de Juego controla esta opción.",
       "StoreHint": "Configura la tienda disponible desde el botón Tienda.",
-      "UndoWindowHint": "Cuánto tiempo pueden los jugadores deshacer sus propias compras."
+      "UndoWindowHint": "Cuánto tiempo pueden los jugadores deshacer sus propias compras.",
+      "ResetPlayerSettings": "Restaurar valores del jugador",
+      "ResetGMSettings": "Restaurar valores del DJ",
+      "ResetPlayerSettingsTitle": "Restaurar valores del jugador",
+      "ResetPlayerSettingsPrompt": "¿Restaurar la configuración de este jugador a los valores predeterminados? Esto afecta solo a este cliente.",
+      "ResetGMSettingsTitle": "Restaurar valores del DJ",
+      "ResetGMSettingsPrompt": "¿Restaurar la configuración del módulo a los valores predeterminados? Esto afecta a todos los jugadores y desactiva la tienda. Las solicitudes pendientes se conservan.",
+      "ResetConfirm": "Restaurar valores",
+      "ResetPlayerSettingsSuccess": "Valores del jugador restaurados.",
+      "ResetGMSettingsSuccess": "Valores del DJ restaurados."
     },
     "HungerTooltip": "Ansia {value}/{max} — faltan {remaining} para Ansia extrema",
     "Store": {

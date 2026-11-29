@@ -2,6 +2,29 @@ import { MODULE_ID } from './constants.mjs'
 
 const ObjectField = foundry?.data?.fields?.ObjectField
 
+const defaultFreePosition = () => ({ x: null, y: null })
+
+export const CLIENT_DEFAULTS = {
+  combatHud: true,
+  hideHotbar: false,
+  minimalActions: false,
+  uiScale: 'default',
+  freePosition: defaultFreePosition,
+  skillsFilter: 'trained'
+}
+
+export const WORLD_DEFAULTS = {
+  disablePlayerCombatForAll: false,
+  allowPlayerCombatToggle: true,
+  storeEnabled: false,
+  undoWindowValue: 24,
+  undoWindowUnit: 'hours',
+  storeCompendium: '',
+  lockPlayerSheet: false,
+  lockPlayerResources: false,
+  allowPlayerResources: false
+}
+
 function freePositionType() {
   if (ObjectField) return new ObjectField({ initial: { x: null, y: null } })
   return Object
@@ -14,7 +37,7 @@ export function registerSettings() {
     scope: 'client',
     config: false,
     type: Boolean,
-    default: true
+    default: CLIENT_DEFAULTS.combatHud
   })
 
   game.settings.register(MODULE_ID, 'hideHotbar', {
@@ -23,7 +46,7 @@ export function registerSettings() {
     scope: 'client',
     config: false,
     type: Boolean,
-    default: false
+    default: CLIENT_DEFAULTS.hideHotbar
   })
 
   game.settings.register(MODULE_ID, 'disablePlayerCombatForAll', {
@@ -32,7 +55,7 @@ export function registerSettings() {
     scope: 'world',
     config: false,
     type: Boolean,
-    default: false
+    default: WORLD_DEFAULTS.disablePlayerCombatForAll
   })
 
   game.settings.register(MODULE_ID, 'allowPlayerCombatToggle', {
@@ -41,7 +64,7 @@ export function registerSettings() {
     scope: 'world',
     config: false,
     type: Boolean,
-    default: true
+    default: WORLD_DEFAULTS.allowPlayerCombatToggle
   })
 
   game.settings.register(MODULE_ID, 'minimalActions', {
@@ -50,7 +73,7 @@ export function registerSettings() {
     scope: 'client',
     config: false,
     type: Boolean,
-    default: false
+    default: CLIENT_DEFAULTS.minimalActions
   })
 
   game.settings.register(MODULE_ID, 'storeEnabled', {
@@ -58,7 +81,7 @@ export function registerSettings() {
     scope: 'world',
     config: false,
     type: Boolean,
-    default: true
+    default: WORLD_DEFAULTS.storeEnabled
   })
 
   game.settings.register(MODULE_ID, 'undoWindowValue', {
@@ -66,7 +89,7 @@ export function registerSettings() {
     scope: 'world',
     config: false,
     type: Number,
-    default: 24
+    default: WORLD_DEFAULTS.undoWindowValue
   })
 
   game.settings.register(MODULE_ID, 'undoWindowUnit', {
@@ -74,7 +97,7 @@ export function registerSettings() {
     scope: 'world',
     config: false,
     type: String,
-    default: 'hours'
+    default: WORLD_DEFAULTS.undoWindowUnit
   })
 
   game.settings.register(MODULE_ID, 'storeCompendium', {
@@ -82,14 +105,14 @@ export function registerSettings() {
     scope: 'world',
     config: false,
     type: String,
-    default: ''
+    default: WORLD_DEFAULTS.storeCompendium
   })
 
   game.settings.register(MODULE_ID, 'lockPlayerSheet', {
     scope: 'world',
     config: false,
     type: Boolean,
-    default: false
+    default: WORLD_DEFAULTS.lockPlayerSheet
   })
 
   // Legacy setting. Kept registered so the inverse allow setting can be
@@ -98,14 +121,14 @@ export function registerSettings() {
     scope: 'world',
     config: false,
     type: Boolean,
-    default: false
+    default: WORLD_DEFAULTS.lockPlayerResources
   })
 
   game.settings.register(MODULE_ID, 'allowPlayerResources', {
     scope: 'world',
     config: false,
     type: Boolean,
-    default: false
+    default: WORLD_DEFAULTS.allowPlayerResources
   })
 
   game.settings.register(MODULE_ID, 'resourceLockMigrated', {
@@ -126,22 +149,40 @@ export function registerSettings() {
     scope: 'client',
     config: false,
     type: String,
-    default: 'default'
+    default: CLIENT_DEFAULTS.uiScale
   })
 
   game.settings.register(MODULE_ID, 'freePosition', {
     scope: 'client',
     config: false,
     type: freePositionType(),
-    default: { x: null, y: null }
+    default: defaultFreePosition()
   })
 
   game.settings.register(MODULE_ID, 'skillsFilter', {
     scope: 'client',
     config: false,
     type: String,
-    default: 'trained'
+    default: CLIENT_DEFAULTS.skillsFilter
   })
+}
+
+export async function resetModuleSettings(scope = 'client') {
+  if (scope === 'world' && !game.user?.isGM) return false
+  const defaults = scope === 'world' ? WORLD_DEFAULTS : CLIENT_DEFAULTS
+  for (const [key, value] of Object.entries(defaults)) {
+    const next = typeof value === 'function' ? value() : value
+    const current = game.settings.get(MODULE_ID, key)
+    const same =
+      next && typeof next === 'object'
+        ? JSON.stringify(current) === JSON.stringify(next)
+        : current === next
+    if (!same) await game.settings.set(MODULE_ID, key, next)
+  }
+  if (scope === 'world') {
+    await game.settings.set(MODULE_ID, 'resourceLockMigrated', true)
+  }
+  return true
 }
 
 export async function migrateResourceLockSetting() {

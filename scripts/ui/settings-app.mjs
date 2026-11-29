@@ -1,7 +1,9 @@
 import { getSetting, localize, setSetting } from '../core/utils.mjs'
+import { resetModuleSettings } from '../core/settings.mjs'
 import { invalidateCatalogCache, storePackOptions } from '../store/catalog.mjs'
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
+const SETTINGS_DIALOG_CLASSES = ['wod5e', 'wod-store-dialog']
 
 /**
  * Player-facing settings window for the HUD.
@@ -239,6 +241,20 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
       })
 
     element
+      .querySelector('[data-action="reset-player-settings"]')
+      ?.addEventListener('click', (event) => {
+        event.preventDefault()
+        this.#resetSettings('client')
+      })
+
+    element
+      .querySelector('[data-action="reset-gm-settings"]')
+      ?.addEventListener('click', (event) => {
+        event.preventDefault()
+        this.#resetSettings('world')
+      })
+
+    element
       .querySelector('[data-action="open-store"]')
       ?.addEventListener('click', async (event) => {
         event.preventDefault()
@@ -247,6 +263,54 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
       })
 
     this.activateTab(this.activeTab)
+  }
+
+  async #resetSettings(scope) {
+    const isWorld = scope === 'world'
+    if (isWorld && !game.user?.isGM) return
+
+    const DialogV2 = foundry.applications?.api?.DialogV2
+    if (DialogV2?.confirm) {
+      const confirmed = await DialogV2.confirm({
+        classes: SETTINGS_DIALOG_CLASSES,
+        window: {
+          title: localize(
+            isWorld
+              ? 'WOD5E_HUD.Settings.ResetGMSettingsTitle'
+              : 'WOD5E_HUD.Settings.ResetPlayerSettingsTitle',
+            isWorld ? 'Reset GM settings' : 'Reset player settings'
+          )
+        },
+        content: `<p>${localize(
+          isWorld
+            ? 'WOD5E_HUD.Settings.ResetGMSettingsPrompt'
+            : 'WOD5E_HUD.Settings.ResetPlayerSettingsPrompt',
+          isWorld
+            ? 'Restore the module settings for this world? This affects every player and turns the store off. Pending requests are kept.'
+            : 'Restore this player settings to the defaults? This affects only this client.'
+        )}</p>`,
+        yes: {
+          label: localize('WOD5E_HUD.Settings.ResetConfirm', 'Restore defaults'),
+          default: true
+        },
+        no: { label: localize('WOD5E_HUD.Cancel', 'Cancel') }
+      })
+      if (!confirmed) return
+    }
+
+    await resetModuleSettings(scope)
+    if (!isWorld) await this.onResetPosition()
+    if (isWorld) invalidateCatalogCache()
+    await this.onChange()
+    await this.render(true)
+    ui.notifications?.info?.(
+      localize(
+        isWorld
+          ? 'WOD5E_HUD.Settings.ResetGMSettingsSuccess'
+          : 'WOD5E_HUD.Settings.ResetPlayerSettingsSuccess',
+        isWorld ? 'GM settings restored.' : 'Player settings restored.'
+      )
+    )
   }
 
   activateTab(tab = 'player') {

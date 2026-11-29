@@ -85,7 +85,16 @@
       "CombatDisabledByGM": "The GM disabled the HUD for everyone.",
       "CombatControlledByGM": "The GM controls this option.",
       "StoreHint": "Configure the store available from the Store button.",
-      "UndoWindowHint": "How long players can undo their own purchases."
+      "UndoWindowHint": "How long players can undo their own purchases.",
+      "ResetPlayerSettings": "Restore player defaults",
+      "ResetGMSettings": "Restore GM defaults",
+      "ResetPlayerSettingsTitle": "Restore player defaults",
+      "ResetPlayerSettingsPrompt": "Restore this player settings to the defaults? This affects only this client.",
+      "ResetGMSettingsTitle": "Restore GM defaults",
+      "ResetGMSettingsPrompt": "Restore the module settings to the defaults? This affects every player and turns the store off. Pending requests are kept.",
+      "ResetConfirm": "Restore defaults",
+      "ResetPlayerSettingsSuccess": "Player defaults restored.",
+      "ResetGMSettingsSuccess": "GM defaults restored."
     },
     "HungerTooltip": "Hunger {value}/{max} — {remaining} to extreme hunger",
     "Store": {

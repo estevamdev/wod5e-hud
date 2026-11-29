@@ -85,7 +85,16 @@
       "CombatDisabledByGM": "O mestre desativou o HUD para todos.",
       "CombatControlledByGM": "O mestre controla esta opção.",
       "StoreHint": "Configure a loja disponível pelo botão Loja.",
-      "UndoWindowHint": "Por quanto tempo os jogadores podem desfazer as próprias compras."
+      "UndoWindowHint": "Por quanto tempo os jogadores podem desfazer as próprias compras.",
+      "ResetPlayerSettings": "Restaurar padrões do jogador",
+      "ResetGMSettings": "Restaurar padrões do mestre",
+      "ResetPlayerSettingsTitle": "Restaurar padrões do jogador",
+      "ResetPlayerSettingsPrompt": "Restaurar as configurações deste jogador para o padrão? Isso afeta apenas este cliente.",
+      "ResetGMSettingsTitle": "Restaurar padrões do mestre",
+      "ResetGMSettingsPrompt": "Restaurar as configurações do módulo para o padrão? Isso afeta todos os jogadores e desliga a loja. Pedidos pendentes são mantidos.",
+      "ResetConfirm": "Restaurar padrões",
+      "ResetPlayerSettingsSuccess": "Padrões do jogador restaurados.",
+      "ResetGMSettingsSuccess": "Padrões do mestre restaurados."
     },
     "HungerTooltip": "Fome {value}/{max} — faltam {remaining} para fome extrema",
     "Store": {
