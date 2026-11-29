@@ -3486,3 +3486,48 @@ body.wod-hide-hotbar #hotbar {
 .wod-sheet-locked .item-list .item {
   cursor: default;
 }
+
+/* Store row titles: use the full width, then marquee after a hover delay. */
+.wod-store-row {
+  cursor: pointer;
+}
+
+.wod-store-row-name > strong,
+.wod-store-issue-title > strong,
+.wod-store-request-body > strong,
+.wod-store-transaction-main > strong {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wod-store-row-name > strong.is-marquee,
+.wod-store-issue-title > strong.is-marquee,
+.wod-store-request-body > strong.is-marquee,
+.wod-store-transaction-main > strong.is-marquee {
+  text-overflow: clip;
+  animation: wod-store-title-marquee var(--marquee-duration, 4s) ease-in-out infinite alternate;
+}
+
+@keyframes wod-store-title-marquee {
+  from {
+    text-indent: 0;
+  }
+
+  to {
+    text-indent: var(--marquee-distance, 0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wod-store-row-name > strong.is-marquee,
+  .wod-store-issue-title > strong.is-marquee,
+  .wod-store-request-body > strong.is-marquee,
+  .wod-store-transaction-main > strong.is-marquee {
+    animation: none;
+    text-overflow: ellipsis;
+  }
+}

@@ -16,6 +16,18 @@ import {
 
 const sourceCache = new Map()
 
+const ATTRIBUTE_ORDER = {
+  strength: 0,
+  dexterity: 1,
+  stamina: 2,
+  charisma: 3,
+  manipulation: 4,
+  composure: 5,
+  intelligence: 6,
+  wits: 7,
+  resolve: 8
+}
+
 const WEAPON_TYPE_KEYS = {
   melee: 'WOD5E.EquipmentList.Melee',
   ranged: 'WOD5E.EquipmentList.Ranged',
@@ -353,6 +365,11 @@ function attributesCatalog(actor, context) {
     group.options.push(option)
   }
 
+  for (const group of Object.values(groups)) {
+    group.options.sort(
+      (a, b) => (ATTRIBUTE_ORDER[a.key] ?? 99) - (ATTRIBUTE_ORDER[b.key] ?? 99)
+    )
+  }
   return Object.values(groups).filter((group) => group.options.length)
 }
 

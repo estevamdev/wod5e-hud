@@ -189,12 +189,12 @@
       {{#if catalogError}}
         <p class="wod-store-error">{{localize "WOD5E_HUD.Store.CatalogError"}}</p>
       {{/if}}
-      {{#unless gmOnline}}
+      {{#if showGmOfflineNotice}}
         <p class="wod-store-gm-offline">
           <i class="fa-solid fa-user-slash"></i>
           {{localize "WOD5E_HUD.Store.GMOfflineHint"}}
         </p>
-      {{/unless}}
+      {{/if}}
 
       {{#if showSubtabs}}
         <nav class="wod-store-subtabs">

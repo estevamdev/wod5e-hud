@@ -837,6 +837,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       verificationTime: this._verificationAt ? formatDate(this._verificationAt) : '',
       issueSummary,
       gmOnline,
+      showGmOfflineNotice: !isGM && !gmOnline && this.activeNav === 'items',
       disciplines: catalog.disciplines,
       showSearch: true,
       showFilter: filterFacets.length > 0,
@@ -900,6 +901,18 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
           this.invalidateVerification()
           await this.render(true)
         }
+      })
+    })
+
+    element.querySelectorAll('[data-store-row]').forEach((row) => {
+      row.addEventListener('dblclick', (event) => {
+        if (
+          event.target.closest('button, input, select, textarea, a, [data-store-level-dot]')
+        ) {
+          return
+        }
+        event.preventDefault()
+        this.#buy(row.dataset.optionId)
       })
     })
 
@@ -969,6 +982,43 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     this.#cacheFilterData()
     this.#applyFilters()
+    this.#setupTitleMarquees()
+  }
+
+  #setupTitleMarquees() {
+    const titles = this.element?.querySelectorAll(
+      '.wod-store-row-name > strong, .wod-store-issue-title > strong, .wod-store-request-body > strong, .wod-store-transaction-main > strong'
+    )
+    if (!titles) return
+
+    for (const title of titles) {
+      const host = title.parentElement
+      if (!host || host.dataset.marqueeReady) continue
+      host.dataset.marqueeReady = 'true'
+      title.title = title.textContent.trim()
+      let timer = null
+
+      const stop = () => {
+        clearTimeout(timer)
+        timer = null
+        title.classList.remove('is-marquee')
+        title.style.removeProperty('--marquee-distance')
+        title.style.removeProperty('--marquee-duration')
+      }
+
+      host.addEventListener('mouseenter', () => {
+        stop()
+        if (title.scrollWidth <= title.clientWidth) return
+        timer = setTimeout(() => {
+          const distance = title.scrollWidth - title.clientWidth
+          title.style.setProperty('--marquee-distance', `-${distance}px`)
+          title.style.setProperty('--marquee-duration', `${Math.max(2.5, distance / 35)}s`)
+          title.classList.add('is-marquee')
+        }, 700)
+      })
+
+      host.addEventListener('mouseleave', stop)
+    }
   }
 
   #clearFilters() {
@@ -1397,6 +1447,10 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const option = this.#option(optionId)
     if (!option) return
     if (option.type === 'discipline') return
+    if (!option.available) {
+      if (option.reason) ui.notifications?.warn?.(option.reason)
+      return
+    }
     if (!getSetting('storeEnabled', true)) {
       ui.notifications?.warn?.(
         localize('WOD5E_HUD.Store.Disabled', 'The store is disabled by the GM.')

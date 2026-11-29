@@ -62,6 +62,12 @@ the system Resist/Give in dialog.
   Potency** lives in Basic with a track up to the generation limit; selecting a
   later dot buys all intermediate levels at the V5 cost. Humanity is not
   purchasable.
+- Attributes follow the sheet order: Strength, Dexterity, Stamina; Charisma,
+  Manipulation, Composure; Intelligence, Wits, Resolve.
+- Long titles use the full row width and scroll as a marquee after a short
+  hover delay. Double-clicking a row opens the purchase confirmation.
+- The “GM must be online” notice appears only in **Items**, where purchases are
+  paid with Resources.
 - Item lists use compact three-column rows. Weapons, armor, gear and vehicles
   share the **Items** list, filtered by **Weapons / Armor / Gear**. Rituals and
   ceremonies are grouped by level in cards, like the discipline cards.
