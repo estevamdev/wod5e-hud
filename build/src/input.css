@@ -1401,7 +1401,7 @@ body.wod-hide-hotbar #hotbar {
   overflow: hidden;
   border: 1px solid rgba(200, 170, 110, 0.42);
   border-radius: 9px;
-  background: rgba(9, 9, 11, 0.72);
+  background: #fff;
   color: #c8aa6e;
   font-size: 1.2rem;
 }
