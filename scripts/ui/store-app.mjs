@@ -1525,7 +1525,8 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       return
     }
     const isGM = Boolean(game.user?.isGM)
-    if (!isGM && !isGMOnline()) {
+    const requiresApproval = !isGM && option.payment === 'resources'
+    if (requiresApproval && !isGMOnline()) {
       ui.notifications?.warn?.(localize('WOD5E_HUD.Store.GMOffline', 'No GM is online.'))
       return
     }
