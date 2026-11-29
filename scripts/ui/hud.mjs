@@ -439,22 +439,19 @@ export class Wod5eHud {
     this.storeApp.render(true)
   }
 
-  async openStore() {
+  async openStore(actorOverride = null) {
+    const requested = actorOverride ?? this.actor
     const fallback = game.user?.isGM
       ? game.user?.character?.type === 'vampire'
         ? game.user.character
         : [...(game.actors ?? [])].find((entry) => entry.type === 'vampire')
       : null
     const actor =
-      this.actor?.type === 'vampire'
-        ? this.actor
-        : fallback?.type === 'vampire'
-          ? fallback
-          : null
+      requested?.type === 'vampire' ? requested : fallback?.type === 'vampire' ? fallback : null
 
     if (!actor) {
       const key =
-        this.actor && this.actor.type !== 'vampire'
+        requested && requested.type !== 'vampire'
           ? 'WOD5E_HUD.Store.VampireOnly'
           : 'WOD5E_HUD.Store.NoActor'
       const message =

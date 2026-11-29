@@ -3637,6 +3637,14 @@ body.wod-hide-hotbar #hotbar {
   color: #e7d3a4 !important;
 }
 
+.wod-sheet-store-button {
+  color: #c8aa6e !important;
+}
+
+.wod-sheet-store-button:hover {
+  color: #f4f4f5 !important;
+}
+
 /* Actor sheet locks controlled by the store settings */
 .wod-sheet-field-locked {
   opacity: 0.45 !important;

@@ -49,6 +49,8 @@ the system Resist/Give in dialog.
 ### XP Store
 
 - The **Store** button in the combat bar opens the store (vampires only).
+- When the store is enabled, vampire sheets also show a shopping-cart button next
+  to the three-dot menu that opens the store for that character.
 - Left menu: **Basic**, **Disciplines**, **Advantages**, **Flaws**, **Items**,
   **Transactions** and, for the GM, **Pending** and **Inconsistencies**.
 - The store reads the items imported into the world's **Items** tab by default.

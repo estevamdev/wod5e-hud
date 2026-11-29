@@ -11,6 +11,14 @@ The GM settings are split into top-level tabs:
 Add new GM options to the smallest matching panel in `templates/settings.hbs`
 and declare the tab in `scripts/ui/settings-app.mjs`.
 
+## Sheet store button
+
+When the store is enabled, actor sheets receive a shopping-cart header control
+next to the three-dot menu. It opens the store for the sheet actor, not for the
+currently selected HUD actor. The button is injected by
+`scripts/store/sheet-store-button.mjs` and is removed again when the store is
+disabled or the user cannot edit the actor.
+
 ## Resource purchase requests
 
 Only purchases paid with **Resources** create a request. The GM receives a

@@ -6,6 +6,7 @@ import { invalidateCatalogCache } from './store/catalog.mjs'
 import { registerExternalChangeWatcher } from './store/external-watch.mjs'
 import { registerStoreRequestNotifier } from './ui/store-request-notifier.mjs'
 import { registerSheetLocks } from './store/sheet-lock.mjs'
+import { registerSheetStoreButton } from './store/sheet-store-button.mjs'
 
 let activeHud = null
 let api = null
@@ -58,6 +59,7 @@ Hooks.once('ready', async () => {
     registerStoreRequestNotifier()
     registerExternalChangeWatcher()
     registerSheetLocks()
+    registerSheetStoreButton()
     await hud.init()
     for (const delay of [250, 750, 1500]) {
       setTimeout(() => hud.positionCombat(), delay)
@@ -159,7 +161,7 @@ Hooks.once('ready', async () => {
         hud.refreshStoreApp({ resetVerification: true })
       }
 
-      if (['lockPlayerSheet', 'lockPlayerResources'].includes(key)) {
+      if (['lockPlayerSheet', 'lockPlayerResources', 'storeEnabled'].includes(key)) {
         const apps = new Set(Object.values(ui.windows ?? {}))
         const instances = foundry.applications?.instances
         if (instances instanceof Map || typeof instances?.values === 'function') {
