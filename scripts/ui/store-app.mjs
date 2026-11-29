@@ -817,6 +817,8 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const showDisciplines = panel.kind === 'disciplines'
     const showGroups = panel.kind === 'rows'
     const showCardGroups = panel.kind === 'cardGroups'
+    const singleCardGroups =
+      panel.kind === 'cardGroups' && ['advantages', 'flaws'].includes(this.activeNav)
     const showTransactions = panel.kind === 'transactions'
 
     return {
@@ -845,6 +847,7 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       showDisciplines,
       showGroups,
       showCardGroups,
+      singleCardGroups,
       showTransactions,
       showPending: panel.kind === 'pending',
       pendingRequests: pendingDisplay,

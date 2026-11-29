@@ -581,7 +581,7 @@ body.wod-hide-hotbar #hotbar {
 }
 
 .wod-combat-btn,
-.wod-combat-xp {
+.wod-combat-store {
   position: relative;
   z-index: 1;
 }
@@ -621,7 +621,7 @@ body.wod-hide-hotbar #hotbar {
   transform: rotate(45deg);
 }
 
-.wod-combat-xp {
+.wod-combat-store {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -629,32 +629,32 @@ body.wod-hide-hotbar #hotbar {
   border: 1px solid rgba(200, 170, 110, 0.35);
   border-radius: 9999px;
   color: #c8aa6e;
-  font-size: 0.52rem;
+  font-size: 0.56rem;
   font-weight: 600;
-  opacity: 0.7;
+  opacity: 0.85;
   transition:
     opacity 150ms ease,
     box-shadow 150ms ease;
 }
 
-.wod-combat-xp i {
-  display: none;
-  font-size: 0.62rem;
+.wod-combat-store i {
+  display: inline-block;
+  font-size: 0.64rem;
 }
 
-#wod-combat-root.wod-minimal-actions .wod-combat-xp {
+#wod-combat-root.wod-minimal-actions .wod-combat-store {
   padding: 4px 6px;
 }
 
-#wod-combat-root.wod-minimal-actions .wod-combat-xp .wod-combat-xp-text {
+#wod-combat-root.wod-minimal-actions .wod-combat-store .wod-combat-store-text {
   display: none;
 }
 
-#wod-combat-root.wod-minimal-actions .wod-combat-xp i {
+#wod-combat-root.wod-minimal-actions .wod-combat-store i {
   display: inline-block;
 }
 
-.wod-combat-xp:hover {
+.wod-combat-store:hover {
   box-shadow: 0 0 8px rgba(200, 170, 110, 0.25);
   opacity: 1;
 }

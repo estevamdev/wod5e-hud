@@ -1,7 +1,6 @@
 {
   "WOD5E_HUD": {
     "Hunger": "Ansia",
-    "XPShort": "XP",
     "Drawer": {
       "Attributes": "Atributos",
       "Skills": "Habilidades",
@@ -85,12 +84,13 @@
       "StateDisabled": "Deshabilitado",
       "CombatDisabledByGM": "El Director de Juego desactivó el HUD para todos.",
       "CombatControlledByGM": "El Director de Juego controla esta opción.",
-      "StoreHint": "Configura la tienda de XP disponible desde el botón de XP.",
+      "StoreHint": "Configura la tienda disponible desde el botón Tienda.",
       "UndoWindowHint": "Cuánto tiempo pueden los jugadores deshacer sus propias compras."
     },
     "HungerTooltip": "Ansia {value}/{max} — faltan {remaining} para Ansia extrema",
     "Store": {
-      "Title": "Tienda",
+      "Title": "Tienda - Alpha (En pruebas)",
+      "Button": "Tienda",
       "Buy": "Comprar",
       "Cost": "Coste",
       "Confirm": "Confirmar",
@@ -127,7 +127,7 @@
       "Disabled": "El Director de Juego desactivó la tienda.",
       "CatalogError": "No se pudo cargar el catálogo de la tienda.",
       "Enabled": "Tienda habilitada",
-      "EnabledHint": "Muestra el botón de XP en el HUD. Al desactivarlo, se ocultan el botón y el indicador de XP.",
+      "EnabledHint": "Muestra el botón Tienda en el HUD. Al desactivarlo, el botón queda oculto.",
       "UndoWindow": "Ventana para deshacer",
       "Compendium": "Origen de objetos",
       "CompendiumHint": "Los objetos importados usan la pestaña Objetos del mundo. Elige un compendio para mostrar ese paquete en su lugar.",
@@ -265,7 +265,7 @@
         "Ceremony": "Ceremonia"
       },
       "SpecialtyOwned": "Esta especialidad ya existe.",
-      "OpenStore": "Abrir tienda de XP",
+      "OpenStore": "Abrir tienda",
       "NoActor": "Selecciona primero un personaje vampiro.",
       "Nav": {
         "Traits": "Básico",

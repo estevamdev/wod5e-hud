@@ -48,7 +48,7 @@ the system Resist/Give in dialog.
 
 ### XP Store
 
-- The **XP button** in the combat bar opens the store (vampires only).
+- The **Store** button in the combat bar opens the store (vampires only).
 - Left menu: **Basic**, **Disciplines**, **Advantages**, **Flaws**, **Items**,
   **Transactions** and, for the GM, **Pending** and **Inconsistencies**.
 - The store reads the items imported into the world's **Items** tab by default.
@@ -133,8 +133,8 @@ the system Resist/Give in dialog.
   set the undo window, choose the item compendium and open the store.
 - New Resource purchase requests open a module-styled notification with
   **Approve** and **Reject** actions, without requiring the store to be open.
-- If the store is disabled, the XP button and the XP indicator are hidden. The
-  GM can still open the store from the settings window.
+- If the store is disabled, the Store button is hidden. The GM can still open
+  the store from the settings window.
 - When a sheet value changes outside the store, a zero-cost **External change**
   entry is recorded immediately. If the value returns to the expected history,
   that entry is removed. Refunds keep any external change that remains.
@@ -198,7 +198,7 @@ directory and enable it in the world.
   menu button.
 - Drag the bar background to move it. **Reset position** in the settings window
   returns it above the hotbar.
-- Click the XP button to open the store (vampires only). In the minimalist
+- Click the Store button to open the store (vampires only). In the minimalist
   action bar it collapses to an XP icon, keeping the current value in its
   tooltip.
 - Click the gear to configure the HUD.

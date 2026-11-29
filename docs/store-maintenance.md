@@ -48,8 +48,8 @@ facets apply to each power row, so **Available** and **Owned** do not hide every
 discipline card.
 
 Advantages and flaws are grouped by level and rendered as discipline-like
-cards. Each level card lists every feature at that level in a single row with
-static dots, so there is no level selector. The filter set includes type,
+cards. Each level group occupies a full row and lists its features in columns
+with static dots, so there is no level selector. The filter set includes type,
 category/source, level, availability and ownership.
 
 ## Sheet lock

@@ -1,7 +1,6 @@
 {
   "WOD5E_HUD": {
     "Hunger": "Fome",
-    "XPShort": "XP",
     "Drawer": {
       "Attributes": "Atributos",
       "Skills": "Habilidades",
@@ -85,12 +84,13 @@
       "StateDisabled": "Desabilitado",
       "CombatDisabledByGM": "O mestre desativou o HUD para todos.",
       "CombatControlledByGM": "O mestre controla esta opção.",
-      "StoreHint": "Configure a loja de XP disponível pelo botão de XP.",
+      "StoreHint": "Configure a loja disponível pelo botão Loja.",
       "UndoWindowHint": "Por quanto tempo os jogadores podem desfazer as próprias compras."
     },
     "HungerTooltip": "Fome {value}/{max} — faltam {remaining} para fome extrema",
     "Store": {
-      "Title": "Loja",
+      "Title": "Loja - Alpha (Em testes)",
+      "Button": "Loja",
       "Buy": "Comprar",
       "Cost": "Custo",
       "Confirm": "Confirmar",
@@ -127,7 +127,7 @@
       "Disabled": "O mestre desativou a loja.",
       "CatalogError": "Não foi possível carregar o catálogo da loja.",
       "Enabled": "Loja habilitada",
-      "EnabledHint": "Mostra o botão de XP no HUD. Ao desativar, o botão e o indicador de XP são ocultados.",
+      "EnabledHint": "Mostra o botão Loja no HUD. Ao desativar, o botão fica oculto.",
       "UndoWindow": "Janela para desfazer",
       "Compendium": "Fonte de itens",
       "CompendiumHint": "Itens importados usa a aba Itens do mundo. Escolha um compêndio para exibir os itens dele em vez disso.",
@@ -265,7 +265,7 @@
         "Ceremony": "Cerimônia"
       },
       "SpecialtyOwned": "Esta especialidade já existe.",
-      "OpenStore": "Abrir loja de XP",
+      "OpenStore": "Abrir loja",
       "NoActor": "Selecione um personagem vampiro primeiro.",
       "Nav": {
         "Traits": "Básico",

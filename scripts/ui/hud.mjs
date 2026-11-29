@@ -135,7 +135,7 @@ export class Wod5eHud {
     this.combatRoot.style.setProperty('--wod-accent', this.context?.accent ?? '#8a0303')
     this.combatRoot.innerHTML = await render(TEMPLATES.combatHud, {
       ...this.context,
-      xp: this.context?.xp ?? { show: false, remaining: 0 }
+      store: this.context?.store ?? { show: false }
     })
     this.#bindActions(this.combatRoot)
     this.#bindCombatDrag()
@@ -356,22 +356,17 @@ export class Wod5eHud {
       if (count) count.textContent = String(context.resource.remaining)
     }
 
-    const xp = context.xp ?? { show: false, remaining: 0 }
-    const xpButton = root.querySelector('.wod-combat-xp')
-    if (xp.show) {
-      if (!xpButton) {
+    const store = context.store ?? { show: false }
+    const storeButton = root.querySelector('.wod-combat-store')
+    if (store.show) {
+      if (!storeButton) {
         this.renderCombat().catch((error) =>
           console.error('[WOD5E HUD] combat re-render failed', error)
         )
         return
       }
-      const remaining = xp.remaining ?? 0
-      const value = xpButton.querySelector('.wod-combat-xp-text')
-      if (value) value.textContent = `${remaining} XP`
-      else xpButton.textContent = `${remaining} XP`
-      xpButton.title = `${localize('WOD5E_HUD.XPShort', 'XP')}: ${remaining}`
-    } else if (xpButton) {
-      xpButton.remove()
+    } else if (storeButton) {
+      storeButton.remove()
     }
   }
 
@@ -566,7 +561,7 @@ export class Wod5eHud {
       case 'close-drawer':
         this.closeDrawer()
         break
-      case 'xp':
+      case 'store':
         await this.openStore()
         break
       case 'roll-attribute':

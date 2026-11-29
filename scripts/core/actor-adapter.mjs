@@ -75,12 +75,8 @@ function buildResource(actor, creature) {
   }
 }
 
-function buildXP(actor) {
-  const derived = actor?.system?.derivedXP
-  const legacy = actor?.system?.exp
-  const remaining = Number(derived?.remainingXP ?? legacy?.value ?? 0)
+function buildStore(actor) {
   return {
-    remaining,
     show: canUseStore(actor) && canEditActor(actor)
   }
 }
@@ -373,7 +369,7 @@ export function buildStatus(actor, token) {
     portrait: tokenPortrait(token, actor),
     accent: creature.accent,
     resource: buildResource(actor, creature),
-    xp: buildXP(actor)
+    store: buildStore(actor)
   }
 }
 

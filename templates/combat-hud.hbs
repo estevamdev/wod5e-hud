@@ -41,16 +41,16 @@
     <span>{{localize "WOD5E_HUD.Drawer.Powers"}}</span>
   </button>
 
-  {{#if xp.show}}
+  {{#if store.show}}
     <button
       type="button"
-      class="wod-combat-xp"
-      data-action="xp"
-      title="{{localize 'WOD5E_HUD.XPShort'}}"
-      aria-label="{{localize 'WOD5E_HUD.XPShort'}}"
+      class="wod-combat-store"
+      data-action="store"
+      title="{{localize 'WOD5E_HUD.Store.Button'}}"
+      aria-label="{{localize 'WOD5E_HUD.Store.Button'}}"
     >
-      <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>
-      <span class="wod-combat-xp-text">{{xp.remaining}} XP</span>
+      <i class="fa-solid fa-store" aria-hidden="true"></i>
+      <span class="wod-combat-store-text">{{localize 'WOD5E_HUD.Store.Button'}}</span>
     </button>
   {{/if}}
 

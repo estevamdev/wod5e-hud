@@ -1,7 +1,6 @@
 {
   "WOD5E_HUD": {
     "Hunger": "Hunger",
-    "XPShort": "XP",
     "Drawer": {
       "Attributes": "Attributes",
       "Skills": "Skills",
@@ -85,12 +84,13 @@
       "StateDisabled": "Disabled",
       "CombatDisabledByGM": "The GM disabled the HUD for everyone.",
       "CombatControlledByGM": "The GM controls this option.",
-      "StoreHint": "Configure the XP store available from the XP button.",
+      "StoreHint": "Configure the store available from the Store button.",
       "UndoWindowHint": "How long players can undo their own purchases."
     },
     "HungerTooltip": "Hunger {value}/{max} — {remaining} to extreme hunger",
     "Store": {
-      "Title": "Store",
+      "Title": "Store - Alpha (In testing)",
+      "Button": "Store",
       "Buy": "Buy",
       "Cost": "Cost",
       "Confirm": "Confirm",
@@ -127,7 +127,7 @@
       "Disabled": "The GM disabled the store.",
       "CatalogError": "Could not load the store catalog.",
       "Enabled": "Store enabled",
-      "EnabledHint": "Shows the XP button in the HUD. Turning it off hides the button and the XP indicator.",
+      "EnabledHint": "Shows the Store button in the HUD. Turning it off hides the button.",
       "UndoWindow": "Undo window",
       "Compendium": "Item source",
       "CompendiumHint": "Imported items uses the world Items tab. Choose a compendium to show that pack instead.",
@@ -265,7 +265,7 @@
         "Ceremony": "Ceremony"
       },
       "SpecialtyOwned": "This specialty already exists.",
-      "OpenStore": "Open XP store",
+      "OpenStore": "Open store",
       "NoActor": "Select a vampire character first.",
       "Nav": {
         "Traits": "Basic",

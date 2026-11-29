@@ -29,8 +29,8 @@ the GM:
 const STORE_ACTORS = new Set(['vampire', 'werewolf', 'hunter', 'mortal'])
 ```
 
-The XP button visibility in `buildXP` (`scripts/core/actor-adapter.mjs`) must
-use the same rule.
+The Store button visibility in `buildStore` (`scripts/core/actor-adapter.mjs`)
+must use the same rule.
 
 ## 3. Navigation
 
@@ -109,7 +109,7 @@ does not affect the vampire path.
 
 ## 8. Checklist
 
-- [ ] Extend `canUseStore` and the XP button rule.
+- [ ] Extend `canUseStore` and the Store button rule.
 - [ ] Add the new power sub-tabs and item types.
 - [ ] Add the official XP cost table for the splat.
 - [ ] Add purchase and refund branches for the new item types.
