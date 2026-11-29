@@ -99,7 +99,9 @@
     "Update": {
       "Notice": "Update available for {module}: {installed} → {available}.",
       "SimulatedNotice": "Update simulation for {module}: {installed} → {available}.",
-      "GMOnly": "Only the GM can receive module update notices."
+      "GMOnly": "Only the GM can receive module update notices.",
+      "UpToDate": "WOD5E HUD {version} is up to date.",
+      "CheckFailed": "Could not check for WOD5E HUD updates."
     },
     "HungerTooltip": "Hunger {value}/{max} — {remaining} to extreme hunger",
     "Store": {

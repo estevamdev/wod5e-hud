@@ -99,7 +99,9 @@
     "Update": {
       "Notice": "Actualización disponible para {module}: {installed} → {available}.",
       "SimulatedNotice": "Simulación de actualización de {module}: {installed} → {available}.",
-      "GMOnly": "Solo el DJ puede recibir avisos de actualización del módulo."
+      "GMOnly": "Solo el DJ puede recibir avisos de actualización del módulo.",
+      "UpToDate": "WOD5E HUD {version} está actualizado.",
+      "CheckFailed": "No se pudieron comprobar las actualizaciones de WOD5E HUD."
     },
     "HungerTooltip": "Ansia {value}/{max} — faltan {remaining} para Ansia extrema",
     "Store": {

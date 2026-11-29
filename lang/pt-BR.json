@@ -99,7 +99,9 @@
     "Update": {
       "Notice": "Atualização disponível para {module}: {installed} → {available}.",
       "SimulatedNotice": "Simulação de atualização do {module}: {installed} → {available}.",
-      "GMOnly": "Apenas o mestre pode receber avisos de atualização do módulo."
+      "GMOnly": "Apenas o mestre pode receber avisos de atualização do módulo.",
+      "UpToDate": "O WOD5E HUD {version} está atualizado.",
+      "CheckFailed": "Não foi possível verificar atualizações do WOD5E HUD."
     },
     "HungerTooltip": "Fome {value}/{max} — faltam {remaining} para fome extrema",
     "Store": {

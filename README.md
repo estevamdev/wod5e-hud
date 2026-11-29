@@ -48,9 +48,11 @@ the system Resist/Give in dialog.
 
 ### Module updates
 
-When a GM logs in, the module checks the latest GitHub release. If a newer
-version exists, the GM receives a local notification with the installed and
-available versions. It is shown only on that GM client.
+When a GM logs in, the module checks the latest GitHub release. The GM receives
+a local notification with the result. A newer version shows the update notice
+with installed and available versions. When there is no newer release, the
+notification reports that the module is up to date. A failed check is also
+reported.
 
 For a console test as GM:
 
