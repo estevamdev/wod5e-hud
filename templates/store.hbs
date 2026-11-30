@@ -30,7 +30,9 @@
       {{/if}}
       <div class="wod-store-row-sub">
         {{#unless track}}
-          {{#if rowMeta}}<small>{{rowMeta}}</small>{{/if}}
+          {{#if rowMeta}}
+            <small{{#if metaTooltip}} data-tooltip="{{metaTooltip}}" title="{{metaTooltip}}"{{/if}}>{{rowMeta}}</small>
+          {{/if}}
         {{/unless}}
         {{#if track}}
           <span class="wod-store-level-picker">
@@ -323,7 +325,9 @@
                 >
                   <div class="wod-store-row-name">
                     <strong>{{label}}</strong>
-                    {{#if rowMeta}}<small>{{rowMeta}}</small>{{/if}}
+                    {{#if rowMeta}}
+                      <small{{#if metaTooltip}} data-tooltip="{{metaTooltip}}" title="{{metaTooltip}}"{{/if}}>{{rowMeta}}</small>
+                    {{/if}}
                   </div>
                   {{#if dots}}
                     <span class="wod-store-dots" aria-hidden="true">

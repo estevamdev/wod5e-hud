@@ -761,6 +761,10 @@ export class Wod5eStoreApp extends HandlebarsApplicationMixin(ApplicationV2) {
       }
     }
 
+    for (const option of catalog.options) {
+      if (option.reason) option.metaTooltip = option.reason
+    }
+
     const canBuySpecialty = Boolean(
       catalog.owner && storeEnabled && catalog.xp >= COSTS.specialty
     )

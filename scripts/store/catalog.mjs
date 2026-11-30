@@ -501,16 +501,7 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
               : ''
 
       const levelLabel = `${localize('WOD5E_HUD.Store.Level', 'Level')} ${power.level}`
-      let suffix = `${powerCost} XP`
-      if (owned) suffix = localize('WOD5E_HUD.Store.Owned', 'Already owned.')
-      else if (!maxed && power.level > next) {
-        suffix = `${localize(
-          'WOD5E_HUD.Store.RequiresDisciplineLevel',
-          'Requires discipline level'
-        )} ${power.level}`
-      } else if (context.xp < powerCost) {
-        suffix = localize('WOD5E_HUD.Store.InsufficientXP', 'Not enough XP.')
-      }
+      const priceLabel = `${powerCost} XP`
 
       return {
         id: `power:${key}:${power.id}`,
@@ -533,16 +524,9 @@ function disciplinesCatalog(actor, context, clanKeys, packData) {
         filterType: option.filterType,
         filterCategory: null,
         searchText: normalizeName(`${option.label} ${power.name} ${power.level}`),
-        rowMeta: `${levelLabel} · ${suffix}`,
+        rowMeta: `${levelLabel} · ${priceLabel}`,
         preview: true,
-        previewCost: maxed
-          ? `${lastCost} XP`
-          : canRaisePower
-            ? `${raiseCost} XP`
-            : `${localize(
-                'WOD5E_HUD.Store.RequiresDisciplineLevel',
-                'Requires discipline level'
-              )} ${power.level}`,
+        previewCost: priceLabel,
         previewDescription: power.description,
         previewMeta: [
           levelLabel,
