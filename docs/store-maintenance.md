@@ -2,14 +2,24 @@
 
 ## Settings window
 
-The GM settings are split into top-level tabs:
+The settings window uses a sidebar with one entry per HUD system:
 
-- **Table** — combat HUD availability and player toggle permission.
-- **Store** — store enablement, undo window, item source and the store shortcut.
-- **Locks** — player sheet lock and permission to edit Health/Hunger/Willpower/Humanity.
+- **Overview** — status cards for interface, combat, store, locks and system,
+  plus alerts for offline GMs and pending requests.
+- **HUD** — scale, hotbar, minimal action bar and the position reset.
+- **Combat** — local combat HUD toggle; GMs also control the world-wide mode
+  and the player toggle permission.
+- **Store** — store enablement, undo window, catalog source, pending requests
+  and the store shortcut.
+- **Locks** (GM) — sheet lock, resource edit permission and the protection
+  summary.
+- **System** (GM) — versions, GM status, pending requests, update check,
+  catalog cache clearing and diagnostics copy.
 
-Add new GM options to the smallest matching panel in `templates/settings.hbs`
-and declare the tab in `scripts/ui/settings-app.mjs`.
+Players only see Overview, HUD, Combat and Store. Add new GM options to the
+smallest matching group in `templates/settings.hbs` and declare the tab in
+`scripts/ui/settings-app.mjs`. Diagnostics values are prepared in
+`_prepareContext` and reused by the system panel and the copy action.
 
 ## Sheet store button
 

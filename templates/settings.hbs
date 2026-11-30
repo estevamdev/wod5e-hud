@@ -10,340 +10,667 @@
 
 <div class="wod-settings">
   <header class="wod-settings-header">
-    <h2>{{localize "WOD5E_HUD.Settings.Title"}}</h2>
-    <p>{{localize "WOD5E_HUD.Settings.Subtitle"}}</p>
+    <div class="wod-settings-brand">
+      <span class="wod-settings-brand-icon"><i class="fa-solid fa-heart-pulse"></i></span>
+      <div class="wod-settings-brand-copy">
+        <h2>{{localize "WOD5E_HUD.Settings.Title"}}</h2>
+        <p>{{localize "WOD5E_HUD.Settings.Subtitle"}}</p>
+      </div>
+    </div>
+    <div class="wod-settings-badges">
+      <span
+        class="wod-settings-chip"
+        data-tooltip="{{localize 'WOD5E_HUD.Settings.ModuleVersion'}}"
+      >
+        <i class="fa-solid fa-cube"></i>{{moduleVersion}}
+      </span>
+      <span
+        class="wod-settings-chip"
+        data-tooltip="{{localize 'WOD5E_HUD.Settings.FoundryVersion'}}"
+      >
+        <i class="fa-solid fa-dice-d20"></i>{{foundryVersion}}
+      </span>
+      <span class="wod-settings-chip {{#if storeEnabled}}is-on{{else}}is-off{{/if}}">
+        <i class="fa-solid fa-store"></i>
+        {{#if storeEnabled}}{{localize "WOD5E_HUD.Settings.StateOn"}}{{else}}{{localize
+            "WOD5E_HUD.Settings.StateOff"
+          }}{{/if}}
+      </span>
+      {{#if updateAvailable}}
+        <span class="wod-settings-chip is-warn" data-tooltip="{{updateStatusLabel}}">
+          <i class="fa-solid fa-arrow-up-right-dots"></i>{{updateRemoteVersion}}
+        </span>
+      {{/if}}
+    </div>
   </header>
 
-  <nav class="wod-settings-tabs">
-    {{#each tabs}}
-      <button type="button" class="wod-settings-tab" data-tab="{{this.id}}">
-        <i class="{{this.icon}}"></i>
-        <span>{{localize this.label}}</span>
-      </button>
-    {{/each}}
-  </nav>
-
-  <section class="wod-settings-panel" data-tab-panel="player">
-    <div class="wod-settings-row wod-settings-row--static {{#unless canToggleCombat}}is-locked{{/unless}}">
-      <span class="wod-settings-copy">
-        <strong>{{localize "WOD5E_HUD.Settings.CombatHud"}}</strong>
-        <small>{{localize "WOD5E_HUD.Settings.CombatHudHint"}}</small>
-        {{#if combatLockedByForce}}
-          <small class="wod-settings-lock">{{localize "WOD5E_HUD.Settings.CombatDisabledByGM"}}</small>
-        {{/if}}
-        {{#if combatLockedByPermission}}
-          <small class="wod-settings-lock">{{localize "WOD5E_HUD.Settings.CombatControlledByGM"}}</small>
-        {{/if}}
-      </span>
-      <div
-        class="wod-segmented"
-        role="group"
-        aria-label="{{localize 'WOD5E_HUD.Settings.CombatHud'}}"
-      >
-        <button
-          type="button"
-          class="wod-segmented-option {{#if combatHud}}is-active{{/if}}"
-          data-setting-value="combatHud"
-          data-value="true"
-          {{#unless canToggleCombat}}disabled{{/unless}}
-        >
-          {{localize "WOD5E_HUD.Settings.StateOn"}}
+  <div class="wod-settings-body">
+    <nav class="wod-settings-nav" role="tablist">
+      {{#each tabs}}
+        <button type="button" class="wod-settings-nav-item" data-tab="{{this.id}}" role="tab">
+          <span class="wod-settings-nav-icon"><i class="{{this.icon}}"></i></span>
+          <span class="wod-settings-nav-copy">
+            <strong>{{this.label}}</strong>
+            <small>{{this.hint}}</small>
+          </span>
+          {{#if this.badge}}<span class="wod-settings-nav-badge">{{this.badge}}</span>{{/if}}
         </button>
-        <button
-          type="button"
-          class="wod-segmented-option {{#unless combatHud}}is-active{{/unless}}"
-          data-setting-value="combatHud"
-          data-value="false"
-          {{#unless canToggleCombat}}disabled{{/unless}}
-        >
-          {{localize "WOD5E_HUD.Settings.StateOff"}}
-        </button>
-      </div>
-    </div>
+      {{/each}}
+    </nav>
 
-    <div class="wod-settings-row wod-settings-row--static">
-      <span class="wod-settings-copy">
-        <strong>{{localize "WOD5E_HUD.Settings.MinimalActions"}}</strong>
-        <small>{{localize "WOD5E_HUD.Settings.MinimalActionsHint"}}</small>
-      </span>
-      <div
-        class="wod-segmented"
-        role="group"
-        aria-label="{{localize 'WOD5E_HUD.Settings.MinimalActions'}}"
-      >
-        <button
-          type="button"
-          class="wod-segmented-option {{#if minimalActions}}is-active{{/if}}"
-          data-setting-value="minimalActions"
-          data-value="true"
-        >
-          {{localize "WOD5E_HUD.Settings.StateEnabled"}}
-        </button>
-        <button
-          type="button"
-          class="wod-segmented-option {{#unless minimalActions}}is-active{{/unless}}"
-          data-setting-value="minimalActions"
-          data-value="false"
-        >
-          {{localize "WOD5E_HUD.Settings.StateDisabled"}}
-        </button>
-      </div>
-    </div>
+    <div class="wod-settings-content">
+      <section class="wod-settings-panel" data-tab-panel="overview">
+        <div class="wod-settings-panel-head">
+          <h3>{{localize "WOD5E_HUD.Settings.OverviewTitle"}}</h3>
+          <p>{{localize "WOD5E_HUD.Settings.OverviewHint"}}</p>
+        </div>
 
-    <div class="wod-settings-row wod-settings-row--static">
-      <span class="wod-settings-copy">
-        <strong>{{localize "WOD5E_HUD.Settings.HideHotbar"}}</strong>
-        <small>{{localize "WOD5E_HUD.Settings.HideHotbarHint"}}</small>
-      </span>
-      <div
-        class="wod-segmented"
-        role="group"
-        aria-label="{{localize 'WOD5E_HUD.Settings.HideHotbar'}}"
-      >
-        <button
-          type="button"
-          class="wod-segmented-option {{#if hideHotbar}}is-active{{/if}}"
-          data-setting-value="hideHotbar"
-          data-value="true"
-        >
-          {{localize "WOD5E_HUD.Settings.StateEnabled"}}
-        </button>
-        <button
-          type="button"
-          class="wod-segmented-option {{#unless hideHotbar}}is-active{{/unless}}"
-          data-setting-value="hideHotbar"
-          data-value="false"
-        >
-          {{localize "WOD5E_HUD.Settings.StateDisabled"}}
-        </button>
-      </div>
-    </div>
-
-    <div class="wod-settings-row wod-settings-row--static">
-      <span class="wod-settings-copy">
-        <strong>{{localize "WOD5E_HUD.Settings.UiScale"}}</strong>
-        <small>{{localize "WOD5E_HUD.Settings.UiScaleHint"}}</small>
-      </span>
-      <div class="wod-segmented" role="group" aria-label="{{localize 'WOD5E_HUD.Settings.UiScale'}}">
-        {{#each scaleOptions}}
-          <button type="button" class="wod-segmented-option {{#if this.active}}is-active{{/if}}" data-scale="{{this.id}}">
-            {{localize this.label}}
-          </button>
-        {{/each}}
-      </div>
-    </div>
-
-    <button type="button" class="wod-settings-btn" data-action="reset-position">
-      <i class="fa-solid fa-location-crosshairs"></i>
-      {{localize "WOD5E_HUD.Settings.ResetPosition"}}
-    </button>
-  </section>
-
-  {{#if isGM}}
-    <section class="wod-settings-panel" data-tab-panel="gm-table">
-      <p class="wod-settings-note">{{localize "WOD5E_HUD.Settings.GMHint"}} {{> gmBadge}}</p>
-
-      <div class="wod-settings-row wod-settings-row--static">
-        <span class="wod-settings-copy">
-          <strong>{{localize "WOD5E_HUD.Settings.CombatForAll"}}</strong>
-          <small>{{localize "WOD5E_HUD.Settings.CombatForAllHint"}}</small>
-        </span>
-        <div
-          class="wod-segmented"
-          role="group"
-          aria-label="{{localize 'WOD5E_HUD.Settings.CombatForAll'}}"
-        >
-          {{#each combatModeOptions}}
-            <button
-              type="button"
-              class="wod-segmented-option {{#if this.active}}is-active{{/if}}"
-              data-combat-mode="{{this.id}}"
-            >
-              {{localize this.label}}
-            </button>
+        <div class="wod-settings-grid">
+          {{#each overviewCards}}
+            <article class="wod-settings-card is-{{this.tone}}">
+              <header class="wod-settings-card-head">
+                <span class="wod-settings-card-icon"><i class="{{this.icon}}"></i></span>
+                <strong>{{this.label}}</strong>
+                <span class="wod-settings-status is-{{this.tone}}">{{this.status}}</span>
+              </header>
+              <p>{{this.hint}}</p>
+              <button type="button" class="wod-settings-link" data-tab-jump="{{this.tab}}">
+                {{localize "WOD5E_HUD.Settings.OpenTab"}}
+                <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </article>
           {{/each}}
         </div>
-      </div>
 
-      <div class="wod-settings-row wod-settings-row--static">
-        <span class="wod-settings-copy">
-          <strong>{{localize "WOD5E_HUD.Settings.AllowCombatToggle"}}</strong>
-          <small>{{localize "WOD5E_HUD.Settings.AllowCombatToggleHint"}}</small>
-        </span>
-        <div
-          class="wod-segmented"
-          role="group"
-          aria-label="{{localize 'WOD5E_HUD.Settings.AllowCombatToggle'}}"
-        >
-          <button
-            type="button"
-            class="wod-segmented-option {{#if allowCombatToggle}}is-active{{/if}}"
-            data-world-setting-value="allowPlayerCombatToggle"
-            data-value="true"
-          >
-            {{localize "WOD5E_HUD.Settings.StateEnabled"}}
-          </button>
-          <button
-            type="button"
-            class="wod-segmented-option {{#unless allowCombatToggle}}is-active{{/unless}}"
-            data-world-setting-value="allowPlayerCombatToggle"
-            data-value="false"
-          >
-            {{localize "WOD5E_HUD.Settings.StateDisabled"}}
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <section class="wod-settings-panel" data-tab-panel="gm-store">
-      <p class="wod-settings-note">{{localize "WOD5E_HUD.Settings.StoreHint"}} {{> gmBadge}}</p>
-
-      <div class="wod-settings-row wod-settings-row--static">
-        <span class="wod-settings-copy">
-          <strong>{{localize "WOD5E_HUD.Store.Enabled"}}</strong>
-          <small>{{localize "WOD5E_HUD.Store.EnabledHint"}}</small>
-        </span>
-        <div
-          class="wod-segmented"
-          role="group"
-          aria-label="{{localize 'WOD5E_HUD.Store.Enabled'}}"
-        >
-          <button
-            type="button"
-            class="wod-segmented-option {{#if storeEnabled}}is-active{{/if}}"
-            data-world-setting-value="storeEnabled"
-            data-value="true"
-          >
-            {{localize "WOD5E_HUD.Settings.StateEnabled"}}
-          </button>
-          <button
-            type="button"
-            class="wod-segmented-option {{#unless storeEnabled}}is-active{{/unless}}"
-            data-world-setting-value="storeEnabled"
-            data-value="false"
-          >
-            {{localize "WOD5E_HUD.Settings.StateDisabled"}}
-          </button>
-        </div>
-      </div>
-
-      <div class="wod-settings-row wod-settings-row--static">
-        <span class="wod-settings-copy">
-          <strong>{{localize "WOD5E_HUD.Store.UndoWindow"}}</strong>
-          <small>{{localize "WOD5E_HUD.Settings.UndoWindowHint"}}</small>
-        </span>
-        <div class="wod-settings-inline">
-          <input
-            type="number"
-            min="0"
-            step="1"
-            value="{{undoWindowValue}}"
-            data-world-input="undoWindowValue"
-          />
-          <select data-world-input="undoWindowUnit">
-            {{#each unitOptions}}
-              <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{localize this.label}}</option>
+        {{#if alerts.length}}
+          <div class="wod-settings-alerts">
+            {{#each alerts}}
+              <div class="wod-settings-alert is-{{this.tone}}">
+                <i class="{{this.icon}}"></i>
+                <div>
+                  <strong>{{this.title}}</strong>
+                  <small>{{this.text}}</small>
+                </div>
+              </div>
             {{/each}}
-          </select>
+          </div>
+        {{/if}}
+      </section>
+
+      <section class="wod-settings-panel" data-tab-panel="hud">
+        <div class="wod-settings-panel-head">
+          <h3>{{localize "WOD5E_HUD.Settings.HudTitle"}}</h3>
+          <p>{{localize "WOD5E_HUD.Settings.HudHint"}}</p>
         </div>
-      </div>
 
-      <div class="wod-settings-row wod-settings-row--static">
-        <span class="wod-settings-copy">
-          <strong>{{localize "WOD5E_HUD.Store.Compendium"}}</strong>
-          <small>{{localize "WOD5E_HUD.Store.CompendiumHint"}}</small>
-        </span>
-        <div class="wod-settings-inline">
-          <select data-world-input="storeCompendium">
-            {{#each packOptions}}
-              <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
-            {{/each}}
-          </select>
+        <div class="wod-settings-group">
+          <header class="wod-settings-group-head">
+            <i class="fa-solid fa-sliders"></i>
+            <div>
+              <strong>{{localize "WOD5E_HUD.Settings.HudGroupDisplay"}}</strong>
+              <small>{{localize "WOD5E_HUD.Settings.HudGroupDisplayHint"}}</small>
+            </div>
+          </header>
+          <div class="wod-settings-rows">
+            <div class="wod-settings-row wod-settings-row--static">
+              <span class="wod-settings-copy">
+                <strong>{{localize "WOD5E_HUD.Settings.UiScale"}}</strong>
+                <small>{{localize "WOD5E_HUD.Settings.UiScaleHint"}}</small>
+              </span>
+              <div
+                class="wod-segmented"
+                role="group"
+                aria-label="{{localize 'WOD5E_HUD.Settings.UiScale'}}"
+              >
+                {{#each scaleOptions}}
+                  <button
+                    type="button"
+                    class="wod-segmented-option {{#if this.active}}is-active{{/if}}"
+                    data-scale="{{this.id}}"
+                  >
+                    {{localize this.label}}
+                  </button>
+                {{/each}}
+              </div>
+            </div>
+
+            <div class="wod-settings-row wod-settings-row--static">
+              <span class="wod-settings-copy">
+                <strong>{{localize "WOD5E_HUD.Settings.MinimalActions"}}</strong>
+                <small>{{localize "WOD5E_HUD.Settings.MinimalActionsHint"}}</small>
+              </span>
+              <div
+                class="wod-segmented"
+                role="group"
+                aria-label="{{localize 'WOD5E_HUD.Settings.MinimalActions'}}"
+              >
+                <button
+                  type="button"
+                  class="wod-segmented-option {{#if minimalActions}}is-active{{/if}}"
+                  data-setting-value="minimalActions"
+                  data-value="true"
+                >
+                  {{localize "WOD5E_HUD.Settings.StateEnabled"}}
+                </button>
+                <button
+                  type="button"
+                  class="wod-segmented-option {{#unless minimalActions}}is-active{{/unless}}"
+                  data-setting-value="minimalActions"
+                  data-value="false"
+                >
+                  {{localize "WOD5E_HUD.Settings.StateDisabled"}}
+                </button>
+              </div>
+            </div>
+
+            <div class="wod-settings-row wod-settings-row--static">
+              <span class="wod-settings-copy">
+                <strong>{{localize "WOD5E_HUD.Settings.HideHotbar"}}</strong>
+                <small>{{localize "WOD5E_HUD.Settings.HideHotbarHint"}}</small>
+              </span>
+              <div
+                class="wod-segmented"
+                role="group"
+                aria-label="{{localize 'WOD5E_HUD.Settings.HideHotbar'}}"
+              >
+                <button
+                  type="button"
+                  class="wod-segmented-option {{#if hideHotbar}}is-active{{/if}}"
+                  data-setting-value="hideHotbar"
+                  data-value="true"
+                >
+                  {{localize "WOD5E_HUD.Settings.StateEnabled"}}
+                </button>
+                <button
+                  type="button"
+                  class="wod-segmented-option {{#unless hideHotbar}}is-active{{/unless}}"
+                  data-setting-value="hideHotbar"
+                  data-value="false"
+                >
+                  {{localize "WOD5E_HUD.Settings.StateDisabled"}}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <button type="button" class="wod-settings-btn" data-action="open-store">
-        <i class="fa-solid fa-store"></i>
-        {{localize "WOD5E_HUD.Store.OpenStore"}}
-      </button>
-    </section>
-
-    <section class="wod-settings-panel" data-tab-panel="gm-locks">
-      <p class="wod-settings-note">{{localize "WOD5E_HUD.Settings.LockHint"}} {{> gmBadge}}</p>
-
-      <div class="wod-settings-row wod-settings-row--static">
-        <span class="wod-settings-copy">
-          <strong>{{localize "WOD5E_HUD.Store.LockSheet"}}</strong>
-          <small>{{localize "WOD5E_HUD.Store.LockSheetHint"}}</small>
-        </span>
-        <div
-          class="wod-segmented"
-          role="group"
-          aria-label="{{localize 'WOD5E_HUD.Store.LockSheet'}}"
-        >
-          <button
-            type="button"
-            class="wod-segmented-option {{#if lockPlayerSheet}}is-active{{/if}}"
-            data-world-setting-value="lockPlayerSheet"
-            data-value="true"
-          >
-            {{localize "WOD5E_HUD.Settings.StateEnabled"}}
-          </button>
-          <button
-            type="button"
-            class="wod-segmented-option {{#unless lockPlayerSheet}}is-active{{/unless}}"
-            data-world-setting-value="lockPlayerSheet"
-            data-value="false"
-          >
-            {{localize "WOD5E_HUD.Settings.StateDisabled"}}
+        <div class="wod-settings-group">
+          <header class="wod-settings-group-head">
+            <i class="fa-solid fa-location-crosshairs"></i>
+            <div>
+              <strong>{{localize "WOD5E_HUD.Settings.HudGroupPosition"}}</strong>
+              <small>{{localize "WOD5E_HUD.Settings.HudGroupPositionHint"}}</small>
+            </div>
+          </header>
+          <button type="button" class="wod-settings-btn" data-action="reset-position">
+            <i class="fa-solid fa-location-crosshairs"></i>
+            {{localize "WOD5E_HUD.Settings.ResetPosition"}}
           </button>
         </div>
-      </div>
+      </section>
 
-      <div class="wod-settings-row wod-settings-row--static {{#unless allowResourcesAvailable}}is-locked{{/unless}}">
-        <span class="wod-settings-copy">
-          <strong>{{localize "WOD5E_HUD.Store.AllowResources"}}</strong>
-          <small>{{localize "WOD5E_HUD.Store.AllowResourcesHint"}}</small>
-        </span>
-        <div
-          class="wod-segmented"
-          role="group"
-          aria-label="{{localize 'WOD5E_HUD.Store.AllowResources'}}"
-        >
-          <button
-            type="button"
-            class="wod-segmented-option {{#if allowPlayerResources}}is-active{{/if}}"
-            data-world-setting-value="allowPlayerResources"
-            data-value="true"
-            {{#unless allowResourcesAvailable}}disabled{{/unless}}
-          >
-            {{localize "WOD5E_HUD.Settings.StateEnabled"}}
-          </button>
-          <button
-            type="button"
-            class="wod-segmented-option {{#unless allowPlayerResources}}is-active{{/unless}}"
-            data-world-setting-value="allowPlayerResources"
-            data-value="false"
-            {{#unless allowResourcesAvailable}}disabled{{/unless}}
-          >
-            {{localize "WOD5E_HUD.Settings.StateDisabled"}}
+      <section class="wod-settings-panel" data-tab-panel="combat">
+        <div class="wod-settings-panel-head">
+          <h3>{{localize "WOD5E_HUD.Settings.CombatTitle"}}</h3>
+          <p>{{localize "WOD5E_HUD.Settings.CombatHint"}}</p>
+        </div>
+
+        <div class="wod-settings-group">
+          <header class="wod-settings-group-head">
+            <i class="fa-solid fa-desktop"></i>
+            <div>
+              <strong>{{localize "WOD5E_HUD.Settings.CombatClient"}}</strong>
+              <small>{{localize "WOD5E_HUD.Settings.CombatClientHint"}}</small>
+            </div>
+          </header>
+          <div class="wod-settings-rows">
+            <div
+              class="wod-settings-row wod-settings-row--static {{#unless canToggleCombat}}is-locked{{/unless}}"
+            >
+              <span class="wod-settings-copy">
+                <strong>{{localize "WOD5E_HUD.Settings.CombatHud"}}</strong>
+                <small>{{localize "WOD5E_HUD.Settings.CombatHudHint"}}</small>
+                {{#if combatLockedByForce}}
+                  <small class="wod-settings-lock">{{localize
+                      "WOD5E_HUD.Settings.CombatDisabledByGM"
+                    }}</small>
+                {{/if}}
+                {{#if combatLockedByPermission}}
+                  <small class="wod-settings-lock">{{localize
+                      "WOD5E_HUD.Settings.CombatControlledByGM"
+                    }}</small>
+                {{/if}}
+              </span>
+              <div
+                class="wod-segmented"
+                role="group"
+                aria-label="{{localize 'WOD5E_HUD.Settings.CombatHud'}}"
+              >
+                <button
+                  type="button"
+                  class="wod-segmented-option {{#if combatHud}}is-active{{/if}}"
+                  data-setting-value="combatHud"
+                  data-value="true"
+                  {{#unless canToggleCombat}}disabled{{/unless}}
+                >
+                  {{localize "WOD5E_HUD.Settings.StateOn"}}
+                </button>
+                <button
+                  type="button"
+                  class="wod-segmented-option {{#unless combatHud}}is-active{{/unless}}"
+                  data-setting-value="combatHud"
+                  data-value="false"
+                  {{#unless canToggleCombat}}disabled{{/unless}}
+                >
+                  {{localize "WOD5E_HUD.Settings.StateOff"}}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {{#if isGM}}
+          <div class="wod-settings-group">
+            <header class="wod-settings-group-head">
+              <i class="fa-solid fa-people-group"></i>
+              <div>
+                <strong>{{localize "WOD5E_HUD.Settings.CombatTable"}}</strong>
+                <small>{{localize "WOD5E_HUD.Settings.CombatTableHint"}}</small>
+              </div>
+              {{> gmBadge}}
+            </header>
+            <div class="wod-settings-rows">
+              <div class="wod-settings-row wod-settings-row--static">
+                <span class="wod-settings-copy">
+                  <strong>{{localize "WOD5E_HUD.Settings.CombatForAll"}}</strong>
+                  <small>{{localize "WOD5E_HUD.Settings.CombatForAllHint"}}</small>
+                </span>
+                <div
+                  class="wod-segmented"
+                  role="group"
+                  aria-label="{{localize 'WOD5E_HUD.Settings.CombatForAll'}}"
+                >
+                  {{#each combatModeOptions}}
+                    <button
+                      type="button"
+                      class="wod-segmented-option {{#if this.active}}is-active{{/if}}"
+                      data-combat-mode="{{this.id}}"
+                    >
+                      {{localize this.label}}
+                    </button>
+                  {{/each}}
+                </div>
+              </div>
+
+              <div class="wod-settings-row wod-settings-row--static">
+                <span class="wod-settings-copy">
+                  <strong>{{localize "WOD5E_HUD.Settings.AllowCombatToggle"}}</strong>
+                  <small>{{localize "WOD5E_HUD.Settings.AllowCombatToggleHint"}}</small>
+                </span>
+                <div
+                  class="wod-segmented"
+                  role="group"
+                  aria-label="{{localize 'WOD5E_HUD.Settings.AllowCombatToggle'}}"
+                >
+                  <button
+                    type="button"
+                    class="wod-segmented-option {{#if allowCombatToggle}}is-active{{/if}}"
+                    data-world-setting-value="allowPlayerCombatToggle"
+                    data-value="true"
+                  >
+                    {{localize "WOD5E_HUD.Settings.StateEnabled"}}
+                  </button>
+                  <button
+                    type="button"
+                    class="wod-segmented-option {{#unless allowCombatToggle}}is-active{{/unless}}"
+                    data-world-setting-value="allowPlayerCombatToggle"
+                    data-value="false"
+                  >
+                    {{localize "WOD5E_HUD.Settings.StateDisabled"}}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        {{/if}}
+      </section>
+
+      <section class="wod-settings-panel" data-tab-panel="store">
+        <div class="wod-settings-panel-head">
+          <h3>{{localize "WOD5E_HUD.Settings.StorePanelTitle"}}</h3>
+          <p>{{localize "WOD5E_HUD.Settings.StorePanelHint"}}</p>
+        </div>
+
+        <div class="wod-settings-group">
+          <header class="wod-settings-group-head">
+            <i class="fa-solid fa-scale-balanced"></i>
+            <div>
+              <strong>{{localize "WOD5E_HUD.Settings.StoreGroupAccess"}}</strong>
+              <small>{{localize "WOD5E_HUD.Settings.StoreGroupAccessHint"}}</small>
+            </div>
+          </header>
+          <div class="wod-settings-rows">
+            <div class="wod-settings-row wod-settings-row--static">
+              <span class="wod-settings-copy">
+                <strong>{{localize "WOD5E_HUD.Store.Enabled"}}</strong>
+                <small>{{localize "WOD5E_HUD.Store.EnabledHint"}}</small>
+              </span>
+              {{#if isGM}}
+                <div
+                  class="wod-segmented"
+                  role="group"
+                  aria-label="{{localize 'WOD5E_HUD.Store.Enabled'}}"
+                >
+                  <button
+                    type="button"
+                    class="wod-segmented-option {{#if storeEnabled}}is-active{{/if}}"
+                    data-world-setting-value="storeEnabled"
+                    data-value="true"
+                  >
+                    {{localize "WOD5E_HUD.Settings.StateEnabled"}}
+                  </button>
+                  <button
+                    type="button"
+                    class="wod-segmented-option {{#unless storeEnabled}}is-active{{/unless}}"
+                    data-world-setting-value="storeEnabled"
+                    data-value="false"
+                  >
+                    {{localize "WOD5E_HUD.Settings.StateDisabled"}}
+                  </button>
+                </div>
+              {{else}}
+                <span class="wod-settings-status {{#if storeEnabled}}is-on{{else}}is-off{{/if}}">
+                  {{#if storeEnabled}}{{localize "WOD5E_HUD.Settings.StateEnabled"}}{{else}}{{localize
+                      "WOD5E_HUD.Settings.StateDisabled"
+                    }}{{/if}}
+                </span>
+              {{/if}}
+            </div>
+
+            {{#unless isGM}}
+              <div class="wod-settings-row wod-settings-row--static">
+                <span class="wod-settings-copy">
+                  <strong>{{localize "WOD5E_HUD.Settings.PendingTitle"}}</strong>
+                  <small>{{localize "WOD5E_HUD.Settings.PendingPlayerHint"}}</small>
+                </span>
+                <span class="wod-settings-value">{{pendingCount}}</span>
+              </div>
+            {{/unless}}
+          </div>
+        </div>
+
+        {{#if isGM}}
+          <div class="wod-settings-group">
+            <header class="wod-settings-group-head">
+              <i class="fa-solid fa-sliders"></i>
+              <div>
+                <strong>{{localize "WOD5E_HUD.Settings.StoreGroupRules"}}</strong>
+                <small>{{localize "WOD5E_HUD.Settings.StoreGroupRulesHint"}}</small>
+              </div>
+              {{> gmBadge}}
+            </header>
+            <div class="wod-settings-rows">
+              <div class="wod-settings-row wod-settings-row--static">
+                <span class="wod-settings-copy">
+                  <strong>{{localize "WOD5E_HUD.Store.UndoWindow"}}</strong>
+                  <small>{{localize "WOD5E_HUD.Settings.UndoWindowHint"}}</small>
+                </span>
+                <div class="wod-settings-inline">
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value="{{undoWindowValue}}"
+                    data-world-input="undoWindowValue"
+                  />
+                  <select data-world-input="undoWindowUnit">
+                    {{#each unitOptions}}
+                      <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{localize
+                          this.label
+                        }}</option>
+                    {{/each}}
+                  </select>
+                </div>
+              </div>
+
+              <div class="wod-settings-row wod-settings-row--static">
+                <span class="wod-settings-copy">
+                  <strong>{{localize "WOD5E_HUD.Store.Compendium"}}</strong>
+                  <small>{{localize "WOD5E_HUD.Store.CompendiumHint"}}</small>
+                </span>
+                <div class="wod-settings-inline">
+                  <select data-world-input="storeCompendium">
+                    {{#each packOptions}}
+                      <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+                    {{/each}}
+                  </select>
+                </div>
+              </div>
+
+              <div class="wod-settings-row wod-settings-row--static">
+                <span class="wod-settings-copy">
+                  <strong>{{localize "WOD5E_HUD.Settings.PendingTitle"}}</strong>
+                  <small>{{localize "WOD5E_HUD.Settings.PendingGMHint"}}</small>
+                </span>
+                <span class="wod-settings-value">{{pendingCount}}</span>
+              </div>
+            </div>
+          </div>
+        {{/if}}
+
+        <div class="wod-settings-actions">
+          <button type="button" class="wod-settings-btn" data-action="open-store">
+            <i class="fa-solid fa-store"></i>
+            {{localize "WOD5E_HUD.Store.OpenStore"}}
           </button>
         </div>
-      </div>
-    </section>
-  {{/if}}
+
+        <p class="wod-settings-note">{{localize "WOD5E_HUD.Settings.StoreAlphaHint"}}</p>
+      </section>
+
+      {{#if isGM}}
+        <section class="wod-settings-panel" data-tab-panel="locks">
+          <div class="wod-settings-panel-head">
+            <h3>{{localize "WOD5E_HUD.Settings.LocksTitle"}}</h3>
+            <p>{{localize "WOD5E_HUD.Settings.LocksHint"}}</p>
+          </div>
+
+          <div class="wod-settings-group">
+            <header class="wod-settings-group-head">
+              <i class="fa-solid fa-lock"></i>
+              <div>
+                <strong>{{localize "WOD5E_HUD.Settings.LocksGroupSheet"}}</strong>
+                <small>{{localize "WOD5E_HUD.Settings.LocksGroupSheetHint"}}</small>
+              </div>
+              {{> gmBadge}}
+            </header>
+            <div class="wod-settings-rows">
+              <div class="wod-settings-row wod-settings-row--static">
+                <span class="wod-settings-copy">
+                  <strong>{{localize "WOD5E_HUD.Store.LockSheet"}}</strong>
+                  <small>{{localize "WOD5E_HUD.Store.LockSheetHint"}}</small>
+                </span>
+                <div
+                  class="wod-segmented"
+                  role="group"
+                  aria-label="{{localize 'WOD5E_HUD.Store.LockSheet'}}"
+                >
+                  <button
+                    type="button"
+                    class="wod-segmented-option {{#if lockPlayerSheet}}is-active{{/if}}"
+                    data-world-setting-value="lockPlayerSheet"
+                    data-value="true"
+                  >
+                    {{localize "WOD5E_HUD.Settings.StateEnabled"}}
+                  </button>
+                  <button
+                    type="button"
+                    class="wod-segmented-option {{#unless lockPlayerSheet}}is-active{{/unless}}"
+                    data-world-setting-value="lockPlayerSheet"
+                    data-value="false"
+                  >
+                    {{localize "WOD5E_HUD.Settings.StateDisabled"}}
+                  </button>
+                </div>
+              </div>
+
+              <div
+                class="wod-settings-row wod-settings-row--static {{#unless allowResourcesAvailable}}is-locked{{/unless}}"
+              >
+                <span class="wod-settings-copy">
+                  <strong>{{localize "WOD5E_HUD.Store.AllowResources"}}</strong>
+                  <small>{{localize "WOD5E_HUD.Store.AllowResourcesHint"}}</small>
+                </span>
+                <div
+                  class="wod-segmented"
+                  role="group"
+                  aria-label="{{localize 'WOD5E_HUD.Store.AllowResources'}}"
+                >
+                  <button
+                    type="button"
+                    class="wod-segmented-option {{#if allowPlayerResources}}is-active{{/if}}"
+                    data-world-setting-value="allowPlayerResources"
+                    data-value="true"
+                    {{#unless allowResourcesAvailable}}disabled{{/unless}}
+                  >
+                    {{localize "WOD5E_HUD.Settings.StateEnabled"}}
+                  </button>
+                  <button
+                    type="button"
+                    class="wod-segmented-option {{#unless allowPlayerResources}}is-active{{/unless}}"
+                    data-world-setting-value="allowPlayerResources"
+                    data-value="false"
+                    {{#unless allowResourcesAvailable}}disabled{{/unless}}
+                  >
+                    {{localize "WOD5E_HUD.Settings.StateDisabled"}}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="wod-settings-group">
+            <header class="wod-settings-group-head">
+              <i class="fa-solid fa-shield-halved"></i>
+              <div>
+                <strong>{{localize "WOD5E_HUD.Settings.LocksGroupRules"}}</strong>
+                <small>{{localize "WOD5E_HUD.Settings.LocksGroupRulesHint"}}</small>
+              </div>
+            </header>
+            <ul class="wod-settings-list">
+              <li><i class="fa-solid fa-check"></i>{{localize "WOD5E_HUD.Settings.LockNarrative"}}</li>
+              <li><i class="fa-solid fa-check"></i>{{localize "WOD5E_HUD.Settings.LockResources"}}</li>
+              <li><i class="fa-solid fa-check"></i>{{localize "WOD5E_HUD.Settings.LockSystemRolls"}}</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="wod-settings-panel" data-tab-panel="system">
+          <div class="wod-settings-panel-head">
+            <h3>{{localize "WOD5E_HUD.Settings.SystemTitle"}}</h3>
+            <p>{{localize "WOD5E_HUD.Settings.SystemHint"}}</p>
+          </div>
+
+          <div class="wod-settings-group">
+            <header class="wod-settings-group-head">
+              <i class="fa-solid fa-server"></i>
+              <div>
+                <strong>{{localize "WOD5E_HUD.Settings.SystemEnvironment"}}</strong>
+                <small>{{localize "WOD5E_HUD.Settings.SystemEnvironmentHint"}}</small>
+              </div>
+            </header>
+            <dl class="wod-settings-data">
+              {{#each diagnosticsRows}}
+                <div class="wod-settings-data-row">
+                  <dt>{{this.label}}</dt>
+                  <dd>{{this.value}}</dd>
+                </div>
+              {{/each}}
+            </dl>
+          </div>
+
+          <div class="wod-settings-group">
+            <header class="wod-settings-group-head">
+              <i class="fa-solid fa-arrows-rotate"></i>
+              <div>
+                <strong>{{localize "WOD5E_HUD.Settings.SystemUpdates"}}</strong>
+                <small>{{localize "WOD5E_HUD.Settings.SystemUpdatesHint"}}</small>
+              </div>
+              {{> gmBadge}}
+            </header>
+            <div class="wod-settings-rows">
+              <div class="wod-settings-row wod-settings-row--static">
+                <span class="wod-settings-copy">
+                  <strong>{{localize "WOD5E_HUD.Settings.SystemUpdateStatus"}}</strong>
+                  <small>{{updateStatusLabel}}</small>
+                </span>
+                <button
+                  type="button"
+                  class="wod-settings-btn"
+                  data-action="check-update"
+                  {{#if checkingUpdate}}disabled{{/if}}
+                >
+                  <i
+                    class="fa-solid {{#if checkingUpdate}}fa-spinner fa-spin{{else}}fa-arrows-rotate{{/if}}"
+                  ></i>
+                  {{#if checkingUpdate}}{{localize
+                      "WOD5E_HUD.Settings.UpdateCheckingShort"
+                    }}{{else}}{{localize "WOD5E_HUD.Settings.CheckUpdate"}}{{/if}}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="wod-settings-group">
+            <header class="wod-settings-group-head">
+              <i class="fa-solid fa-screwdriver-wrench"></i>
+              <div>
+                <strong>{{localize "WOD5E_HUD.Settings.SystemMaintenance"}}</strong>
+                <small>{{localize "WOD5E_HUD.Settings.SystemMaintenanceHint"}}</small>
+              </div>
+              {{> gmBadge}}
+            </header>
+            <div class="wod-settings-actions">
+              <button type="button" class="wod-settings-btn" data-action="clear-cache">
+                <i class="fa-solid fa-broom"></i>
+                {{localize "WOD5E_HUD.Settings.ClearCache"}}
+              </button>
+              <button type="button" class="wod-settings-btn" data-action="copy-diagnostics">
+                <i class="fa-solid fa-copy"></i>
+                {{localize "WOD5E_HUD.Settings.CopyDiagnostics"}}
+              </button>
+            </div>
+          </div>
+        </section>
+      {{/if}}
+    </div>
+  </div>
 
   <footer class="wod-settings-footer">
-    <button type="button" class="wod-settings-btn wod-settings-reset" data-action="reset-player-settings">
-      <i class="fa-solid fa-rotate-left"></i>
-      {{localize "WOD5E_HUD.Settings.ResetPlayerSettings"}}
-    </button>
-    {{#if isGM}}
-      <button type="button" class="wod-settings-btn wod-settings-reset" data-action="reset-gm-settings">
+    <div class="wod-settings-footer-copy">
+      <strong>{{localize "WOD5E_HUD.Settings.ResetZone"}}</strong>
+      <small>{{localize "WOD5E_HUD.Settings.ResetZoneHint"}}</small>
+    </div>
+    <div class="wod-settings-footer-actions">
+      <button
+        type="button"
+        class="wod-settings-btn wod-settings-reset"
+        data-action="reset-player-settings"
+      >
         <i class="fa-solid fa-rotate-left"></i>
-        {{localize "WOD5E_HUD.Settings.ResetGMSettings"}}
-        {{> gmBadge}}
+        {{localize "WOD5E_HUD.Settings.ResetPlayerSettings"}}
       </button>
-    {{/if}}
+      {{#if isGM}}
+        <button
+          type="button"
+          class="wod-settings-btn wod-settings-reset"
+          data-action="reset-gm-settings"
+        >
+          <i class="fa-solid fa-rotate-left"></i>
+          {{localize "WOD5E_HUD.Settings.ResetGMSettings"}}
+          {{> gmBadge}}
+        </button>
+      {{/if}}
+    </div>
   </footer>
 </div>

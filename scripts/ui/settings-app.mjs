@@ -1,9 +1,13 @@
+import { MODULE_ID, MODULE_TITLE } from '../core/constants.mjs'
 import { getSetting, localize, setSetting } from '../core/utils.mjs'
 import { resetModuleSettings } from '../core/settings.mjs'
+import { checkForModuleUpdate } from '../core/update-check.mjs'
 import { invalidateCatalogCache, storePackOptions } from '../store/catalog.mjs'
+import { isGMOnline, pendingStoreRequests } from '../store/requests.mjs'
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api
 const SETTINGS_DIALOG_CLASSES = ['wod5e', 'wod-store-dialog']
+const GM_TABS = new Set(['locks', 'system'])
 
 /**
  * Player-facing settings window for the HUD.
@@ -18,10 +22,11 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
     window: {
       icon: 'fa-solid fa-gear',
       title: 'WOD5E_HUD.Settings.Title',
-      resizable: false
+      resizable: true
     },
     position: {
-      width: 430
+      width: 780,
+      height: 620
     }
   }
 
@@ -31,7 +36,11 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
     }
   }
 
-  activeTab = 'player'
+  activeTab = 'overview'
+  updateState = 'idle'
+  remoteVersion = ''
+  _checkingUpdate = false
+  _diagnosticsRows = []
 
   constructor({ onChange, onResetPosition, onOpenStore, ...options } = {}) {
     super(options)
@@ -61,39 +70,231 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const lockPlayerSheet = Boolean(getSetting('lockPlayerSheet', false))
     const allowPlayerResources =
       lockPlayerSheet && Boolean(getSetting('allowPlayerResources', false))
+    const storeEnabled = Boolean(getSetting('storeEnabled', true))
+
+    const gmOnline = isGM || isGMOnline()
+    const pending = pendingStoreRequests()
+    const pendingCount = isGM
+      ? pending.length
+      : pending.filter((request) => request.userId === game.user?.id).length
+
+    const moduleVersion = String(game.modules?.get?.(MODULE_ID)?.version ?? '0.0.0')
+    const foundryVersion = String(game.release?.version ?? game.version ?? '—')
+    const systemLabel = `${game.system?.id ?? '—'} ${game.system?.version ?? ''}`.trim()
+    const updateStatusLabel = this.#updateStatusLabel()
+    const updateTone = this.#updateTone()
+    const updateAvailable = this.updateState === 'available'
+
     const tabs = [
       {
-        id: 'player',
-        label: 'WOD5E_HUD.Settings.TabPlayer',
-        icon: 'fa-solid fa-user'
+        id: 'overview',
+        label: localize('WOD5E_HUD.Settings.TabOverview', 'Overview'),
+        hint: localize('WOD5E_HUD.Settings.TabOverviewHint', 'Status of every HUD system'),
+        icon: 'fa-solid fa-compass',
+        badge: ''
+      },
+      {
+        id: 'hud',
+        label: localize('WOD5E_HUD.Settings.TabHud', 'HUD'),
+        hint: localize('WOD5E_HUD.Settings.TabHudHint', 'Interface and scale'),
+        icon: 'fa-solid fa-sliders',
+        badge: ''
+      },
+      {
+        id: 'combat',
+        label: localize('WOD5E_HUD.Settings.TabCombat', 'Combat'),
+        hint: localize('WOD5E_HUD.Settings.TabCombatHint', 'Combat bar and permissions'),
+        icon: 'fa-solid fa-dice-d20',
+        badge: ''
+      },
+      {
+        id: 'store',
+        label: localize('WOD5E_HUD.Settings.TabStore', 'Store'),
+        hint: localize('WOD5E_HUD.Settings.TabStoreHint', 'Catalog, XP and approvals'),
+        icon: 'fa-solid fa-store',
+        badge: pendingCount ? String(pendingCount) : ''
       }
     ]
 
     if (isGM) {
       tabs.push(
         {
-          id: 'gm-table',
-          label: 'WOD5E_HUD.Settings.TabTable',
-          icon: 'fa-solid fa-dice-d20'
+          id: 'locks',
+          label: localize('WOD5E_HUD.Settings.TabLocks', 'Locks'),
+          hint: localize('WOD5E_HUD.Settings.TabLocksHint', 'Sheet editing rules'),
+          icon: 'fa-solid fa-lock',
+          badge: lockPlayerSheet ? '●' : ''
         },
         {
-          id: 'gm-store',
-          label: 'WOD5E_HUD.Settings.TabStore',
-          icon: 'fa-solid fa-store'
-        },
-        {
-          id: 'gm-locks',
-          label: 'WOD5E_HUD.Settings.TabLocks',
-          icon: 'fa-solid fa-lock'
+          id: 'system',
+          label: localize('WOD5E_HUD.Settings.TabSystem', 'System'),
+          hint: localize('WOD5E_HUD.Settings.TabSystemHint', 'Versions and maintenance'),
+          icon: 'fa-solid fa-microchip',
+          badge: updateAvailable ? '!' : ''
         }
       )
     }
+
+    const overviewCards = [
+      {
+        id: 'hud',
+        label: localize('WOD5E_HUD.Settings.CardHud', 'Interface'),
+        hint: localize(
+          'WOD5E_HUD.Settings.CardHudHint',
+          'Hotbar visibility, scale and action bar.'
+        ),
+        icon: 'fa-solid fa-bars-staggered',
+        tone: 'on',
+        status: localize('WOD5E_HUD.Settings.StateActive', 'Active'),
+        tab: 'hud'
+      },
+      {
+        id: 'combat',
+        label: localize('WOD5E_HUD.Settings.CardCombat', 'Combat HUD'),
+        hint: localize(
+          'WOD5E_HUD.Settings.CardCombatHint',
+          'Combat bar state and player permissions.'
+        ),
+        icon: 'fa-solid fa-dice-d20',
+        tone: worldCombatDisabled ? 'off' : 'on',
+        status: worldCombatDisabled
+          ? localize('WOD5E_HUD.Settings.StateOff', 'Off')
+          : localize('WOD5E_HUD.Settings.StateOn', 'On'),
+        tab: 'combat'
+      },
+      {
+        id: 'store',
+        label: localize('WOD5E_HUD.Store.Title', 'Store'),
+        hint: pendingCount
+          ? localize(
+              'WOD5E_HUD.Settings.CardStorePending',
+              '{count} pending request(s).'
+            ).replace('{count}', pendingCount)
+          : localize('WOD5E_HUD.Settings.CardStoreHint', 'Catalog, XP purchases and refunds.'),
+        icon: 'fa-solid fa-store',
+        tone: storeEnabled ? 'on' : 'off',
+        status: storeEnabled
+          ? localize('WOD5E_HUD.Settings.StateEnabled', 'Enabled')
+          : localize('WOD5E_HUD.Settings.StateDisabled', 'Disabled'),
+        tab: 'store'
+      }
+    ]
+
+    if (isGM) {
+      overviewCards.push(
+        {
+          id: 'locks',
+          label: localize('WOD5E_HUD.Settings.CardLocks', 'Sheet locks'),
+          hint: localize('WOD5E_HUD.Settings.CardLocksHint', 'Fields players can edit.'),
+          icon: 'fa-solid fa-lock',
+          tone: lockPlayerSheet ? 'on' : 'neutral',
+          status: lockPlayerSheet
+            ? localize('WOD5E_HUD.Settings.StateLocked', 'Locked')
+            : localize('WOD5E_HUD.Settings.StateUnlocked', 'Unlocked'),
+          tab: 'locks'
+        },
+        {
+          id: 'system',
+          label: localize('WOD5E_HUD.Settings.CardSystem', 'System'),
+          hint: localize('WOD5E_HUD.Settings.CardSystemHint', 'Versions, updates and cache.'),
+          icon: 'fa-solid fa-microchip',
+          tone: updateTone,
+          status: updateStatusLabel,
+          tab: 'system'
+        }
+      )
+    }
+
+    const alerts = []
+    if (!gmOnline) {
+      alerts.push({
+        tone: 'warn',
+        icon: 'fa-solid fa-user-slash',
+        title: localize('WOD5E_HUD.Settings.GMOfflineTitle', 'No GM online'),
+        text: localize(
+          'WOD5E_HUD.Settings.GMOfflineAlert',
+          'Resource purchases wait until a GM connects.'
+        )
+      })
+    }
+    if (isGM && pendingCount) {
+      alerts.push({
+        tone: 'info',
+        icon: 'fa-solid fa-hourglass-half',
+        title: localize('WOD5E_HUD.Settings.PendingTitle', 'Pending requests'),
+        text: localize(
+          'WOD5E_HUD.Settings.PendingAlert',
+          '{count} purchase request(s) waiting for approval.'
+        ).replace('{count}', pendingCount)
+      })
+    }
+
+    const packLabel = selectedPack || localize('WOD5E_HUD.Settings.Automatic', 'Automatic')
+    const diagnosticsRows = [
+      {
+        label: localize('WOD5E_HUD.Settings.DiagnosticsModule', 'Module'),
+        value: `${MODULE_TITLE} ${moduleVersion}`
+      },
+      {
+        label: localize('WOD5E_HUD.Settings.DiagnosticsFoundry', 'Foundry VTT'),
+        value: foundryVersion
+      },
+      {
+        label: localize('WOD5E_HUD.Settings.DiagnosticsSystem', 'Game system'),
+        value: systemLabel
+      },
+      {
+        label: localize('WOD5E_HUD.Settings.DiagnosticsGM', 'GM online'),
+        value: gmOnline
+          ? localize('WOD5E_HUD.Settings.Yes', 'Yes')
+          : localize('WOD5E_HUD.Settings.No', 'No')
+      },
+      {
+        label: localize('WOD5E_HUD.Settings.DiagnosticsPending', 'Pending store requests'),
+        value: String(pendingCount)
+      },
+      {
+        label: localize('WOD5E_HUD.Settings.DiagnosticsStore', 'Store'),
+        value: storeEnabled
+          ? localize('WOD5E_HUD.Settings.StateEnabled', 'Enabled')
+          : localize('WOD5E_HUD.Settings.StateDisabled', 'Disabled')
+      },
+      {
+        label: localize('WOD5E_HUD.Settings.DiagnosticsCatalog', 'Store catalog'),
+        value: packLabel
+      },
+      {
+        label: localize('WOD5E_HUD.Settings.DiagnosticsLock', 'Sheet lock'),
+        value: lockPlayerSheet
+          ? localize('WOD5E_HUD.Settings.StateLocked', 'Locked')
+          : localize('WOD5E_HUD.Settings.StateUnlocked', 'Unlocked')
+      },
+      {
+        label: localize('WOD5E_HUD.Settings.DiagnosticsUpdate', 'Update check'),
+        value: updateStatusLabel
+      }
+    ]
+    this._diagnosticsRows = diagnosticsRows
 
     return {
       ...data,
       isGM,
       tabs,
       activeTab: this.activeTab,
+      moduleVersion,
+      foundryVersion,
+      systemLabel,
+      gmOnline,
+      pendingCount,
+      overviewCards,
+      alerts,
+      diagnosticsRows,
+      updateState: this.updateState,
+      updateStatusLabel,
+      updateTone,
+      updateAvailable,
+      updateRemoteVersion: this.remoteVersion,
+      checkingUpdate: this._checkingUpdate,
       combatHud: worldCombatDisabled
         ? false
         : !isGM && !allowCombatToggle
@@ -111,7 +312,7 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
         { id: 'large', label: 'WOD5E_HUD.Settings.ScaleLarge', active: uiScale === 'large' }
       ],
       allowCombatToggle,
-      storeEnabled: Boolean(getSetting('storeEnabled', true)),
+      storeEnabled,
       lockPlayerSheet,
       allowPlayerResources,
       allowResourcesAvailable: lockPlayerSheet,
@@ -146,6 +347,13 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
       button.addEventListener('click', (event) => {
         event.preventDefault()
         this.activateTab(button.dataset.tab)
+      })
+    })
+
+    element.querySelectorAll('[data-tab-jump]').forEach((button) => {
+      button.addEventListener('click', (event) => {
+        event.preventDefault()
+        this.activateTab(button.dataset.tabJump)
       })
     })
 
@@ -262,7 +470,110 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
         await this.onOpenStore()
       })
 
+    element
+      .querySelector('[data-action="check-update"]')
+      ?.addEventListener('click', (event) => {
+        event.preventDefault()
+        this.#checkUpdate()
+      })
+
+    element.querySelector('[data-action="clear-cache"]')?.addEventListener('click', (event) => {
+      event.preventDefault()
+      this.#clearCache()
+    })
+
+    element
+      .querySelector('[data-action="copy-diagnostics"]')
+      ?.addEventListener('click', (event) => {
+        event.preventDefault()
+        this.#copyDiagnostics()
+      })
+
     this.activateTab(this.activeTab)
+  }
+
+  #updateStatusLabel() {
+    if (this.updateState === 'checking') {
+      return localize('WOD5E_HUD.Settings.UpdateChecking', 'Checking for updates...')
+    }
+    if (this.updateState === 'current') {
+      return localize('WOD5E_HUD.Settings.UpdateCurrent', 'Module is up to date.')
+    }
+    if (this.updateState === 'available') {
+      return localize(
+        'WOD5E_HUD.Settings.UpdateAvailableVersion',
+        'Version {version} is available.'
+      ).replace('{version}', this.remoteVersion)
+    }
+    if (this.updateState === 'error') {
+      return localize('WOD5E_HUD.Settings.UpdateFailed', 'Could not check for updates.')
+    }
+    return localize('WOD5E_HUD.Settings.UpdateIdle', 'Not checked yet.')
+  }
+
+  #updateTone() {
+    if (this.updateState === 'available') return 'warn'
+    if (this.updateState === 'error') return 'warn'
+    if (this.updateState === 'current') return 'on'
+    return 'neutral'
+  }
+
+  async #checkUpdate() {
+    if (this._checkingUpdate || !game.user?.isGM) return
+    this._checkingUpdate = true
+    this.updateState = 'checking'
+    this.render(true)
+    try {
+      const result = await checkForModuleUpdate({ notify: true })
+      if (result?.available) {
+        this.updateState = 'available'
+        this.remoteVersion = String(result.remoteVersion ?? '')
+      } else if (result?.error || result?.reason === 'no-repository') {
+        this.updateState = 'error'
+      } else {
+        this.updateState = 'current'
+      }
+    } catch (error) {
+      console.warn('WOD5E HUD | update check failed', error)
+      this.updateState = 'error'
+    } finally {
+      this._checkingUpdate = false
+      this.render(true)
+    }
+  }
+
+  #clearCache() {
+    invalidateCatalogCache()
+    ui.notifications?.info?.(
+      localize('WOD5E_HUD.Settings.CacheCleared', 'Store catalog cache cleared.')
+    )
+  }
+
+  #diagnosticsText() {
+    const rows = this._diagnosticsRows ?? []
+    return [
+      `${MODULE_TITLE} — diagnostics`,
+      ...rows.map((row) => `${row.label}: ${row.value}`)
+    ].join('\n')
+  }
+
+  async #copyDiagnostics() {
+    const text = this.#diagnosticsText()
+    try {
+      if (game.clipboard?.copyPlainText) {
+        await game.clipboard.copyPlainText(text)
+      } else {
+        await navigator.clipboard.writeText(text)
+      }
+      ui.notifications?.info?.(
+        localize('WOD5E_HUD.Settings.DiagnosticsCopied', 'Diagnostics copied to the clipboard.')
+      )
+    } catch (error) {
+      console.warn('WOD5E HUD | could not copy diagnostics', error)
+      ui.notifications?.warn?.(
+        localize('WOD5E_HUD.Settings.DiagnosticsCopyFailed', 'Could not copy diagnostics.')
+      )
+    }
   }
 
   async #resetSettings(scope) {
@@ -313,9 +624,8 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
     )
   }
 
-  activateTab(tab = 'player') {
-    const gmTabs = new Set(['gm-table', 'gm-store', 'gm-locks'])
-    this.activeTab = !game.user?.isGM && gmTabs.has(tab) ? 'player' : tab
+  activateTab(tab = 'overview') {
+    this.activeTab = !game.user?.isGM && GM_TABS.has(tab) ? 'overview' : tab
     const element = this.element
     if (!element) return
 
