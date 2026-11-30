@@ -1,0 +1,116 @@
+<div class="wod-debug">
+  <header class="wod-debug-header">
+    <div class="wod-debug-brand">
+      <span class="wod-debug-brand-icon"><i class="fa-solid fa-bug"></i></span>
+      <div class="wod-debug-brand-copy">
+        <h2>{{localize "WOD5E_HUD.Debug.Title"}}</h2>
+        <p>{{localize "WOD5E_HUD.Debug.Subtitle"}}</p>
+      </div>
+    </div>
+    <div class="wod-debug-badges">
+      <span class="wod-debug-chip">
+        <i class="fa-solid fa-cube"></i>{{environment.moduleVersion}}
+      </span>
+      <span class="wod-debug-chip">
+        <i class="fa-solid fa-dice-d20"></i>{{environment.foundryVersion}}
+      </span>
+      {{#if isGM}}
+        <span class="wod-debug-chip is-on">
+          <i class="fa-solid fa-crown"></i>{{localize "WOD5E_HUD.Debug.GM"}}
+        </span>
+      {{else}}
+        <span class="wod-debug-chip is-off">
+          <i class="fa-solid fa-user"></i>{{localize "WOD5E_HUD.Debug.Player"}}
+        </span>
+      {{/if}}
+    </div>
+  </header>
+
+  <div class="wod-debug-body">
+    <div class="wod-debug-sections">
+      {{#each sections}}
+        <section class="wod-debug-group">
+          <header class="wod-debug-group-head">
+            <strong>{{this.label}}</strong>
+            <small>{{this.hint}}</small>
+          </header>
+
+          {{#if this.showVersion}}
+            <label class="wod-debug-field">
+              <span>{{localize "WOD5E_HUD.Debug.SimulatedVersion"}}</span>
+              <input
+                type="text"
+                value="{{../version}}"
+                data-debug-version
+                spellcheck="false"
+                autocomplete="off"
+              />
+            </label>
+          {{/if}}
+
+          <div class="wod-debug-actions">
+            {{#each this.actions}}
+              <button
+                type="button"
+                class="wod-debug-action {{#if this.danger}}is-danger{{/if}}"
+                data-debug-action="{{this.id}}"
+                {{#if this.disabled}}disabled{{/if}}
+                {{#if this.disabledReason}}data-tooltip="{{this.disabledReason}}" title="{{this.disabledReason}}"{{/if}}
+              >
+                <span class="wod-debug-action-icon"><i class="{{this.icon}}"></i></span>
+                <span class="wod-debug-action-copy">
+                  <strong>{{this.label}}</strong>
+                  <small>{{this.hint}}</small>
+                </span>
+                {{#if this.gmOnly}}
+                  <span class="wod-debug-tag">{{localize "WOD5E_HUD.Debug.GMOnlyShort"}}</span>
+                {{/if}}
+                <i class="fa-solid fa-chevron-right wod-debug-action-chevron"></i>
+              </button>
+            {{/each}}
+          </div>
+        </section>
+      {{/each}}
+    </div>
+
+    <aside class="wod-debug-side">
+      <section class="wod-debug-group">
+        <header class="wod-debug-group-head">
+          <strong>{{localize "WOD5E_HUD.Debug.Environment"}}</strong>
+          <small>{{localize "WOD5E_HUD.Debug.EnvironmentHint"}}</small>
+        </header>
+        <dl class="wod-debug-data">
+          {{#each diagnosticsRows}}
+            <div class="wod-debug-data-row">
+              <dt>{{this.label}}</dt>
+              <dd>{{this.value}}</dd>
+            </div>
+          {{/each}}
+        </dl>
+      </section>
+
+      <section class="wod-debug-group">
+        <header class="wod-debug-group-head">
+          <strong>{{localize "WOD5E_HUD.Debug.Tips"}}</strong>
+          <small>{{localize "WOD5E_HUD.Debug.TipsHint"}}</small>
+        </header>
+        <p class="wod-debug-note">{{commandHint}}</p>
+      </section>
+    </aside>
+  </div>
+
+  {{#if lastResult}}
+    <div class="wod-debug-result is-{{lastResult.tone}}">
+      <i class="{{lastResult.icon}}"></i>
+      <span>{{lastResult.text}}</span>
+    </div>
+  {{/if}}
+
+  <footer class="wod-debug-footer">
+    <small>{{commandHint}}</small>
+    <button type="button" class="wod-debug-close" data-action="close">
+      <i class="fa-solid fa-xmark"></i>
+      {{localize "WOD5E_HUD.Debug.Close"}}
+    </button>
+  </footer>
+</div>

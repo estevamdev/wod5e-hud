@@ -17,7 +17,8 @@ export const STORE_TYPE_KEYS = {
   gear: 'WOD5E_HUD.Store.Type.Gear',
   bloodPotency: 'WOD5E_HUD.Store.Type.BloodPotency',
   humanity: 'WOD5E_HUD.Store.Type.Humanity',
-  manual: 'WOD5E_HUD.Store.Type.Manual'
+  manual: 'WOD5E_HUD.Store.Type.Manual',
+  test: 'WOD5E_HUD.Debug.RequestType'
 }
 
 export function storeTypeLabel(type) {

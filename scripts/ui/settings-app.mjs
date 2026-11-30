@@ -1,4 +1,9 @@
-import { MODULE_ID, MODULE_TITLE } from '../core/constants.mjs'
+import {
+  buildDiagnostics,
+  copyText,
+  diagnosticsText,
+  environmentInfo
+} from '../core/diagnostics.mjs'
 import { getSetting, localize, setSetting } from '../core/utils.mjs'
 import { resetModuleSettings } from '../core/settings.mjs'
 import { checkForModuleUpdate } from '../core/update-check.mjs'
@@ -78,9 +83,8 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
       ? pending.length
       : pending.filter((request) => request.userId === game.user?.id).length
 
-    const moduleVersion = String(game.modules?.get?.(MODULE_ID)?.version ?? '0.0.0')
-    const foundryVersion = String(game.release?.version ?? game.version ?? '—')
-    const systemLabel = `${game.system?.id ?? '—'} ${game.system?.version ?? ''}`.trim()
+    const environment = environmentInfo()
+    const { moduleVersion, foundryVersion } = environment
     const updateStatusLabel = this.#updateStatusLabel()
     const updateTone = this.#updateTone()
     const updateAvailable = this.updateState === 'available'
@@ -230,50 +234,14 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
     }
 
     const packLabel = selectedPack || localize('WOD5E_HUD.Settings.Automatic', 'Automatic')
-    const diagnosticsRows = [
-      {
-        label: localize('WOD5E_HUD.Settings.DiagnosticsModule', 'Module'),
-        value: `${MODULE_TITLE} ${moduleVersion}`
-      },
-      {
-        label: localize('WOD5E_HUD.Settings.DiagnosticsFoundry', 'Foundry VTT'),
-        value: foundryVersion
-      },
-      {
-        label: localize('WOD5E_HUD.Settings.DiagnosticsSystem', 'Game system'),
-        value: systemLabel
-      },
-      {
-        label: localize('WOD5E_HUD.Settings.DiagnosticsGM', 'GM online'),
-        value: gmOnline
-          ? localize('WOD5E_HUD.Settings.Yes', 'Yes')
-          : localize('WOD5E_HUD.Settings.No', 'No')
-      },
-      {
-        label: localize('WOD5E_HUD.Settings.DiagnosticsPending', 'Pending store requests'),
-        value: String(pendingCount)
-      },
-      {
-        label: localize('WOD5E_HUD.Settings.DiagnosticsStore', 'Store'),
-        value: storeEnabled
-          ? localize('WOD5E_HUD.Settings.StateEnabled', 'Enabled')
-          : localize('WOD5E_HUD.Settings.StateDisabled', 'Disabled')
-      },
-      {
-        label: localize('WOD5E_HUD.Settings.DiagnosticsCatalog', 'Store catalog'),
-        value: packLabel
-      },
-      {
-        label: localize('WOD5E_HUD.Settings.DiagnosticsLock', 'Sheet lock'),
-        value: lockPlayerSheet
-          ? localize('WOD5E_HUD.Settings.StateLocked', 'Locked')
-          : localize('WOD5E_HUD.Settings.StateUnlocked', 'Unlocked')
-      },
-      {
-        label: localize('WOD5E_HUD.Settings.DiagnosticsUpdate', 'Update check'),
-        value: updateStatusLabel
-      }
-    ]
+    const diagnosticsRows = buildDiagnostics({
+      gmOnline,
+      pendingCount,
+      storeEnabled,
+      sheetLocked: lockPlayerSheet,
+      catalogLabel: packLabel,
+      updateLabel: updateStatusLabel
+    })
     this._diagnosticsRows = diagnosticsRows
 
     return {
@@ -283,7 +251,6 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
       activeTab: this.activeTab,
       moduleVersion,
       foundryVersion,
-      systemLabel,
       gmOnline,
       pendingCount,
       overviewCards,
@@ -489,6 +456,15 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
         this.#copyDiagnostics()
       })
 
+    element
+      .querySelector('[data-action="open-debug"]')
+      ?.addEventListener('click', async (event) => {
+        event.preventDefault()
+        this.close()
+        const { openDebugMenu } = await import('./debug-menu-app.mjs')
+        openDebugMenu()
+      })
+
     this.activateTab(this.activeTab)
   }
 
@@ -549,22 +525,10 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
     )
   }
 
-  #diagnosticsText() {
-    const rows = this._diagnosticsRows ?? []
-    return [
-      `${MODULE_TITLE} — diagnostics`,
-      ...rows.map((row) => `${row.label}: ${row.value}`)
-    ].join('\n')
-  }
-
   async #copyDiagnostics() {
-    const text = this.#diagnosticsText()
+    const text = diagnosticsText(this._diagnosticsRows)
     try {
-      if (game.clipboard?.copyPlainText) {
-        await game.clipboard.copyPlainText(text)
-      } else {
-        await navigator.clipboard.writeText(text)
-      }
+      await copyText(text)
       ui.notifications?.info?.(
         localize('WOD5E_HUD.Settings.DiagnosticsCopied', 'Diagnostics copied to the clipboard.')
       )

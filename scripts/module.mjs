@@ -8,6 +8,7 @@ import { registerExternalChangeWatcher } from './store/external-watch.mjs'
 import { registerStoreRequestNotifier } from './ui/store-request-notifier.mjs'
 import { registerSheetLocks } from './store/sheet-lock.mjs'
 import { isActorSheet, registerSheetStoreButton } from './store/sheet-store-button.mjs'
+import { openDebugMenu, registerDebugCommands } from './ui/debug-menu-app.mjs'
 
 let activeHud = null
 let api = null
@@ -39,11 +40,21 @@ function registerKeybindings() {
       return true
     }
   })
+
+  game.keybindings.register(MODULE_ID, 'openDebugMenu', {
+    name: 'WOD5E_HUD.Debug.Title',
+    editable: [{ key: 'KeyD', modifiers: ['Alt', 'Shift'] }],
+    onDown: () => {
+      api?.openDebugMenu()
+      return true
+    }
+  })
 }
 
 Hooks.once('init', () => {
   registerSettings()
   registerKeybindings()
+  registerDebugCommands()
   console.log(`${MODULE_TITLE} | initializing`)
 })
 
@@ -73,6 +84,7 @@ Hooks.once('ready', async () => {
       refresh: () => hud.refresh({ animate: true }),
       openSearch: () => hud.openSearch(),
       openSettings: () => hud.openSettings(),
+      openDebugMenu: () => openDebugMenu(),
       getActiveActor: () => hud.actor,
       getActiveToken: () => hud.token,
       checkForUpdate: (options) => checkForModuleUpdate(options),

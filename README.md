@@ -55,12 +55,10 @@ for pending purchase requests. A newer version shows the update notice with
 installed and available versions. If the module is already current, no
 notification is shown. A failed check is reported.
 
-For a console test as GM:
-
-```js
-game.wod5eHud.simulateUpdateAvailable('0.8.0')
-game.wod5eHud.checkForUpdate()
-```
+For development, open the **DEBUG MENU** with `/hud-debug`, `Alt+Shift+D`, or
+`game.wod5eHud.openDebugMenu()`. The menu runs the update simulation, the real
+update check, test purchase requests and client checks without console commands.
+See `docs/debug-menu.md` for the current actions.
 
 ### XP Store
 
@@ -250,3 +248,6 @@ directory and enable it in the world.
 - Work happens on `dev`. The `main` branch holds the production module files.
 - Releases are tags `vX.Y.Z` matching `module.json`. The release description
   comes from `RELEASE_NOTES.md`.
+- Use the **DEBUG MENU** (`/hud-debug`, `Alt+Shift+D` or
+  `game.wod5eHud.openDebugMenu()`) for in-game checks. See
+  `docs/debug-menu.md` to add new tests.

@@ -70,6 +70,60 @@ export async function requestStorePurchase(actor, payload, summary) {
   return request
 }
 
+function testRequestActor(actor = null) {
+  if (actor?.type === 'vampire') return actor
+  const controlled = globalThis.canvas?.tokens?.controlled?.find(
+    (token) => token.actor?.type === 'vampire'
+  )?.actor
+  if (controlled) return controlled
+  const character = globalThis.game?.user?.character
+  if (character?.type === 'vampire') return character
+  return [...(globalThis.game?.actors ?? [])].find((entry) => entry.type === 'vampire') ?? null
+}
+
+export async function createTestStoreRequest(actor = null) {
+  if (!globalThis.game?.user?.isGM) {
+    throw new Error(localize('WOD5E_HUD.Debug.GMOnly', 'Only the GM can run this test.'))
+  }
+  const target = testRequestActor(actor)
+  if (!target) {
+    throw new Error(
+      localize('WOD5E_HUD.Debug.NoActor', 'No vampire actor found for the test request.')
+    )
+  }
+
+  const id = globalThis.foundry?.utils?.randomID?.(16) ?? `${Date.now()}${Math.random()}`
+  const request = {
+    id,
+    key: `test:${id}`,
+    actorId: target.id,
+    actorName: target.name,
+    actorImg: target.img ?? '',
+    userId: globalThis.game?.user?.id ?? null,
+    userName: globalThis.game?.user?.name ?? '',
+    createdAt: Date.now(),
+    status: 'pending',
+    label: localize('WOD5E_HUD.Debug.TestRequestLabel', 'Test purchase request'),
+    type: 'test',
+    cost: 0,
+    payment: 'resources',
+    resourceLevel: 1,
+    payload: { kind: 'test' },
+    test: true
+  }
+
+  await saveStoreRequests([...getStoreRequests(), request])
+  return request
+}
+
+export async function clearTestStoreRequests() {
+  if (!globalThis.game?.user?.isGM) return 0
+  const requests = getStoreRequests()
+  const remaining = requests.filter((request) => !request.test)
+  if (remaining.length !== requests.length) await saveStoreRequests(remaining)
+  return requests.length - remaining.length
+}
+
 async function receiveStoreRequest(request) {
   if (!globalThis.game?.user?.isGM) return
   if (!request?.id || !request.actorId) return
@@ -166,13 +220,19 @@ async function removeRequest(requestId, status) {
 
 export async function approveStoreRequest(requestId) {
   if (!globalThis.game?.user?.isGM) return null
-  if (!getSetting('storeEnabled', true)) {
-    throw new Error(localize('WOD5E_HUD.Store.Disabled', 'The store is disabled by the GM.'))
-  }
   const request = getStoreRequests().find(
     (entry) => entry.id === requestId && entry.status === 'pending'
   )
   if (!request) return null
+
+  if (request.test || request.payload?.kind === 'test') {
+    await removeRequest(requestId, 'approved')
+    return request
+  }
+
+  if (!getSetting('storeEnabled', true)) {
+    throw new Error(localize('WOD5E_HUD.Store.Disabled', 'The store is disabled by the GM.'))
+  }
 
   const actor = globalThis.game?.actors?.get?.(request.actorId)
   if (!actor) {

@@ -36,6 +36,11 @@ module-styled notification panel with **Approve** and **Reject** buttons. The
 panel listens to the `storeRequests` world setting, so it also refreshes when a
 request is approved or rejected from the store.
 
+For testing, open the **DEBUG MENU** (`/hud-debug` or Settings → System) and use
+**Create test purchase request**. Test requests can be approved or rejected
+without changing an actor, and **Clear test requests** removes only those
+entries.
+
 Files:
 
 - `scripts/ui/store-request-notifier.mjs` — panel lifecycle and actions.
