@@ -60,7 +60,7 @@ class StoreRequestNotifier {
   }
 
   async addUpdate(notice) {
-    if (!globalThis.game?.user?.isGM || !notice) return
+    if (!notice) return
     if (!notice.simulated) {
       this._updates = this._updates.filter(
         (entry) =>
@@ -80,13 +80,15 @@ class StoreRequestNotifier {
       },
       ...this._updates
     ].slice(0, 5)
-    await this.render(pendingStoreRequests())
+    const requests = globalThis.game?.user?.isGM ? pendingStoreRequests() : []
+    await this.render(requests)
   }
 
   async refresh({ show = true } = {}) {
-    if (!globalThis.game?.user?.isGM) return this.hide()
+    const isGM = Boolean(globalThis.game?.user?.isGM)
+    if (!isGM && this._updates.length === 0) return this.hide()
 
-    const requests = pendingStoreRequests()
+    const requests = isGM ? pendingStoreRequests() : []
     const current = new Set(requests.map((request) => request.id))
     const hasNew = requests.some((request) => !this._known.has(request.id))
     this._known = current
@@ -152,7 +154,7 @@ class StoreRequestNotifier {
     if (action === 'dismiss-update') {
       const updateId = button.closest('[data-update-id]')?.dataset.updateId
       this._updates = this._updates.filter((entry) => entry.id !== updateId)
-      const requests = pendingStoreRequests()
+      const requests = globalThis.game?.user?.isGM ? pendingStoreRequests() : []
       if (this._updates.length === 0 && requests.length === 0) this.hide()
       else await this.render(requests)
       return

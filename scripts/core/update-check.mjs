@@ -41,13 +41,6 @@ function updateNotificationText({ remoteVersion, localVersion, simulated = false
 }
 
 function emitUpdateNotice(notice) {
-  if (!globalThis.game?.user?.isGM) {
-    globalThis.ui?.notifications?.warn?.(
-      localize('WOD5E_HUD.Update.GMOnly', 'Only the GM can receive module update notices.')
-    )
-    return null
-  }
-
   Hooks.callAll(UPDATE_HOOK, notice)
   return notice
 }
@@ -64,8 +57,6 @@ function updateAvailableNotice({ remoteVersion, localVersion, simulated = false,
 }
 
 export async function checkForModuleUpdate({ notify = true } = {}) {
-  if (!globalThis.game?.user?.isGM) return { available: false, reason: 'not-gm' }
-
   const module = globalThis.game?.modules?.get?.(MODULE_ID)
   const localVersion = String(module?.version ?? '0.0.0')
   const repo = moduleRepository()

@@ -191,7 +191,13 @@
       "SystemMaintenance": "Maintenance",
       "SystemMaintenanceHint": "Clear cached data or copy diagnostics.",
       "ResetZone": "Restore defaults",
-      "ResetZoneHint": "Reset this client or the world settings."
+      "ResetZoneHint": "Reset this client or the world settings.",
+      "TabCombatPlayerHint": "Combat bar on this client",
+      "TabStorePlayerHint": "Catalog and purchases",
+      "CardCombatPlayerHint": "Show or hide the combat bar on this client.",
+      "StorePlayerHint": "Browse the catalog and spend XP or Resources.",
+      "StoreGroupPlayer": "Store access",
+      "StoreGroupPlayerHint": "Open the store to browse and buy."
     },
     "Update": {
       "Notice": "Update available for {module}: {installed} → {available}.",

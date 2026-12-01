@@ -46,6 +46,7 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
   remoteVersion = ''
   _checkingUpdate = false
   _diagnosticsRows = []
+  _tabIds = new Set()
 
   constructor({ onChange, onResetPosition, onOpenStore, ...options } = {}) {
     super(options)
@@ -76,12 +77,15 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const allowPlayerResources =
       lockPlayerSheet && Boolean(getSetting('allowPlayerResources', false))
     const storeEnabled = Boolean(getSetting('storeEnabled', true))
+    const canToggleCombat = !worldCombatDisabled && (isGM || allowCombatToggle)
+    const combatHud = worldCombatDisabled
+      ? false
+      : !isGM && !allowCombatToggle
+        ? true
+        : Boolean(getSetting('combatHud', true))
 
     const gmOnline = isGM || isGMOnline()
-    const pending = pendingStoreRequests()
-    const pendingCount = isGM
-      ? pending.length
-      : pending.filter((request) => request.userId === game.user?.id).length
+    const pendingCount = isGM ? pendingStoreRequests().length : 0
 
     const environment = environmentInfo()
     const { moduleVersion, foundryVersion } = environment
@@ -103,22 +107,32 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
         hint: localize('WOD5E_HUD.Settings.TabHudHint', 'Interface and scale'),
         icon: 'fa-solid fa-sliders',
         badge: ''
-      },
-      {
-        id: 'combat',
-        label: localize('WOD5E_HUD.Settings.TabCombat', 'Combat'),
-        hint: localize('WOD5E_HUD.Settings.TabCombatHint', 'Combat bar and permissions'),
-        icon: 'fa-solid fa-dice-d20',
-        badge: ''
-      },
-      {
-        id: 'store',
-        label: localize('WOD5E_HUD.Settings.TabStore', 'Store'),
-        hint: localize('WOD5E_HUD.Settings.TabStoreHint', 'Catalog, XP and approvals'),
-        icon: 'fa-solid fa-store',
-        badge: pendingCount ? String(pendingCount) : ''
       }
     ]
+
+    if (isGM || canToggleCombat) {
+      tabs.push({
+        id: 'combat',
+        label: localize('WOD5E_HUD.Settings.TabCombat', 'Combat'),
+        hint: isGM
+          ? localize('WOD5E_HUD.Settings.TabCombatHint', 'Combat bar and permissions')
+          : localize('WOD5E_HUD.Settings.TabCombatPlayerHint', 'Combat bar on this client'),
+        icon: 'fa-solid fa-dice-d20',
+        badge: ''
+      })
+    }
+
+    if (isGM || storeEnabled) {
+      tabs.push({
+        id: 'store',
+        label: localize('WOD5E_HUD.Settings.TabStore', 'Store'),
+        hint: isGM
+          ? localize('WOD5E_HUD.Settings.TabStoreHint', 'Catalog, XP and approvals')
+          : localize('WOD5E_HUD.Settings.TabStorePlayerHint', 'Catalog and purchases'),
+        icon: 'fa-solid fa-store',
+        badge: isGM && pendingCount ? String(pendingCount) : ''
+      })
+    }
 
     if (isGM) {
       tabs.push(
@@ -139,6 +153,8 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
       )
     }
 
+    this._tabIds = new Set(tabs.map((tab) => tab.id))
+
     const overviewCards = [
       {
         id: 'hud',
@@ -151,38 +167,56 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
         tone: 'on',
         status: localize('WOD5E_HUD.Settings.StateActive', 'Active'),
         tab: 'hud'
-      },
-      {
-        id: 'combat',
-        label: localize('WOD5E_HUD.Settings.CardCombat', 'Combat HUD'),
-        hint: localize(
-          'WOD5E_HUD.Settings.CardCombatHint',
-          'Combat bar state and player permissions.'
-        ),
-        icon: 'fa-solid fa-dice-d20',
-        tone: worldCombatDisabled ? 'off' : 'on',
-        status: worldCombatDisabled
-          ? localize('WOD5E_HUD.Settings.StateOff', 'Off')
-          : localize('WOD5E_HUD.Settings.StateOn', 'On'),
-        tab: 'combat'
-      },
-      {
-        id: 'store',
-        label: localize('WOD5E_HUD.Store.Title', 'Store'),
-        hint: pendingCount
-          ? localize(
-              'WOD5E_HUD.Settings.CardStorePending',
-              '{count} pending request(s).'
-            ).replace('{count}', pendingCount)
-          : localize('WOD5E_HUD.Settings.CardStoreHint', 'Catalog, XP purchases and refunds.'),
-        icon: 'fa-solid fa-store',
-        tone: storeEnabled ? 'on' : 'off',
-        status: storeEnabled
-          ? localize('WOD5E_HUD.Settings.StateEnabled', 'Enabled')
-          : localize('WOD5E_HUD.Settings.StateDisabled', 'Disabled'),
-        tab: 'store'
       }
     ]
+
+    if (isGM || canToggleCombat) {
+      const combatOn = isGM ? !worldCombatDisabled : combatHud
+      overviewCards.push({
+        id: 'combat',
+        label: localize('WOD5E_HUD.Settings.CardCombat', 'Combat HUD'),
+        hint: isGM
+          ? localize(
+              'WOD5E_HUD.Settings.CardCombatHint',
+              'Combat bar state and player permissions.'
+            )
+          : localize(
+              'WOD5E_HUD.Settings.CardCombatPlayerHint',
+              'Show or hide the combat bar on this client.'
+            ),
+        icon: 'fa-solid fa-dice-d20',
+        tone: combatOn ? 'on' : 'off',
+        status: combatOn
+          ? localize('WOD5E_HUD.Settings.StateOn', 'On')
+          : localize('WOD5E_HUD.Settings.StateOff', 'Off'),
+        tab: 'combat'
+      })
+    }
+
+    if (isGM || storeEnabled) {
+      overviewCards.push({
+        id: 'store',
+        label: localize('WOD5E_HUD.Store.Title', 'Store'),
+        hint:
+          isGM && pendingCount
+            ? localize(
+                'WOD5E_HUD.Settings.CardStorePending',
+                '{count} pending request(s).'
+              ).replace('{count}', pendingCount)
+            : localize(
+                'WOD5E_HUD.Settings.CardStoreHint',
+                'Catalog, XP purchases and refunds.'
+              ),
+        icon: 'fa-solid fa-store',
+        tone: storeEnabled ? 'on' : 'off',
+        status: isGM
+          ? storeEnabled
+            ? localize('WOD5E_HUD.Settings.StateEnabled', 'Enabled')
+            : localize('WOD5E_HUD.Settings.StateDisabled', 'Disabled')
+          : localize('WOD5E_HUD.Store.Available', 'Available'),
+        tab: 'store'
+      })
+    }
 
     if (isGM) {
       overviewCards.push(
@@ -262,11 +296,7 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
       updateAvailable,
       updateRemoteVersion: this.remoteVersion,
       checkingUpdate: this._checkingUpdate,
-      combatHud: worldCombatDisabled
-        ? false
-        : !isGM && !allowCombatToggle
-          ? true
-          : Boolean(getSetting('combatHud', true)),
+      combatHud,
       hideHotbar: Boolean(getSetting('hideHotbar', false)),
       minimalActions: Boolean(getSetting('minimalActions', false)),
       scaleOptions: [
@@ -299,7 +329,7 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
           active: worldCombatDisabled
         }
       ],
-      canToggleCombat: !worldCombatDisabled && (isGM || allowCombatToggle),
+      canToggleCombat,
       combatLockedByForce: worldCombatDisabled,
       combatLockedByPermission: !worldCombatDisabled && !isGM && !allowCombatToggle
     }
@@ -589,7 +619,8 @@ export class Wod5eSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) 
   }
 
   activateTab(tab = 'overview') {
-    this.activeTab = !game.user?.isGM && GM_TABS.has(tab) ? 'overview' : tab
+    const requested = this._tabIds?.has(tab) ? tab : 'overview'
+    this.activeTab = !game.user?.isGM && GM_TABS.has(requested) ? 'overview' : requested
     const element = this.element
     if (!element) return
 

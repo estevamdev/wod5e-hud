@@ -338,24 +338,30 @@
       <section class="wod-settings-panel" data-tab-panel="store">
         <div class="wod-settings-panel-head">
           <h3>{{localize "WOD5E_HUD.Settings.StorePanelTitle"}}</h3>
-          <p>{{localize "WOD5E_HUD.Settings.StorePanelHint"}}</p>
+          <p>
+            {{#if isGM}}
+              {{localize "WOD5E_HUD.Settings.StorePanelHint"}}
+            {{else}}
+              {{localize "WOD5E_HUD.Settings.StorePlayerHint"}}
+            {{/if}}
+          </p>
         </div>
 
-        <div class="wod-settings-group">
-          <header class="wod-settings-group-head">
-            <i class="fa-solid fa-scale-balanced"></i>
-            <div>
-              <strong>{{localize "WOD5E_HUD.Settings.StoreGroupAccess"}}</strong>
-              <small>{{localize "WOD5E_HUD.Settings.StoreGroupAccessHint"}}</small>
-            </div>
-          </header>
-          <div class="wod-settings-rows">
-            <div class="wod-settings-row wod-settings-row--static">
-              <span class="wod-settings-copy">
-                <strong>{{localize "WOD5E_HUD.Store.Enabled"}}</strong>
-                <small>{{localize "WOD5E_HUD.Store.EnabledHint"}}</small>
-              </span>
-              {{#if isGM}}
+        {{#if isGM}}
+          <div class="wod-settings-group">
+            <header class="wod-settings-group-head">
+              <i class="fa-solid fa-scale-balanced"></i>
+              <div>
+                <strong>{{localize "WOD5E_HUD.Settings.StoreGroupAccess"}}</strong>
+                <small>{{localize "WOD5E_HUD.Settings.StoreGroupAccessHint"}}</small>
+              </div>
+            </header>
+            <div class="wod-settings-rows">
+              <div class="wod-settings-row wod-settings-row--static">
+                <span class="wod-settings-copy">
+                  <strong>{{localize "WOD5E_HUD.Store.Enabled"}}</strong>
+                  <small>{{localize "WOD5E_HUD.Store.EnabledHint"}}</small>
+                </span>
                 <div
                   class="wod-segmented"
                   role="group"
@@ -378,28 +384,10 @@
                     {{localize "WOD5E_HUD.Settings.StateDisabled"}}
                   </button>
                 </div>
-              {{else}}
-                <span class="wod-settings-status {{#if storeEnabled}}is-on{{else}}is-off{{/if}}">
-                  {{#if storeEnabled}}{{localize "WOD5E_HUD.Settings.StateEnabled"}}{{else}}{{localize
-                      "WOD5E_HUD.Settings.StateDisabled"
-                    }}{{/if}}
-                </span>
-              {{/if}}
-            </div>
-
-            {{#unless isGM}}
-              <div class="wod-settings-row wod-settings-row--static">
-                <span class="wod-settings-copy">
-                  <strong>{{localize "WOD5E_HUD.Settings.PendingTitle"}}</strong>
-                  <small>{{localize "WOD5E_HUD.Settings.PendingPlayerHint"}}</small>
-                </span>
-                <span class="wod-settings-value">{{pendingCount}}</span>
               </div>
-            {{/unless}}
+            </div>
           </div>
-        </div>
 
-        {{#if isGM}}
           <div class="wod-settings-group">
             <header class="wod-settings-group-head">
               <i class="fa-solid fa-sliders"></i>
@@ -456,14 +444,30 @@
               </div>
             </div>
           </div>
-        {{/if}}
 
-        <div class="wod-settings-actions">
-          <button type="button" class="wod-settings-btn" data-action="open-store">
-            <i class="fa-solid fa-store"></i>
-            {{localize "WOD5E_HUD.Store.OpenStore"}}
-          </button>
-        </div>
+          <div class="wod-settings-actions">
+            <button type="button" class="wod-settings-btn" data-action="open-store">
+              <i class="fa-solid fa-store"></i>
+              {{localize "WOD5E_HUD.Store.OpenStore"}}
+            </button>
+          </div>
+        {{else}}
+          <div class="wod-settings-group">
+            <header class="wod-settings-group-head">
+              <i class="fa-solid fa-store"></i>
+              <div>
+                <strong>{{localize "WOD5E_HUD.Settings.StoreGroupPlayer"}}</strong>
+                <small>{{localize "WOD5E_HUD.Settings.StoreGroupPlayerHint"}}</small>
+              </div>
+            </header>
+            <div class="wod-settings-actions">
+              <button type="button" class="wod-settings-btn" data-action="open-store">
+                <i class="fa-solid fa-store"></i>
+                {{localize "WOD5E_HUD.Store.OpenStore"}}
+              </button>
+            </div>
+          </div>
+        {{/if}}
 
         <p class="wod-settings-note">{{localize "WOD5E_HUD.Settings.StoreAlphaHint"}}</p>
       </section>

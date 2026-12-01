@@ -58,7 +58,8 @@ notification is shown. A failed check is reported.
 For development, open the **DEBUG MENU** with `/hud-debug`, `Alt+Shift+D`, or
 `game.wod5eHud.openDebugMenu()`. The menu runs the update simulation, the real
 update check, test purchase requests and client checks without console commands.
-See `docs/debug-menu.md` for the current actions.
+Update tests run on the client that starts them, so only that user sees the
+notice. See `docs/debug-menu.md` for the current actions.
 
 ### XP Store
 

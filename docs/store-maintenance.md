@@ -16,8 +16,11 @@ The settings window uses a sidebar with one entry per HUD system:
 - **System** (GM) — versions, GM status, pending requests, update check,
   catalog cache clearing and diagnostics copy.
 
-Players only see Overview, HUD, Combat and Store. Add new GM options to the
-smallest matching group in `templates/settings.hbs` and declare the tab in
+Players only see Overview, HUD, Combat and Store, and disabled systems are
+hidden: the Combat tab appears only when the player can toggle it, and the Store
+tab appears only when the store is enabled. The player Store tab only shows the
+shortcut, without GM-only status or pending-request rows. Add new GM options to
+the smallest matching group in `templates/settings.hbs` and declare the tab in
 `scripts/ui/settings-app.mjs`. Diagnostics values are prepared in
 `_prepareContext` and reused by the system panel and the copy action.
 

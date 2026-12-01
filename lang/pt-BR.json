@@ -191,7 +191,13 @@
       "SystemMaintenance": "Manutenção",
       "SystemMaintenanceHint": "Limpe dados em cache ou copie o diagnóstico.",
       "ResetZone": "Restaurar padrões",
-      "ResetZoneHint": "Restaure este cliente ou as configurações do mundo."
+      "ResetZoneHint": "Restaure este cliente ou as configurações do mundo.",
+      "TabCombatPlayerHint": "Barra de combate neste cliente",
+      "TabStorePlayerHint": "Catálogo e compras",
+      "CardCombatPlayerHint": "Mostre ou oculte a barra de combate neste cliente.",
+      "StorePlayerHint": "Navegue pelo catálogo e gaste XP ou Resources.",
+      "StoreGroupPlayer": "Acesso à loja",
+      "StoreGroupPlayerHint": "Abra a loja para navegar e comprar."
     },
     "Update": {
       "Notice": "Atualização disponível para {module}: {installed} → {available}.",

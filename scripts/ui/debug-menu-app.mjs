@@ -62,7 +62,6 @@ registerDebugAction({
   label: 'WOD5E_HUD.Debug.SimulateUpdate',
   hint: 'WOD5E_HUD.Debug.SimulateUpdateHint',
   icon: 'fa-solid fa-arrow-up-right-dots',
-  gmOnly: true,
   run: async ({ version }) => {
     const remoteVersion = String(version ?? '').trim()
     if (!remoteVersion) {
@@ -82,7 +81,6 @@ registerDebugAction({
   label: 'WOD5E_HUD.Debug.CheckUpdate',
   hint: 'WOD5E_HUD.Debug.CheckUpdateHint',
   icon: 'fa-solid fa-arrows-rotate',
-  gmOnly: true,
   run: async () => {
     const result = await checkForModuleUpdate({ notify: true })
     if (result?.available) {
@@ -196,6 +194,7 @@ registerDebugAction({
   label: 'WOD5E_HUD.Debug.ClearCache',
   hint: 'WOD5E_HUD.Debug.ClearCacheHint',
   icon: 'fa-solid fa-broom',
+  gmOnly: true,
   run: async () => {
     invalidateCatalogCache()
     return localize('WOD5E_HUD.Debug.CacheCleared', 'Catalog cache cleared.')

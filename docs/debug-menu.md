@@ -10,8 +10,10 @@ Development-only window with in-game checks for the HUD.
 - Console API: `game.wod5eHud.openDebugMenu()`
 - GM path: **Settings → System → Open debug menu**
 
-Any user can open the window. Actions that change world data are marked with a
-**GM** tag and stay disabled for players.
+Any user can open the window. Update simulation and the update check run on the
+client that started them, so only that user sees the notification. Actions that
+write world data are marked with a **GM** tag and stay disabled for players:
+test purchase requests and catalog cache clearing.
 
 ## Actions
 
@@ -21,8 +23,8 @@ Any user can open the window. Actions that change world data are marked with a
   version. Replaces the old `simulateUpdateAvailable` console command.
 - **Check for updates** — runs the real GitHub release check.
 - **Create test purchase request** — adds a test request to the GM notification
-  panel. Approving or rejecting it never changes an actor.
-- **Clear test requests** — removes only requests created by this menu.
+  panel. Approving or rejecting it never changes an actor. GM only.
+- **Clear test requests** — removes only requests created by this menu. GM only.
 
 ### Interface
 
@@ -33,6 +35,7 @@ Any user can open the window. Actions that change world data are marked with a
 ### Data and client
 
 - **Clear catalog cache** — forces the next store open to reload the catalog.
+  GM only.
 - **Copy diagnostics** — copies the environment summary.
 - **Reload client** — reloads Foundry after confirmation.
 
