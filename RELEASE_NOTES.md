@@ -1,9 +1,6 @@
-# WOD5E HUD v0.8.0 — Store Alpha
+# WOD5E HUD v0.8.1 — Settings and Debug
 
-## Store Alpha
-
-The XP store is now available as an Alpha feature. It brings purchases directly into the HUD experience, allowing players to browse and acquire traits, disciplines, powers, advantages, flaws and equipment without leaving the sheet. Purchases show clear details before confirmation, Resource purchases can be approved by the GM through the module notification panel, and every transaction is tracked with refund and reversal support.
-
-## HUD fixes and improvements
-
-This release also brings a cleaner and more consistent HUD experience, with fixes to sheet controls, resource handling, notifications, settings, update checks and overall performance.
+- Redesigned the settings window with navigation by HUD system.
+- Added the DEBUG MENU for in-game tests.
+- Store prices stay visible even when a purchase is unavailable.
+- Player settings only show systems available to them.

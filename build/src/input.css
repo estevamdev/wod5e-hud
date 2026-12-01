@@ -224,8 +224,7 @@
   height: 100%;
   padding: 0;
   overflow: hidden;
-  background:
-    radial-gradient(circle at top left, rgba(220, 38, 38, 0.08), transparent 42%),
+  background: radial-gradient(circle at top left, rgba(220, 38, 38, 0.08), transparent 42%),
     linear-gradient(180deg, rgba(24, 24, 31, 0.98), rgba(9, 9, 11, 0.99));
   color: #f4f4f5;
 }
@@ -533,8 +532,7 @@
   padding: 11px;
   border: 1px solid rgba(161, 161, 170, 0.16);
   border-radius: 12px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 38%),
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 38%),
     rgba(9, 9, 11, 0.42);
 }
 
@@ -730,8 +728,7 @@
   padding: 11px;
   border: 1px solid rgba(161, 161, 170, 0.18);
   border-radius: 12px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 46%),
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 46%),
     rgba(9, 9, 11, 0.45);
 }
 
@@ -1127,8 +1124,7 @@
   height: 100%;
   padding: 0;
   overflow: hidden;
-  background:
-    radial-gradient(circle at top right, rgba(245, 158, 11, 0.07), transparent 38%),
+  background: radial-gradient(circle at top right, rgba(245, 158, 11, 0.07), transparent 38%),
     linear-gradient(180deg, rgba(24, 24, 31, 0.98), rgba(9, 9, 11, 0.99));
   color: #f4f4f5;
 }
@@ -1283,8 +1279,7 @@
   padding: 11px;
   border: 1px solid rgba(161, 161, 170, 0.16);
   border-radius: 12px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 38%),
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 38%),
     rgba(9, 9, 11, 0.42);
 }
 
