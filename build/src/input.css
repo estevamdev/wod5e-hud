@@ -1499,6 +1499,112 @@
   line-height: 1.45;
 }
 
+/* Confirmation ------------------------------------------------------------ */
+
+.wod-debug-confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.08);
+  box-shadow: inset 0 0 18px rgba(245, 158, 11, 0.06);
+}
+
+.wod-debug-confirm-icon {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.1);
+  color: #fcd34d;
+  font-size: 0.7rem;
+}
+
+.wod-debug-confirm-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.wod-debug-confirm-copy strong {
+  color: #f4f4f5;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.wod-debug-confirm-copy small {
+  color: #a1a1aa;
+  font-size: 0.62rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.wod-debug-confirm-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.wod-debug-app .wod-debug-confirm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0;
+  border: 1px solid rgba(161, 161, 170, 0.28);
+  border-radius: 8px;
+  background: rgba(9, 9, 11, 0.64);
+  color: #d4d4d8;
+  font-size: 0.72rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    box-shadow 150ms ease,
+    color 150ms ease;
+}
+
+.wod-debug-app .wod-debug-confirm-btn:hover {
+  color: #fff;
+}
+
+.wod-debug-app .wod-debug-confirm-btn.is-accept {
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.1);
+  color: #86efac;
+}
+
+.wod-debug-app .wod-debug-confirm-btn.is-accept:hover {
+  border-color: rgba(34, 197, 94, 0.6);
+  background: rgba(34, 197, 94, 0.18);
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.18);
+  color: #dcfce7;
+}
+
+.wod-debug-app .wod-debug-confirm-btn.is-cancel {
+  border-color: rgba(220, 38, 38, 0.32);
+  background: rgba(220, 38, 38, 0.1);
+  color: #fca5a5;
+}
+
+.wod-debug-app .wod-debug-confirm-btn.is-cancel:hover {
+  border-color: rgba(220, 38, 38, 0.55);
+  background: rgba(220, 38, 38, 0.18);
+  box-shadow: 0 0 12px rgba(220, 38, 38, 0.16);
+  color: #fecaca;
+}
+
 /* Result and footer ------------------------------------------------------- */
 
 .wod-debug-result {

@@ -99,6 +99,40 @@
     </aside>
   </div>
 
+  {{#if pendingConfirm}}
+    <div class="wod-debug-confirm">
+      <span class="wod-debug-confirm-icon">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </span>
+      <div class="wod-debug-confirm-copy">
+        <strong>{{pendingConfirm.title}}</strong>
+        <small>{{pendingConfirm.message}}</small>
+      </div>
+      <div class="wod-debug-confirm-actions">
+        <button
+          type="button"
+          class="wod-debug-confirm-btn is-cancel"
+          data-debug-confirm="cancel"
+          data-tooltip="{{pendingConfirm.cancelLabel}}"
+          title="{{pendingConfirm.cancelLabel}}"
+          aria-label="{{pendingConfirm.cancelLabel}}"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <button
+          type="button"
+          class="wod-debug-confirm-btn is-accept"
+          data-debug-confirm="accept"
+          data-tooltip="{{pendingConfirm.acceptLabel}}"
+          title="{{pendingConfirm.acceptLabel}}"
+          aria-label="{{pendingConfirm.acceptLabel}}"
+        >
+          <i class="fa-solid fa-check"></i>
+        </button>
+      </div>
+    </div>
+  {{/if}}
+
   {{#if lastResult}}
     <div class="wod-debug-result is-{{lastResult.tone}}">
       <i class="{{lastResult.icon}}"></i>

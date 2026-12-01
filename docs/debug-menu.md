@@ -37,7 +37,8 @@ test purchase requests and catalog cache clearing.
 - **Clear catalog cache** — forces the next store open to reload the catalog.
   GM only.
 - **Copy diagnostics** — copies the environment summary.
-- **Reload client** — reloads Foundry after confirmation.
+- **Reload client** — asks for confirmation inside the window, then reloads
+  Foundry.
 
 ## Adding a test
 

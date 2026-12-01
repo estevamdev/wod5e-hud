@@ -220,23 +220,11 @@ registerDebugAction({
   hint: 'WOD5E_HUD.Debug.ReloadClientHint',
   icon: 'fa-solid fa-rotate-right',
   danger: true,
+  confirm: {
+    title: 'WOD5E_HUD.Debug.ReloadClient',
+    message: 'WOD5E_HUD.Debug.ReloadPrompt'
+  },
   run: async () => {
-    const DialogV2 = foundry.applications?.api?.DialogV2
-    if (DialogV2?.confirm) {
-      const confirmed = await DialogV2.confirm({
-        classes: ['wod5e', 'wod-store-dialog'],
-        window: { title: localize('WOD5E_HUD.Debug.ReloadClient', 'Reload client') },
-        content: `<p>${localize(
-          'WOD5E_HUD.Debug.ReloadPrompt',
-          'Reload Foundry now? Unsaved changes in open windows will be lost.'
-        )}</p>`,
-        yes: { label: localize('WOD5E_HUD.Debug.ReloadConfirm', 'Reload'), default: false },
-        no: { label: localize('WOD5E_HUD.Cancel', 'Cancel') }
-      })
-      if (!confirmed) {
-        return { tone: 'info', text: localize('WOD5E_HUD.Debug.Cancelled', 'Cancelled.') }
-      }
-    }
     setTimeout(() => globalThis.location?.reload?.(), 250)
     return localize('WOD5E_HUD.Debug.Reloading', 'Reloading the client...')
   }
@@ -266,6 +254,7 @@ export class Wod5eDebugApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   version = '99.0.0'
   lastResult = null
+  pendingConfirm = null
   _busy = false
   _diagnosticsRows = []
 
@@ -322,6 +311,7 @@ export class Wod5eDebugApp extends HandlebarsApplicationMixin(ApplicationV2) {
       version: this.version,
       sections,
       lastResult: this.lastResult,
+      pendingConfirm: this.pendingConfirm,
       diagnosticsRows,
       environment,
       commandHint: localize(
@@ -343,6 +333,29 @@ export class Wod5eDebugApp extends HandlebarsApplicationMixin(ApplicationV2) {
         event.preventDefault()
         if (button.disabled) return
         await this.#run(button.dataset.debugAction)
+      })
+    })
+
+    element.querySelectorAll('[data-debug-confirm]').forEach((button) => {
+      button.addEventListener('click', async (event) => {
+        event.preventDefault()
+        if (button.disabled) return
+        if (button.dataset.debugConfirm === 'accept') {
+          const pending = this.pendingConfirm
+          if (!pending) return
+          const action = listDebugActions().find((entry) => entry.id === pending.id)
+          if (!action) return
+          this.pendingConfirm = null
+          await this.#executeAction(action)
+          return
+        }
+        this.pendingConfirm = null
+        this.lastResult = {
+          tone: 'info',
+          icon: 'fa-solid fa-circle-info',
+          text: localize('WOD5E_HUD.Debug.Cancelled', 'Cancelled.')
+        }
+        this.render(true)
       })
     })
 
@@ -368,6 +381,30 @@ export class Wod5eDebugApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!action) return
     if (action.gmOnly && !game.user?.isGM) return
 
+    if (action.confirm) {
+      this.pendingConfirm = {
+        id: action.id,
+        title: localize(action.confirm.title ?? action.label, 'Confirm action'),
+        message: localize(action.confirm.message, 'Run this test?'),
+        acceptLabel: localize(
+          action.confirm.acceptLabel ?? 'WOD5E_HUD.Debug.ReloadConfirm',
+          'Confirm'
+        ),
+        cancelLabel: localize(action.confirm.cancelLabel ?? 'WOD5E_HUD.Cancel', 'Cancel')
+      }
+      this.lastResult = null
+      this.render(true)
+      return
+    }
+
+    await this.#executeAction(action)
+  }
+
+  async #executeAction(action) {
+    if (!action || this._busy) return
+    if (action.gmOnly && !game.user?.isGM) return
+
+    this.pendingConfirm = null
     this._busy = true
     this.lastResult = {
       tone: 'info',
@@ -381,7 +418,7 @@ export class Wod5eDebugApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const outcome = testResult(result, localize('WOD5E_HUD.Debug.Done', 'Done.'))
       this.lastResult = { ...outcome, icon: this.#resultIcon(outcome.tone) }
     } catch (error) {
-      console.error(`WOD5E HUD | debug action ${actionId} failed`, error)
+      console.error(`WOD5E HUD | debug action ${action.id} failed`, error)
       this.lastResult = {
         tone: 'error',
         icon: 'fa-solid fa-circle-xmark',
